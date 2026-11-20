@@ -2,38 +2,60 @@
 
 #include <cmath>
 
-juce::NormalisableRange<float> makeRange (const ParamSpec& s)
+namespace
 {
-    // Where the centre sits between min and max, as a fraction 0..1.
-    const double c = (static_cast<double> (s.centreValue) - s.minValue)
+    // Käyrän muoto taulukkorivistä.
+    //
+    // Eksponenttikäyrä:  arvo = min + (max - min) * (r^x - 1) / (r - 1)
+    // Kun x = 0,5, tämä antaa 1 / (sqrt(r) + 1) = c, missä c on keskiarvon
+    // suhteellinen paikka välillä min..max  ->  sqrt(r) = 1/c - 1.
+    // Esimerkki: 20–2000 Hz, keskiarvo 200 Hz  ->  r = 100, eli arvo = 20 * 100^x,
+    // mikä on puhdas logaritminen asteikko (jokainen oktaavi yhtä pitkä matka).
+    struct Curve
+    {
+        bool linear = true;
+        double r = 1.0;
+    };
+
+    Curve curveFor (const ParamSpec& s) noexcept
+    {
+        const double c = (static_cast<double> (s.centreValue) - s.minValue)
+                         / (static_cast<double> (s.maxValue) - s.minValue);
+
+        // Lineaarinen, kun keskiarvo on (lähes) täsmälleen puolivälissä.
+        if (std::abs (c - 0.5) < 1.0e-6)
+            return {};
+
+        const double sqrtR = 1.0 / c - 1.0;
+        return { false, sqrtR * sqrtR };
+    }
+}
+
+float toRealValue (const ParamSpec& s, float normalised) noexcept
+{
+    const double x = juce::jlimit (0.0, 1.0, static_cast<double> (normalised));
+    const auto curve = curveFor (s);
+
+    // t = suhteellinen paikka välillä 0..1 todellisella asteikolla
+    const double t = curve.linear ? x : (std::pow (curve.r, x) - 1.0) / (curve.r - 1.0);
+    double value = s.minValue + (static_cast<double> (s.maxValue) - s.minValue) * t;
+
+    // Askel: pyöristetään lähimpään sallittuun arvoon (min + k * step).
+    if (s.step > 0.0f)
+        value = s.minValue + std::round ((value - s.minValue) / s.step) * s.step;
+
+    return static_cast<float> (juce::jlimit (static_cast<double> (s.minValue),
+                                             static_cast<double> (s.maxValue), value));
+}
+
+float toNormalised (const ParamSpec& s, float realValue) noexcept
+{
+    const double t = (static_cast<double> (realValue) - s.minValue)
                      / (static_cast<double> (s.maxValue) - s.minValue);
+    const auto curve = curveFor (s);
 
-    // Linear when the centre is (almost) exactly in the middle.
-    if (std::abs (c - 0.5) < 1.0e-6)
-        return { s.minValue, s.maxValue };
-
-    // Exponential curve:  value = min + (max - min) * (r^x - 1) / (r - 1)
-    // At x = 0.5 this gives 1 / (sqrt(r) + 1) = c   ->   sqrt(r) = 1/c - 1.
-    // Example: 20..2000 Hz with centre 200 Hz gives r = 100, i.e. value = 20 * 100^x,
-    // which is a pure logarithmic (equal octaves per slider distance) scale.
-    const double sqrtR = 1.0 / c - 1.0;
-    const double r = sqrtR * sqrtR;
-    const double logR = std::log (r);
-
-    auto from0To1 = [r] (float start, float end, float x)
-    {
-        const double t = (std::pow (r, static_cast<double> (x)) - 1.0) / (r - 1.0);
-        return static_cast<float> (start + (end - start) * t);
-    };
-
-    auto to0To1 = [r, logR] (float start, float end, float value)
-    {
-        const double t = (static_cast<double> (value) - start) / (static_cast<double> (end) - start);
-        const double x = std::log (1.0 + t * (r - 1.0)) / logR;
-        return static_cast<float> (juce::jlimit (0.0, 1.0, x));
-    };
-
-    return { s.minValue, s.maxValue, from0To1, to0To1 };
+    const double x = curve.linear ? t : std::log (1.0 + t * (curve.r - 1.0)) / std::log (curve.r);
+    return static_cast<float> (juce::jlimit (0.0, 1.0, x));
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
@@ -42,19 +64,29 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
     for (const auto& s : paramTable)
     {
+        // Huom: lambda kaappaa viittauksen taulukkoriviin (&s). Se on turvallista,
+        // koska taulukko elää koko ohjelman ajan.
         auto attributes = juce::AudioParameterFloatAttributes()
                               .withLabel (s.unit)
-                              .withStringFromValueFunction ([] (float value, int)
+                              .withStringFromValueFunction ([&s] (float normalised, int)
                               {
-                                  // 2 decimals for small values, 1 for large (e.g. "0.25", "440.0").
+                                  // DAW antaa 0–1-arvon; näytetään todellinen arvo.
+                                  // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
+                                  const float value = toRealValue (s, normalised);
                                   return juce::String (value, std::abs (value) < 100.0f ? 2 : 1);
+                              })
+                              .withValueFromStringFunction ([&s] (const juce::String& text)
+                              {
+                                  // Käyttäjä kirjoittaa todellisen arvon (esim. "440") -> 0–1.
+                                  return toNormalised (s, text.getFloatValue());
                               });
 
+        // DAW:lle parametri on aina 0–1, oletus muunnetaan taulukon arvosta.
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { s.id, s.versionHint },
             s.name,
-            makeRange (s),
-            s.defaultValue,
+            juce::NormalisableRange<float> (0.0f, 1.0f),
+            toNormalised (s, s.defaultValue),
             attributes));
     }
 

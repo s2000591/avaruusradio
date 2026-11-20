@@ -3,29 +3,32 @@
 #include <cmath>
 
 // -----------------------------------------------------------------------------
-// Band-limited square wave (PolyBLEP).
+// Kaistarajoitettu kanttiaalto (PolyBLEP).
 //
-// A naive square (+1 / -1 jump) creates loud aliasing at high pitches. PolyBLEP
-// rounds each jump over ~2 samples with a small polynomial, which removes most
-// of the aliasing at almost no CPU cost.
-// Output range is about +/-1.0. No memory allocation: safe for the audio thread.
+// Suora +1/-1-hyppy synnyttää korkeilla taajuuksilla voimakasta laskostumista
+// (aliasing). PolyBLEP pyöristää jokaisen hypyn noin kahden näytteen matkalle
+// pienellä polynomilla: suurin osa laskostumisesta katoaa lähes ilmaiseksi.
+// (Myöhemmin CLEAN/RAW-kytkin voi valita, halutaanko raaka laskostuva kantti.)
+// Lähtö on noin ±1,0. Ei muistinvarauksia: turvallinen äänisäikeessä.
 // -----------------------------------------------------------------------------
 class SquareOscillator
 {
 public:
+    // noexcept = lupaus kääntäjälle, ettei funktio heitä poikkeusta.
     void reset() noexcept { phase = 0.0; }
 
     void setFrequency (double frequencyHz, double sampleRate) noexcept
     {
-        // Keep below Nyquist / 2 so the PolyBLEP regions never overlap.
+        // Pidetään alle neljäsosan näytetaajuudesta, jotta PolyBLEP-alueet
+        // eivät mene päällekkäin.
         increment = std::fmin (frequencyHz / sampleRate, 0.25);
     }
 
     float nextSample() noexcept
     {
         double value = phase < 0.5 ? 1.0 : -1.0;
-        value += polyBlep (phase, increment);                          // rising edge at phase 0
-        value -= polyBlep (std::fmod (phase + 0.5, 1.0), increment);   // falling edge at 0.5
+        value += polyBlep (phase, increment);                          // nouseva reuna vaiheessa 0
+        value -= polyBlep (std::fmod (phase + 0.5, 1.0), increment);   // laskeva reuna vaiheessa 0,5
 
         phase += increment;
         if (phase >= 1.0)
@@ -35,7 +38,7 @@ public:
     }
 
 private:
-    // Correction near a discontinuity; t = phase (0..1), dt = phase increment.
+    // Korjaus hypyn lähellä; t = vaihe (0..1), dt = vaiheen kasvu per näyte.
     static double polyBlep (double t, double dt) noexcept
     {
         if (t < dt)
@@ -51,6 +54,6 @@ private:
         return 0.0;
     }
 
-    double phase = 0.0;      // 0..1, one full cycle
-    double increment = 0.0;  // cycles per sample
+    double phase = 0.0;      // 0..1, yksi kokonainen jakso
+    double increment = 0.0;  // jaksoja per näyte
 };

@@ -3,24 +3,24 @@
 #include <algorithm>
 
 // =============================================================================
-// Construction
+// Rakentaja
 // =============================================================================
 
 AvaruusradioProcessor::AvaruusradioProcessor()
     : AudioProcessor (BusesProperties()
-                          // Instrument: no audio input, stereo output.
+                          // Instrumentti: ei äänituloa, stereolähtö.
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "AvaruusradioState", createParameterLayout())
 {
     for (std::size_t i = 0; i < paramTable.size(); ++i)
     {
-        paramValues[i] = apvts.getRawParameterValue (paramTable[i].id);
-        jassert (paramValues[i] != nullptr);
+        normalisedValues[i] = apvts.getRawParameterValue (paramTable[i].id);
+        jassert (normalisedValues[i] != nullptr);
     }
 }
 
 // =============================================================================
-// Audio setup
+// Äänen valmistelu
 // =============================================================================
 
 void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPerBlock*/)
@@ -40,8 +40,8 @@ void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPe
 
 void AvaruusradioProcessor::resetVoiceState()
 {
-    // Start from a clean state: silent gate, phase 0, smoothers at the
-    // current parameter values (no ramp from stale values).
+    // Puhdas alkutila: gate kiinni, vaihe 0, pehmentimet suoraan nykyisiin
+    // parametriarvoihin (ei ramppia vanhoista arvoista).
     oscillator.reset();
     gate = 0.0f;
     smoothedVolume.setCurrentAndTargetValue (paramValue (Param::volume));
@@ -50,27 +50,27 @@ void AvaruusradioProcessor::resetVoiceState()
 
 bool AvaruusradioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
-    // Accept mono or stereo output only.
+    // Vain mono- tai stereolähtö.
     const auto out = layouts.getMainOutputChannelSet();
     return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
 }
 
 // =============================================================================
-// Audio processing
+// Äänenkäsittely
 // =============================================================================
 
 void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
                                           juce::MidiBuffer& midiMessages)
 {
-    juce::ScopedNoDenormals noDenormals; // avoid slow denormal floats
+    juce::ScopedNoDenormals noDenormals; // estää hitaat denormaaliluvut
 
     const int numSamples = buffer.getNumSamples();
-    buffer.clear(); // we generate everything ourselves
+    buffer.clear(); // tuotamme kaiken äänen itse
 
     smoothedVolume.setTargetValue (paramValue (Param::volume));
     smoothedFrequency.setTargetValue (paramValue (Param::frequency));
 
-    // Sample-accurate MIDI: render up to each event, then apply it.
+    // Näytetarkka MIDI: piirretään ääni tapahtumaan asti, sitten käsitellään se.
     int position = 0;
     for (const auto metadata : midiMessages)
     {
@@ -81,10 +81,10 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     }
     renderVoice (buffer, position, numSamples);
 
-    // --- Output safety chain: ALWAYS the last step, never bypassed ---------
-    // NaN guard -> fade -> DC blocker -> limiter -1 dBFS -> hard clip +/-1.0
+    // --- Turvaketju: AINA viimeisenä, ei koskaan ohitettavissa -------------
+    // NaN-vahti -> fade -> DC-esto -> limitteri -1 dBFS -> kova leikkuri ±1,0
     if (safetyChain.process (buffer))
-        resetVoiceState(); // NaN/Inf found: our own state may be broken too
+        resetVoiceState(); // NaN/Inf löytyi: myös oma tilamme voi olla rikki
 }
 
 void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
@@ -95,14 +95,14 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
 
     for (int i = startSample; i < endSample; ++i)
     {
-        // Linear gate ramp toward target (attack / release).
+        // Lineaarinen gate-ramppi kohti tavoitetta (nousu / lasku).
         if (gate < target)
             gate = std::min (gate + gateStep, target);
         else if (gate > target)
             gate = std::max (gate - gateStep, target);
 
-        // Advance the smoothers every sample so they stay in time,
-        // even while the gate is closed.
+        // Pehmentimiä edistetään joka näytteellä, myös gaten ollessa kiinni,
+        // jotta ne pysyvät ajassa.
         const float volume = smoothedVolume.getNextValue();
         oscillator.setFrequency (smoothedFrequency.getNextValue(), sampleRate);
 
@@ -116,7 +116,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
 }
 
 // =============================================================================
-// MIDI handling: notes only open/close the gate
+// MIDI: nuotit vain avaavat ja sulkevat gaten
 // =============================================================================
 
 void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
@@ -142,36 +142,51 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     else if (msg.isAllNotesOff() || msg.isAllSoundOff())
     {
         noteHeld.fill (false);
-        numHeldNotes = 0; // gate ramps down to silence
+        numHeldNotes = 0; // gate liukuu hiljaisuuteen
     }
 }
 
 // =============================================================================
-// Editor & state
+// Editori ja tila
 // =============================================================================
 
 juce::AudioProcessorEditor* AvaruusradioProcessor::createEditor()
 {
-    // Auto-generated UI with one slider per parameter.
+    // Automaattinen käyttöliittymä: yksi liukusäädin per parametri.
     return new juce::GenericAudioProcessorEditor (*this);
 }
 
 void AvaruusradioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    // Parameters -> XML -> binary blob stored in the DAW project.
-    if (auto xml = apvts.copyState().createXml())
+    // Parametrit -> XML -> binääridata, joka tallentuu DAW-projektiin.
+    // Mukaan tilan versionumero, jotta tulevat versiot osaavat lukea vanhan tilan.
+    auto state = apvts.copyState();
+    state.setProperty ("stateVersion", stateVersion, nullptr);
+
+    if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
 
 void AvaruusradioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
+    {
         if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        {
+            auto state = juce::ValueTree::fromXml (*xml);
+
+            // Versio 0 = vanha tila ilman versionumeroa. Tähän tulevat
+            // muunnokset, jos tilan rakenne joskus muuttuu. Puuttuvat
+            // parametrit saavat JUCEssa automaattisesti oletusarvonsa.
+            [[maybe_unused]] const int loadedVersion = state.getProperty ("stateVersion", 0);
+
+            apvts.replaceState (state);
+        }
+    }
 }
 
 // =============================================================================
-// Factory function: JUCE's plugin wrappers call this to create the plugin.
+// Tehdasfunktio: JUCEn plugin-kääreet luovat pluginin tällä.
 // =============================================================================
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

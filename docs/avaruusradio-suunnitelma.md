@@ -1,6 +1,6 @@
 # Avaruusradio VSTi – suunnitelma
 
-Tila: suunnitteluvaihe (päivitetty 19.11.2026: versio 3, MIDI-gate, laukaisuoktaavi, TUNE-työkalu ja merkintöjen analyysi, reitityksen korostus-UI, valittavat feedback-skannausjoukot, oskilloskooppi (leijuva, monikanavainen, X/Y), X/Y-lähtöjen sääntö, vuokaavio, jakelu ja lisenssit). Toteutus alkaa, kun kotistudio on hankittu ja pystyssä.
+Tila: suunnitteluvaihe (päivitetty 19.11.2026: versio 3, MIDI-gate, laukaisuoktaavi, TUNE-työkalu ja merkintöjen analyysi, reitityksen korostus-UI, valittavat feedback-skannausjoukot, oskilloskooppi (leijuva, monikanavainen, X/Y), X/Y-lähtöjen sääntö, vuokaavio, jakelu ja lisenssit). Toteutus aloitettu 20.11.2026: vaiheet 1–2 tehty (työkaluketju, turvaketju, kanttioskillaattori, parametritaulukko); seuraavana vaihe 3 (MIDI-gate). Edistyminen: `docs/devlog/DEVLOG.md`.
 
 **Tavoite: ilmainen plugin, jonka voi jakaa muille** (valinnainen "maksa mitä haluat" -tuki, ks. Jakelu).
 
@@ -21,7 +21,7 @@ Ei MIDI-viritystä aluksi (sävelkorkeus ei viritä oskillaattoreita; kokonaisvi
 Takaisinkytkennät ja kaaos voivat räjähtää hetkessä täysille, joten lähtöketjun viimeiset vaiheet ovat pakollisia alusta asti:
 1. **NaN/inf-vahti:** jos laskenta tuottaa virheellisen luvun, tila nollataan ja lähtö vaimennetaan (muuten kaikki hajoaa kerralla).
 2. **DC-esto:** loiva ylipäästö (~5–10 Hz) poistaa takaisinkytkennän synnyttämän tasajännitteen, joka syö headroomia ja voi rasittaa kaiuttimia.
-3. **Limitteri:** nopea brickwall-limitteri n. −1 dBFS:ään (esim. juce::dsp::Limiter) + sen perään kova leikkuri ±1.0 viimeisenä varmistuksena. Limitteri aina päällä eikä sitä voi ohittaa (vähintään kehitysvaiheessa).
+3. **Limitteri:** nopea brickwall-limitteri n. −1 dBFS:ään + sen perään kova leikkuri ±1.0 viimeisenä varmistuksena. Limitteri aina päällä eikä sitä voi ohittaa (vähintään kehitysvaiheessa). **Toteutettu omana limitterinä (20.11.2026), ei juce::dsp::Limiterilla:** JUCEn limitteri lisää automaattisesti n. +8,5 dB make-up-vahvistusta ja sen katto on n. 0 dBFS. Oma limitteri: välitön attack (katto −1 dBFS ei ylity), 100 ms release, yhteinen vahvistus molemmille kanaville.
 4. **Turvalliset oletukset:** äänenvoimakkuuden oletusarvo matala, lyhyt fade-in pluginin käynnistyessä ja presettiä vaihdettaessa, kaaos-makron oletus maltillinen, filtterin resonanssin oletus maltillinen. Oletustila GATE → plugin on hiljaa, kunnes nuotti soitetaan.
 5. **Kehityskäytännöt:** FL:n masteriin oma limitteri varmuuden vuoksi, kuuntelu kaiuttimilla matalalla tasolla, kuulokkeita vasta kun soundi on todettu vakaaksi.
 
@@ -308,6 +308,8 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 - Mac-versio vaatisi Macin (tai CI-palvelun) + notarisoinnin – myöhemmin, jos koskaan.
 
 ## Päätökset
+- **Parametritaulukon toteutus (20.11.2026):** JUCE-parametrit ovat kaikki 0–1-arvoisia, ja DAW tallentaa vain 0–1-asennon. Muunnos todellisiksi arvoiksi tehdään omassa koodissa taulukon (`Source/Parameters.h`) perusteella. Käyrän muoto tulee keskiarvosta: keskiarvo puolivälissä = lineaarinen, keskiarvo = √(min·max) = täsmälleen logaritminen, muut = eksponenttikäyrä min/keskiarvo/max-pisteiden kautta. Näin TUNE-työkalu voi myöhemmin muuttaa alueita ilman uudelleenkääntämistä. Tilaan tallennetaan versionumero.
+- **Kanttioskillaattori PolyBLEP-tekniikalla (20.11.2026):** vähentää laskostumista; raaka laskostuva kantti tulee myöhemmin CLEAN/RAW-kytkimen RAW-tilaan.
 - **v1:n laajuus lukittu (19.11.2026):** v1 sisältää vain tähän mennessä v1:ksi määritellyt ominaisuudet, ellei esiinny välttämätöntä tarvetta. Uudet ideat kirjataan v2–v4:ään.
 - **Julkaisu:** v1:tä ei välttämättä julkaista; jos siitä tulee tosi hyvä, se voidaan laittaa jakoon merkinnällä "early access / keskeneräinen, käytä omalla vastuulla" (itch.io:ssa tila "In development"). Turvaketju ja limitteri pysyvät silti aina päällä.
 - **Automaatiojako:** vain soitettavat parametrit automatisoitavia; asetukset tallennetaan tilaan ilman automaatiota (ks. oma osio).

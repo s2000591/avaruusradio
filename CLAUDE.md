@@ -1,46 +1,63 @@
-# Avaruusradio – projektin periaatteet
+# Avaruusradio VSTi – ohjeet Claude Codelle
 
-VST3-instrumentti Windowsille: C++20, JUCE 8 (FetchContent, lukittu tagiin `8.0.15`), CMake, Visual Studio 2026.
-Kehittäjä on edistynyt aloittelija (Python-tausta, C++ uutta): Claude kirjoittaa koodin, kehittäjä oppii sivussa.
+Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, JUCE 8 (FetchContent, lukittu tagiin `8.0.15`), CMake, Visual Studio 2026, Windows. Kohde-DAW FL Studio.
 
-## 1. Kuulon turvallisuus ensin (ehdoton)
-- Lähtöketjun loppuun tulee aina tässä järjestyksessä: **NaN/Inf-vahti → DC-esto → limitteri → kova leikkuri ±1.0**.
-- Turvaketjua **ei koskaan** saa ohittaa: ei parametria, bypass-kytkintä, debug-lippua eikä `#ifdef`iä, joka poistaisi sen.
-- Nykytila: koko ketju on toteutettu luokassa `SafetyChain` (`Source/SafetyChain.*`), jota `processBlock` kutsuu viimeisenä.
-- Oletustasot ovat matalia. Uusi äänilähde testataan ensin hiljaisella tasolla.
-- Äänisäikeessä (`processBlock`) ei varata muistia, ei lukita mutexeja, ei tehdä tiedosto- eikä I/O-operaatioita.
+**Suunnitelma:** `docs/avaruusradio-suunnitelma.md` (pääsuunnitelma), `docs/avaruusradio-versiot-ja-ideat.md` (versiot lyhyesti), `docs/avaruusradio-v4-ideat.md`. Lue suunnitelma ennen uuden vaiheen aloittamista. Toteutusjärjestys on suunnitelman kohdassa "Toteutusjärjestys".
 
-## 2. Parametri-ID:t ovat pysyviä
-- ID-merkkijonot (`ParamIDs`-nimiavaruus, `Parameters.h`) tallentuvat DAW-projekteihin ja preseteihin.
-- **ID:tä ei koskaan muuteta, poisteta eikä käytetä uudelleen.** Uusia saa lisätä.
-- Näyttönimen ("Volume") saa vaihtaa, ID:tä ei.
-- Kaikki parametrit kuvataan yhdessä paikassa: `paramTable` (`Parameters.h`). Uudet lisätään taulukon loppuun.
-- Samoin `PLUGIN_MANUFACTURER_CODE` (`Avru`) ja `PLUGIN_CODE` (`Avr1`) CMakeLists.txt:ssä ovat pysyviä.
+**Laajuus:** v1 on lukittu. Toteuta vain v1:ksi määriteltyjä ominaisuuksia, ellei käyttäjä toisin sano. Uudet ideat kirjataan suunnitelmaan (v2–v4), ei koodiin.
 
-## 3. Työtapa
-- Pienet askeleet: yksi muutos kerrallaan, käännä ja testaa ennen seuraavaa.
-- Kysy ennen isoja päätöksiä (arkkitehtuuri, uudet riippuvuudet, JUCE-version vaihto, pysyvät tunnisteet).
+## 1. Työnjako ja työtapa
+- Claude kirjoittaa koodin pääasiassa; kehittäjä oppii ja ymmärtää siinä sivussa.
+- Kehittäjä osaa Pythonia (Helsingin yliopiston MOOC), ei C++:aa. Selitä C++- ja JUCE-käsitteet lyhyesti, kun ne tulevat ensimmäistä kertaa vastaan (esim. header/cpp-jako, viittaukset, RAII, äänisäie vs. UI-säie). Vertaa Pythoniin, kun se auttaa.
 - Selitykset kehittäjälle **suomeksi**, lyhyesti: mitä tehdään ja miksi.
-- Koodikommentit englanniksi tai suomeksi, kunhan ne ovat selkeitä.
-- Käyttöliittymän tekstit (parametrien nimet, painikkeet) **englanniksi**.
+- Koodiin selittävät kommentit **suomeksi**: mitä tämä tekee ja miksi.
+- Käyttöliittymän tekstit (parametrien nimet, painikkeet, tooltipit) **englanniksi**.
+- Pienet askeleet: yksi muutos kerrallaan, käännä ja kuuntele ennen seuraavaa. Kerro jokaisen askeleen lopuksi, mitä kehittäjän pitää kokeilla ja mitä hänen pitäisi kuulla.
+- Ennen isompaa muutosta (arkkitehtuuri, uudet riippuvuudet, JUCE-version vaihto, pysyvät tunnisteet): kerro lyhyesti suunnitelma ja odota hyväksyntä.
 
-## 4. Kirjanpito (docs/)
+## 2. Kuulon turvallisuus – ehdoton
+- Lähtöketju on aina: äänimoottori → miksaus → filtteri → voimakkuus → MIDI-gate → **NaN/inf-vahti → DC-esto → limitteri (n. −1 dBFS) → kova leikkuri ±1.0** → ulos.
+- Turvaketju on toteutettu luokassa `SafetyChain` (`Source/SafetyChain.*`), jota `processBlock` kutsuu viimeisenä. Sitä **ei koskaan** saa ohittaa: ei parametria, bypass-kytkintä, debug-lippua eikä `#ifdef`iä.
+- Turvalliset oletukset: matala äänenvoimakkuus, lyhyt fade-in käynnistyksessä ja presettiä vaihdettaessa, maltillinen kaaos ja resonanssi, oletustila GATE.
+- Muistuta kehittäjää kuuntelemaan kaiuttimista matalalla tasolla, kun uusi ääntä tuottava osa testataan ensimmäistä kertaa.
+
+## 3. Tekniset säännöt
+- Parametrit: AudioProcessorValueTreeState, pehmennys SmoothedValue.
+- **Parametritaulukko** `paramTable` (`Source/Parameters.h`) on ainoa paikka, jossa parametrit kuvataan (ID, nimi, min, max, keskiarvo/käyrä, askel, oletus, yksikkö, pehmennysaika). DAW näkee ja tallentaa vain 0–1-arvot; muunnos todellisiksi arvoiksi tehdään omassa koodissa (`toRealValue` / `toNormalised`). Uudet parametrit lisätään taulukon loppuun.
+- **Parametri-ID:itä (`ParamIDs`) ei koskaan muuteta, poisteta eikä käytetä uudelleen.** Uusia saa lisätä. Näyttönimen saa vaihtaa, ID:tä ei. Uudet parametrit saavat oletusarvon vanhaa tilaa ladattaessa.
+- Tilaan tallennetaan versionumero (`stateVersion`, `Parameters.h`).
+- Myös `PLUGIN_MANUFACTURER_CODE` (`Avru`) ja `PLUGIN_CODE` (`Avr1`) CMakeLists.txt:ssä ovat pysyviä.
+- Parametriketju rakennetaan kerroksina: perusarvo → (morph) → (modulaatio) → drift → kaaos-makro → (stereo-offset) → moottori.
+- Vain soitettavat parametrit ovat automatisoitavia; asetukset tallennetaan tilaan (ks. suunnitelman "Automaatiojako").
+- Äänisäikeessä (`processBlock`) ei varata muistia, ei lukita mutexeja, ei tehdä levy-, I/O- eikä UI-operaatioita. Data UI:lle kulkee lukituksettomilla jonoilla.
+- MIDI luetaan näytetarkasti MidiBufferista; nuotit käsitellään MIDI-numeroina (0–127).
+- Äänimoottori on oma luokkansa (stereovalmius: kaksi moottoria rinnakkain myöhemmin).
+
+## 4. Dokumentointi ja Git
+Kehittäjä seuraa työtä myös selaimen Claude-chatissa: claude.ai-projekti lukee GitHub-repoa `s2000591/avaruusradio`. Siksi kaikki oleellinen kirjataan repoon ja pushataan.
+- Commit jokaisen toimivan askeleen jälkeen; selkeä commit-viesti (mitä ja miksi).
+- Kun toteutus poikkeaa suunnitelmasta tai syntyy uusi päätös, päivitä myös `docs/avaruusradio-suunnitelma.md`.
+- Suunnitelmadokumentteja päivitetään myös selaimen Claudessa; kehittäjä tuo uudet versiot `docs/`-kansioon, ja Claude Code commitoi ne.
+- Älä commitoi build-kansioita tai IDE-tiedostoja (.gitignore).
 - Kun kehittäjä sanoo **"lopetetaan"** tai **"kirjaa sessio"**:
   1. Kysy session alku- ja loppuaika, tai tarkista nykyinen kellonaika itse (`date`) ja ehdota sitä loppuajaksi.
-  2. Lisää rivi tiedostoon `docs/TYOAIKA.md` ja päivitä sen alla oleva rivi "Yhteensä: X h". Tunnit kirjataan yhden desimaalin tarkkuudella ja desimaalipilkulla.
-  3. Kirjoita lyhyt merkintä tiedostoon `docs/devlog/DEVLOG.md`, uusin ylimpänä: päivämäärä, otsikko, 3–6 riviä selkokielellä siitä, mitä saatiin aikaan ja mitä opittiin. Viittaa mediaan (`docs/devlog/media/`), jos sellaista on.
-  4. Tee commit.
+  2. Lisää rivi tiedostoon `docs/TYOAIKA.md` ja päivitä sen alla oleva rivi "Yhteensä: X h". Tunnit yhden desimaalin tarkkuudella, desimaalipilkulla.
+  3. Kirjoita merkintä kehityspäiväkirjaan `docs/devlog/DEVLOG.md`, uusin ylimpänä: päivämäärä, otsikko ja lyhyesti mitä tehtiin, mitä kokeiltiin ja hylättiin (ja miksi), mitä päätettiin, mikä jäi kesken ja seuraava askel. Viittaa mediaan (`docs/devlog/media/`), jos sellaista on.
+  4. Commit + **push GitHubiin**, jotta muutokset näkyvät selaimen Claudelle (kehittäjä painaa siellä Sync).
 - Kun kehittäjä mainitsee kulun, lisää se tiedostoon `docs/KULUT.md` ja päivitä yhteissumma.
 
-## Käännös
+## 5. Käännös ja testaus
 ```
 cmake -B build -G "Visual Studio 18 2026" -A x64
 cmake --build build --config Debug --target Avaruusradio_VST3 Avaruusradio_Standalone
 cmake --build build --config Debug --target AudioPluginHost
 ```
-Git Bashissa MSBuild-liput annetaan muodossa `-v:minimal`, ei `/v:minimal` (Git Bash muuttaa `/`-alkuiset argumentit poluiksi).
+- `cmake` ei ole PATHissa: käytä Visual Studion mukana tulevaa `C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe`.
+- Git Bashissa MSBuild-liput annetaan muodossa `-v:minimal`, ei `/v:minimal` (Git Bash muuttaa `/`-alkuiset argumentit poluiksi).
+- Jos VST3:n linkitys epäonnistuu virheellä LNK1168, AudioPluginHost (tai DAW) pitää pluginia auki: pyydä kehittäjää sulkemaan se.
+- Testaus aluksi Standalonella ja JUCEn AudioPluginHostilla (`start-standalone.bat`, `start-host.bat`); FL Studio myöhemmin. Ennen julkaisua pluginval.
 
-## Tuotokset (Debug)
+Tuotokset (Debug):
 - VST3: `build/Avaruusradio_artefacts/Debug/VST3/Avaruusradio.vst3`
 - Standalone: `build/Avaruusradio_artefacts/Debug/Standalone/Avaruusradio.exe`
 - AudioPluginHost: `build/AudioPluginHost/AudioPluginHost_artefacts/Debug/AudioPluginHost.exe`

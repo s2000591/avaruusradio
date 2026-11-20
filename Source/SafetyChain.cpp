@@ -13,7 +13,7 @@ void SafetyChain::prepare (double newSampleRate, int numChannels)
 
     resetFilterState();
 
-    // Start-up fade-in from silence.
+    // Fade-in hiljaisuudesta käynnistyksessä.
     fadeGain.reset (sampleRate, fadeInSeconds);
     fadeGain.setCurrentAndTargetValue (0.0f);
     fadeGain.setTargetValue (1.0f);
@@ -31,11 +31,11 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
     const int numSamples = buffer.getNumSamples();
     const int numChannels = std::min (buffer.getNumChannels(), numPreparedChannels);
 
-    // Any extra channels we don't handle are silenced, never passed through.
+    // Ylimääräiset kanavat, joita emme käsittele, hiljennetään – niitä ei päästetä läpi.
     for (int ch = numChannels; ch < buffer.getNumChannels(); ++ch)
         buffer.clear (ch, 0, numSamples);
 
-    // --- 1. NaN/Inf guard ---------------------------------------------------
+    // --- 1. NaN/Inf-vahti --------------------------------------------------
     bool foundNonFinite = false;
     for (int ch = 0; ch < numChannels && ! foundNonFinite; ++ch)
     {
@@ -55,20 +55,23 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
         buffer.clear();
         resetFilterState();
 
-        // Fade back in slowly from silence.
+        // Ääni palaa hitaasti hiljaisuudesta.
         fadeGain.reset (sampleRate, recoverySeconds);
         fadeGain.setCurrentAndTargetValue (0.0f);
         fadeGain.setTargetValue (1.0f);
         return true;
     }
 
-    // --- 2. Fade gain (start-up / recovery) ----------------------------------
+    // --- 2. Fade-vahvistus (käynnistys / palautus) --------------------------
     fadeGain.applyGain (buffer, numSamples);
 
-    // --- 3. DC blocker -------------------------------------------------------
+    // --- 3. DC-esto -----------------------------------------------------------
     for (int ch = 0; ch < numChannels; ++ch)
     {
         auto* data = buffer.getWritePointer (ch);
+
+        // auto& = viittaus: muutokset x1:een ja y1:een menevät suoraan
+        // taulukkoon (vrt. Pythonissa listan alkion muokkaus paikallaan).
         auto& x1 = dcPrevIn[static_cast<size_t> (ch)];
         auto& y1 = dcPrevOut[static_cast<size_t> (ch)];
 
@@ -82,16 +85,16 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
         }
     }
 
-    // --- 4. Brickwall limiter (-1 dBFS) -------------------------------------
-    // Instant attack: if a sample would exceed the ceiling, the gain drops at
-    // once so that it lands exactly on the ceiling. Then it recovers smoothly.
+    // --- 4. Brickwall-limitteri (-1 dBFS) ------------------------------------
+    // Välitön attack: jos näyte ylittäisi katon, vahvistus pudotetaan heti niin,
+    // että näyte osuu tasan kattoon. Sen jälkeen vahvistus palaa pehmeästi.
     for (int i = 0; i < numSamples; ++i)
     {
         float peak = 0.0f;
         for (int ch = 0; ch < numChannels; ++ch)
             peak = std::max (peak, std::abs (buffer.getSample (ch, i)));
 
-        // Release: move gain back toward 1.0.
+        // Release: vahvistus palaa kohti arvoa 1,0.
         limiterGain = 1.0f - (1.0f - limiterGain) * limiterReleaseCoeff;
 
         if (peak * limiterGain > limiterCeiling)
@@ -101,7 +104,7 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
             buffer.setSample (ch, i, buffer.getSample (ch, i) * limiterGain);
     }
 
-    // --- 5. Hard clipper ±1.0 -------------------------------------------------
+    // --- 5. Kova leikkuri ±1,0 -------------------------------------------------
     for (int ch = 0; ch < numChannels; ++ch)
     {
         auto* data = buffer.getWritePointer (ch);
