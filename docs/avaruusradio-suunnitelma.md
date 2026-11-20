@@ -88,6 +88,9 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 - Opitut hyvät alueet → **Randomize-painikkeen** (v2) "järkevät alueet" (arpoo vain sweet-alueilla, välttää bad-alueet).
 - Julkaisua varten taulukko jäädytetään ja TUNE-välilehti jätetään pois.
 
+**Viritysmuistiinpanot (korvakuuntelu ennen TUNE-työkalua)**
+- 20.11.2026, pikatesti vaiheen 4b jälkeen (6 osc + FM-ketju): oskillaattorien taajuusalueilla (HI 20 Hz – 5 kHz, LO 0,05–50 Hz) ja FM-syvyyksillä (0–4 oktaavia, keskiasento 1 okt) **ei havaittu suurempia käyttökelvottomia alueita**. Soundi kuulosti jo tässä vaiheessa avaruudelta ja radiokohinalta. Tarkempi haarukointi TUNE-työkalulla myöhemmin.
+
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
 1. **Drift** (Sloth-tyyppinen hidas kaaos) → liikuttaa viritystä, Trace/Path-skannausnuppeja ja filtterin taajuutta
