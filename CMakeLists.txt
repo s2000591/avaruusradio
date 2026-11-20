@@ -63,6 +63,8 @@ target_sources(Avaruusradio
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginProcessor.h
+        Source/PluginEditor.cpp
+        Source/PluginEditor.h
         Source/Parameters.cpp
         Source/Parameters.h
         Source/SafetyChain.cpp

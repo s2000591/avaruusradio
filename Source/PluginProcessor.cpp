@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 #include <algorithm>
 #include <cmath>
@@ -312,8 +313,8 @@ void AvaruusradioProcessor::applyPreset (const Preset& preset)
 
 juce::AudioProcessorEditor* AvaruusradioProcessor::createEditor()
 {
-    // Automaattinen käyttöliittymä: yksi liukusäädin per parametri.
-    return new juce::GenericAudioProcessorEditor (*this);
+    // Väliaikainen editori: presettivalikko + geneerinen parametrieditori.
+    return new AvaruusradioEditor (*this);
 }
 
 void AvaruusradioProcessor::getStateInformation (juce::MemoryBlock& destData)
