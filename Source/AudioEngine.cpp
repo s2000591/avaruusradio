@@ -342,6 +342,7 @@ float AudioEngine::renderSample() noexcept
 
     if (clockHigh && ! previousClockHigh)
     {
+        ++registerClockEdges;
         // Loop (Turing Machine -tyyli): todennäköisyydellä registerLoop uusi
         // bitti on rekisterin oma viimeinen bitti (bitti 7) eikä data.
         //   0 %   = kaikki bitit datasta -> kuvio muuttuu koko ajan

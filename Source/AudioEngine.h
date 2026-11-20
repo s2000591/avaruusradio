@@ -99,6 +99,9 @@ public:
     float getDriftY() const noexcept { return drift.getY(); }
     std::uint8_t getRegisterBits() const noexcept { return registerBits; }
 
+    // Rekisterin kellon nousevien reunojen kokonaismäärä (kellomittari, I-039).
+    std::uint32_t getRegisterClockEdges() const noexcept { return registerClockEdges; }
+
     // Oskillaattorin todellinen taajuus (FM:n jälkeen) ja lähtö viimeisimmältä näytteeltä.
     float getOscillatorFrequency (int i) const noexcept { return currentFrequencies[static_cast<std::size_t> (i)]; }
     float getOscillatorOutput (int i) const noexcept    { return previousOutputs[static_cast<std::size_t> (i)]; }
@@ -169,6 +172,7 @@ private:
     // rekisterin 8 bittiä. Bitti 7 (0x80) on "viimeinen", joka putoaa pois.
     std::uint8_t registerBits = 0;
     bool previousClockHigh = false;   // nousevan reunan tunnistus
+    std::uint32_t registerClockEdges = 0;   // kasvaa joka siirrossa (kellomittari, I-039)
     int registerClock = 0;
     int registerData = 1;
     float registerLoop = 0.0f;

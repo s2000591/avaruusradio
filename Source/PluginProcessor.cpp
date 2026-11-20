@@ -199,6 +199,7 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             highBits |= (1 << i);
     }
     uiMeters.oscHighBits.store (highBits);
+    uiMeters.registerClockEdges.store (engine.getRegisterClockEdges());
 
     // Pienin limitterin vahvistus talteen, kunnes UI lukee sen (compare-exchange
     // -silmukka = "ota pienempi" ilman lukkoa).

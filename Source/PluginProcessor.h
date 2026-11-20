@@ -86,6 +86,9 @@ public:
         std::array<std::atomic<float>, numOscillators> oscFrequency {};
         std::atomic<int> oscHighBits { 0 };
 
+        // Rekisterin kellon reunojen kokonaismäärä (UI laskee taajuuden, I-039).
+        std::atomic<std::uint32_t> registerClockEdges { 0 };
+
         // UI lukee ja nollaa: näin lyhytkin limitterin toiminta ehtii näkyä.
         float takeLimiterMinGain() noexcept { return limiterMinGain.exchange (1.0f); }
     };

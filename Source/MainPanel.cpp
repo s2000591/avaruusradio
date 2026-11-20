@@ -86,6 +86,12 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     for (auto& bitLed : registerBitLeds)
         shiftRegister.addAndMakeVisible (bitLed);
 
+    setupSmallLabel (clockRateLabel, "");
+    clockRateLabel.setJustificationType (juce::Justification::centredRight);
+    clockRateLabel.setColour (juce::Label::textColourId, UiTheme::value);
+    clockRateLabel.setTooltip ("Real register clock rate (rising edges of the clock oscillator, 2 s average, after FM and feedback)");
+    shiftRegister.addAndMakeVisible (clockRateLabel);
+
     // --- FEEDBACK A / B ---------------------------------------------------------------
     const juce::StringArray sourceNames { "1", "2", "3", "4", "5", "6", "A", "B", "D" };
     const juce::StringArray destNames   { "1", "2", "3", "4", "5", "6" };
@@ -217,6 +223,8 @@ void MainPanel::layoutRegister()
     auto bitsArea = titleRow.removeFromRight (8 * 17);
     for (auto& bitLed : registerBitLeds)
         bitLed.setBounds (bitsArea.removeFromLeft (17).withSizeKeepingCentre (11, 11));
+    titleRow.removeFromRight (12);
+    clockRateLabel.setBounds (titleRow.removeFromRight (150));
 
     auto area = shiftRegister.getContentArea();
     layoutRow (area, { registerKnobs[0], registerKnobs[1], registerKnobs[2], registerKnobs[3] });
@@ -360,6 +368,8 @@ void MainPanel::timerCallback()
     }
     noteLed.setBrightness (meters.gate.load());
     driftScope.push (meters.driftX.load(), meters.driftY.load());
+
+    updateClockMeter();
 
     // Rekisterin bitit: vasemmalla vanhin (bitti 7), oikealla uusin (bitti 0)
     // -> uudet bitit tulevat oikealta ja liukuvat vasemmalle.
@@ -589,4 +599,48 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
             depthKnobs[i]->setInactive (! osc[i + 1],
                 "No effect: OSC " + juce::String (static_cast<int> (i) + 2) + " does not reach the output.");
     }
+}
+
+// =============================================================================
+// Rekisterin kellomittari (I-039)
+// =============================================================================
+
+void MainPanel::updateClockMeter()
+{
+    // Talletetaan (aika, reunojen määrä) -pareja; taajuus = reunojen muutos /
+    // aika n. 2 sekunnin ikkunassa.
+    const auto now = juce::Time::getMillisecondCounter();
+    const auto edges = processorRef.uiMeters.registerClockEdges.load();
+
+    clockHistory[static_cast<std::size_t> (clockHistoryIndex)] = { now, edges };
+    clockHistoryIndex = (clockHistoryIndex + 1) % static_cast<int> (clockHistory.size());
+    clockHistoryCount = juce::jmin (clockHistoryCount + 1, static_cast<int> (clockHistory.size()));
+
+    // Vanhin näyte, joka on enintään 2 s vanha.
+    const ClockSample* oldest = nullptr;
+    for (int n = clockHistoryCount; n >= 1; --n)
+    {
+        const auto& sample = clockHistory[static_cast<std::size_t> ((clockHistoryIndex - n + static_cast<int> (clockHistory.size()))
+                                                                    % static_cast<int> (clockHistory.size()))];
+        if (now - sample.ms <= 2000)
+        {
+            oldest = &sample;
+            break;
+        }
+    }
+
+    juce::String text;
+    if (oldest != nullptr && now - oldest->ms >= 200)
+    {
+        const double seconds = (now - oldest->ms) / 1000.0;
+        const double hz = static_cast<double> (edges - oldest->edges) / seconds;
+
+        if (hz < 1.0)         text = juce::String (hz, 2) + " Hz";
+        else if (hz < 1000.0) text = juce::String (hz, 1) + " Hz";
+        else                  text = juce::String (hz / 1000.0, 2) + " kHz";
+        text = "CLOCK " + text;
+    }
+
+    if (clockRateLabel.getText() != text)
+        clockRateLabel.setText (text, juce::dontSendNotification);
 }

@@ -102,6 +102,14 @@ private:
     std::array<Knob*, 4> registerKnobs {}; // Clock, Data, Loop, Slew
     std::array<Led, 8> registerBitLeds;
 
+    // Kellomittari (I-039): todellinen kellotaajuus, keskiarvo n. 2 s.
+    juce::Label clockRateLabel;
+    struct ClockSample { juce::uint32 ms; std::uint32_t edges; };
+    std::array<ClockSample, 64> clockHistory {};
+    int clockHistoryIndex = 0;
+    int clockHistoryCount = 0;
+    void updateClockMeter();
+
     // --- Takaisinkytkennät A ja B --------------------------------------------
     struct FeedbackUi
     {
