@@ -56,7 +56,7 @@ private:
     void updateAudibility (const std::vector<float>& tapWeights, const std::vector<bool>& oscAudible);
 
     // Päivittää skannausjoukon LEDien kirkkauden nupin paikan mukaan.
-    void updateScanLeds (Param positionParam, std::span<const Param> selectParams,
+    std::vector<float> updateScanLeds (Param positionParam, std::span<const Param> selectParams,
                          std::span<LedToggle* const> leds);
 
     AvaruusradioProcessor& processorRef;
@@ -91,6 +91,17 @@ private:
     std::array<Led, numOscillators> oscLeds;   // aktiivisuus-LEDit (I-036)
     std::array<juce::Label, numOscillators> oscRoleLabels;   // roolimerkit (I-037)
     int hoveredOsc = -1;                                        // -1 = ei korostusta
+
+    // Skannausnupin säädön aikainen hehku: kun Tap tai Feedback Source/Dest
+    // muuttuu, kuunneltava/kohteena oleva osa hehkuu painonsa mukaan ja hehku
+    // häipyy säädön jälkeen. Järjestys: Tap, FB A Src, FB A Dst, FB B Src, FB B Dst.
+    std::array<float, 5> scanLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+    int activeScanGlow = -1;
+    double scanGlowChangedMs = -1.0e9;
+    std::vector<std::pair<juce::Component*, float>> scanGlowTargets;
+    float scanGlowFade = 0.0f;
+    void updateScanGlow (const std::vector<float>& tapWeights, const std::vector<bool>& tapSelected,
+                         const std::array<std::vector<float>, 4>& feedbackWeights);
     std::array<std::vector<juce::Component*>, numOscillators> roleTargets;
 
     // FM-ketjun viivat LED-rivillä (I-035): paksuus = syvyys × Chaos (oktaavia),

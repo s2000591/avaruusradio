@@ -17,7 +17,7 @@
 
 inline constexpr std::array testFocusParams {
     // Testi: HI-alue 50 Hz – 5 kHz ja 50 Hz:n alaraja (M-19), Tap (I-030)
-    Param::osc6Freq, Param::fmDepth56, Param::chaos, Param::tap,
+    Param::tap, Param::fbASource, Param::fbADest, Param::regSlew, Param::driftRate,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

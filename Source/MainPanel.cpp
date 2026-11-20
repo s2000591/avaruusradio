@@ -518,18 +518,81 @@ void MainPanel::timerCallback()
     updateAudibility (tapWeights, oscAudible);
 
     // Takaisinkytkentöjen LEDit: kirkkaus = skannauskohdan paino (kuten moottorissa).
-
+    std::array<std::vector<float>, 4> feedbackWeights;
     for (std::size_t k = 0; k < feedbackUi.size(); ++k)
     {
         auto& ui = feedbackUi[k];
         const bool a = (k == 0);
-        updateScanLeds (a ? Param::fbASource : Param::fbBSource, fbSourceSelectParams[k], ui.sourceLeds);
-        updateScanLeds (a ? Param::fbADest : Param::fbBDest, fbDestSelectParams[k], ui.destLeds);
+        feedbackWeights[k * 2]     = updateScanLeds (a ? Param::fbASource : Param::fbBSource, fbSourceSelectParams[k], ui.sourceLeds);
+        feedbackWeights[k * 2 + 1] = updateScanLeds (a ? Param::fbADest : Param::fbBDest, fbDestSelectParams[k], ui.destLeds);
     }
+
+    updateScanGlow (tapWeights, tapSelected, feedbackWeights);
 }
 
-void MainPanel::updateScanLeds (Param positionParam, std::span<const Param> selectParams,
-                                std::span<LedToggle* const> leds)
+void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std::vector<bool>& tapSelected,
+                                const std::array<std::vector<float>, 4>& feedbackWeights)
+{
+    // Mikä skannausnuppi muuttui viimeksi? (Ensimmäinen kierros vain tallentaa arvot.)
+    const std::array<Param, 5> scanParams { Param::tap, Param::fbASource, Param::fbADest,
+                                            Param::fbBSource, Param::fbBDest };
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    for (std::size_t i = 0; i < scanParams.size(); ++i)
+    {
+        const float v = state.getRawParameterValue (spec (scanParams[i]).id)->load();
+        if (scanLastValues[i] >= 0.0f && std::abs (v - scanLastValues[i]) > 1.0e-6f)
+        {
+            activeScanGlow = static_cast<int> (i);
+            scanGlowChangedMs = now;
+        }
+        scanLastValues[i] = v;
+    }
+
+    // Hehku pysyy täytenä 0,8 s viimeisestä muutoksesta ja häipyy sitten 0,6 s:ssa.
+    const double sinceChange = now - scanGlowChangedMs;
+    const float previousFade = scanGlowFade;
+    scanGlowFade = activeScanGlow < 0 ? 0.0f
+                 : static_cast<float> (juce::jlimit (0.0, 1.0, 1.0 - (sinceChange - 800.0) / 600.0));
+
+    scanGlowTargets.clear();
+    if (scanGlowFade > 0.0f)
+    {
+        auto add = [this] (juce::Component* c, float w) { if (w > 0.01f) scanGlowTargets.emplace_back (c, w); };
+
+        if (activeScanGlow == 0)
+        {
+            // Tap: oskillaattorit painonsa mukaan; ALL jakautuu tasaisesti kuultaville.
+            const float all = tapWeights[static_cast<std::size_t> (numOscillators)];
+            for (std::size_t i = 0; i < oscKnobs.size(); ++i)
+                add (oscKnobs[i], juce::jmax (tapWeights[i], tapSelected[i] ? all : 0.0f));
+        }
+        else
+        {
+            const auto& weights = feedbackWeights[static_cast<std::size_t> (activeScanGlow - 1)];
+            for (std::size_t i = 0; i < oscKnobs.size(); ++i)
+                add (oscKnobs[i], weights[i]);
+
+            // Lähteenä myös portit ja DAC -> koko paneeli hehkuu.
+            const bool isSource = (activeScanGlow == 1 || activeScanGlow == 3);
+            if (isSource)
+            {
+                add (&gateA, weights[6]);
+                add (&gateB, weights[7]);
+                add (&shiftRegister, weights[8]);
+            }
+        }
+    }
+    else if (previousFade <= 0.0f)
+    {
+        activeScanGlow = -1;
+        return;   // ei mitään piirrettävää eikä poistettavaa
+    }
+
+    repaint();
+}
+
+std::vector<float> MainPanel::updateScanLeds (Param positionParam, std::span<const Param> selectParams,
+                                              std::span<LedToggle* const> leds)
 {
     std::vector<bool> selected;
     for (auto p : selectParams)
@@ -540,6 +603,7 @@ void MainPanel::updateScanLeds (Param positionParam, std::span<const Param> sele
 
     for (std::size_t i = 0; i < leds.size(); ++i)
         leds[i]->setScanBrightness (weights[i]);
+    return weights;
 }
 
 // =============================================================================
@@ -876,6 +940,19 @@ void MainPanel::mouseExit (const juce::MouseEvent& e)
 void MainPanel::paintOverChildren (juce::Graphics& g)
 {
     paintChain (g);
+
+    // Skannausnupin hehku (hillitty meripihka, voimakkuus = paino × häivytys).
+    for (const auto& [target, weight] : scanGlowTargets)
+    {
+        if (target == nullptr || ! target->isShowing())
+            continue;
+        const auto area = getLocalArea (target, target->getLocalBounds()).toFloat().expanded (3.0f);
+        const float a = weight * scanGlowFade;
+        g.setColour (UiTheme::value.withAlpha (0.10f * a));
+        g.fillRoundedRectangle (area, 6.0f);
+        g.setColour (UiTheme::value.withAlpha (0.70f * a));
+        g.drawRoundedRectangle (area, 6.0f, 1.5f);
+    }
 
     if (hoveredOsc < 0)
         return;
