@@ -185,7 +185,8 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
 
     // 8-bittinen siirtorekisteri + DAC. Clock: minkä oskillaattorin nouseva
     // reuna siirtää bittejä. Data: mistä uusi bitti luetaan.
-    // Loop: todennäköisyys, että viimeinen bitti XOR-kierrätetään uuteen bittiin.
+    // Loop: todennäköisyys, että uusi bitti on rekisterin oma viimeinen bitti
+    // datan sijaan (100 % = kuvio lukittuu ja toistuu).
     // Slew: DAC-portaiden liukuma (0 = terävät portaat); keskiasento 50 ms.
     { ParamIDs::regClock,     1,   "Register Clock", 0.0f, 5.0f,   2.5f,     1.0f, 0.0f,    "",   0.0f,       oscChoices },
     { ParamIDs::regData,      1,   "Register Data",  0.0f, 5.0f,   2.5f,     1.0f, 1.0f,    "",   0.0f,       oscChoices },

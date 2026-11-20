@@ -129,13 +129,17 @@ float AudioEngine::renderSample() noexcept
 
     if (clockHigh && ! previousClockHigh)
     {
-        bool newBit = outputs[static_cast<std::size_t> (registerData)] > 0.0f;
-
-        // Loop: todennäköisyydellä registerLoop viimeinen bitti (bitti 7)
-        // XOR-kierrätetään uuteen bittiin -> pitkiä, melkein toistuvia kuvioita.
+        // Loop (Turing Machine -tyyli): todennäköisyydellä registerLoop uusi
+        // bitti on rekisterin oma viimeinen bitti (bitti 7) eikä data.
+        //   0 %   = kaikki bitit datasta -> kuvio muuttuu koko ajan
+        //   100 % = kuvio lukittuu: samat 8 bittiä kiertävät ikuisesti
+        //   välissä kuvio on "melkein toistuva" ja muuttuu hitaasti.
+        // (Alkuperäinen XOR-kierrätys kuului huonosti, ks. viritysmuistiinpanot.)
         const bool lastBit = (registerBits & 0x80) != 0;
-        if (registerLoop > 0.0f && random.nextFloat() < registerLoop)
-            newBit = newBit != lastBit;   // XOR
+        const bool dataBit = outputs[static_cast<std::size_t> (registerData)] > 0.0f;
+
+        const bool recycle = registerLoop > 0.0f && random.nextFloat() < registerLoop;
+        const bool newBit = recycle ? lastBit : dataBit;
 
         // << 1 = siirto vasemmalle; | lisää uuden bitin oikeaan reunaan.
         registerBits = static_cast<std::uint8_t> ((registerBits << 1) | (newBit ? 1 : 0));
