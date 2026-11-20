@@ -113,6 +113,10 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     }
     renderVoice (buffer, position, numSamples);
 
+    // Presetti vaihtui (viestisäikeessä): turvaketju hiljentää ja tekee fade-inin.
+    if (presetFadeRequested.exchange (false))
+        safetyChain.requestPresetFade();
+
     // --- Turvaketju: AINA viimeisenä, ei koskaan ohitettavissa -------------
     // NaN-vahti -> fade -> DC-esto -> limitteri -1 dBFS -> kova leikkuri ±1,0
     if (safetyChain.process (buffer))
@@ -182,6 +186,61 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
 }
 
 // =============================================================================
+// Tehdaspresetit
+// =============================================================================
+
+const juce::String AvaruusradioProcessor::getProgramName (int index)
+{
+    if (index < 0 || index >= getNumPrograms())
+        return {};
+
+    return factoryPresets[static_cast<std::size_t> (index)].name;
+}
+
+void AvaruusradioProcessor::setCurrentProgram (int index)
+{
+    // Sama presetti uudelleen ei tee mitään: jotkin hostit kutsuvat tätä
+    // projektia ladattaessa, eikä tallennettua tilaa saa silloin ylikirjoittaa.
+    if (index < 0 || index >= getNumPrograms() || index == currentProgram)
+        return;
+
+    currentProgram = index;
+    applyPreset (factoryPresets[static_cast<std::size_t> (index)]);
+    presetFadeRequested = true;
+}
+
+void AvaruusradioProcessor::applyPreset (const Preset& preset)
+{
+    // Etsii presetistä parametrin arvon; nullptr = ei mainittu.
+    // (Lambda = nimetön apufunktio, vrt. Pythonin lambda / sisäfunktio.)
+    auto findValue = [&preset] (Param p) -> const float*
+    {
+        for (const auto& v : preset.values)
+            if (v.param == p)
+                return &v.value;
+        return nullptr;
+    };
+
+    // Range ensin, koska taajuusnuppien 0–1-asento riippuu siitä.
+    const float* range = findValue (Param::oscRange);
+    const float rangeValue = range != nullptr ? *range : spec (Param::oscRange).defaultValue;
+    const bool lowRange = juce::roundToInt (rangeValue) == 0;
+
+    for (std::size_t i = 0; i < paramTable.size(); ++i)
+    {
+        auto* param = apvts.getParameter (paramTable[i].id);
+        const float* value = findValue (static_cast<Param> (i));
+
+        // Mainitsematon parametri -> nupin oletusasento.
+        const float normalised = value != nullptr
+                                     ? toNormalised (activeSpec (paramTable[i], lowRange), *value)
+                                     : param->getDefaultValue();
+
+        param->setValueNotifyingHost (normalised);
+    }
+}
+
+// =============================================================================
 // Editori ja tila
 // =============================================================================
 
@@ -197,6 +256,18 @@ void AvaruusradioProcessor::getStateInformation (juce::MemoryBlock& destData)
     // Mukaan tilan versionumero, jotta tulevat versiot osaavat lukea vanhan tilan.
     auto state = apvts.copyState();
     state.setProperty ("stateVersion", stateVersion, nullptr);
+    state.setProperty ("program", currentProgram, nullptr);
+
+    // Tallennetaan JOKAISEN parametrin arvo. JUCE jättää muuten arvon pois
+    // parametreilta, joita ei ole koskaan liikutettu, ja ne saisivat ladattaessa
+    // silloisen oletusarvon -> vanha projekti voisi kuulostaa eri tavalla, jos
+    // oletusarvoja joskus muutetaan.
+    for (std::size_t i = 0; i < paramTable.size(); ++i)
+    {
+        auto child = state.getChildWithProperty ("id", paramTable[i].id);
+        if (child.isValid())
+            child.setProperty ("value", normalisedValues[i]->load(), nullptr);
+    }
 
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
@@ -215,7 +286,12 @@ void AvaruusradioProcessor::setStateInformation (const void* data, int sizeInByt
             // parametrit saavat JUCEssa automaattisesti oletusarvonsa.
             [[maybe_unused]] const int loadedVersion = state.getProperty ("stateVersion", 0);
 
+            currentProgram = juce::jlimit (0, getNumPrograms() - 1,
+                                           static_cast<int> (state.getProperty ("program", 0)));
             apvts.replaceState (state);
+
+            // Tilan lataus = presetin vaihto (esim. FL:n oma preset-selain): fade-in.
+            presetFadeRequested = true;
         }
     }
 }

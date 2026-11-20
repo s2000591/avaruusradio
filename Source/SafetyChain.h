@@ -30,6 +30,10 @@ public:
     // jotta kutsuja voi nollata myös omat äänilähteensä.
     bool process (juce::AudioBuffer<float>& buffer) noexcept;
 
+    // Presetin vaihto: ääni painuu nopeasti hiljaiseksi ja palaa fade-inillä.
+    // Kutsutaan äänisäikeestä (prosessori välittää pyynnön atomic-lipulla).
+    void requestPresetFade() noexcept;
+
 private:
     void resetFilterState() noexcept;
 
@@ -39,6 +43,7 @@ private:
     static constexpr double limiterReleaseSeconds = 0.1;
     static constexpr double fadeInSeconds = 0.1;        // fade-in käynnistyksessä
     static constexpr double recoverySeconds = 0.5;      // paluu NaN/Inf-tapauksen jälkeen
+    static constexpr double presetDipSeconds = 0.02;    // presetin vaihto: hiljennys ennen fade-iniä
 
     double sampleRate = 44100.0;
     int numPreparedChannels = maxChannels;
@@ -53,4 +58,5 @@ private:
     float limiterReleaseCoeff = 0.9999f;
 
     juce::SmoothedValue<float> fadeGain;
+    bool dippingForPreset = false;   // true = hiljennetään, sen jälkeen fade-in
 };

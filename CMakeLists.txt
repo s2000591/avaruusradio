@@ -70,6 +70,7 @@ target_sources(Avaruusradio
         Source/SquareOscillator.h
         Source/AudioEngine.cpp
         Source/AudioEngine.h
+        Source/Presets.h
 )
 
 target_compile_definitions(Avaruusradio

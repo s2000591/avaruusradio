@@ -26,6 +26,15 @@ void SafetyChain::resetFilterState() noexcept
     limiterGain = 1.0f;
 }
 
+void SafetyChain::requestPresetFade() noexcept
+{
+    // Ensin nopea hiljennys nykyisestä tasosta nollaan (ei naksahdusta);
+    // process() aloittaa fade-inin, kun nolla on saavutettu.
+    fadeGain.reset (sampleRate, presetDipSeconds);
+    fadeGain.setTargetValue (0.0f);
+    dippingForPreset = true;
+}
+
 bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
 {
     const int numSamples = buffer.getNumSamples();
@@ -54,6 +63,7 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
     {
         buffer.clear();
         resetFilterState();
+        dippingForPreset = false;
 
         // Ääni palaa hitaasti hiljaisuudesta.
         fadeGain.reset (sampleRate, recoverySeconds);
@@ -64,6 +74,14 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
 
     // --- 2. Fade-vahvistus (käynnistys / palautus) --------------------------
     fadeGain.applyGain (buffer, numSamples);
+
+    // Presetin vaihdon hiljennys valmis -> fade-in alkaa.
+    if (dippingForPreset && ! fadeGain.isSmoothing())
+    {
+        dippingForPreset = false;
+        fadeGain.reset (sampleRate, fadeInSeconds);
+        fadeGain.setTargetValue (1.0f);
+    }
 
     // --- 3. DC-esto -----------------------------------------------------------
     for (int ch = 0; ch < numChannels; ++ch)

@@ -6,12 +6,14 @@
 #include "Parameters.h"
 #include "SafetyChain.h"
 #include "AudioEngine.h"
+#include "Presets.h"
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
 //
 // Monofoninen instrumentti. Ääni tulee äänimoottorista (AudioEngine);
-// prosessori lukee parametrit, hoitaa MIDI-gaten ja turvaketjun. MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
+// prosessori lukee parametrit, hoitaa MIDI-gaten ja turvaketjun.
+// MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
 // Kaksi alinta oktaavia (MIDI 0–23) on varattu laukaisunuoteille, eivätkä ne
 // avaa gatea.
 // Hiljainen suunnitellusti: Volume = 1,0 antaa oskillaattorin huipuksi -24 dBFS.
@@ -41,11 +43,11 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    // --- Ohjelmat (ei käytössä, mutta rajapinta vaatii) ---------------------
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return {}; }
+    // --- Ohjelmat = tehdaspresetit (Presets.h) -------------------------------
+    int getNumPrograms() override { return static_cast<int> (factoryPresets.size()); }
+    int getCurrentProgram() override { return currentProgram; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
     // --- Tila (parametrit tallentuvat DAW-projektiin) -----------------------
@@ -60,6 +62,9 @@ private:
     void renderVoice (juce::AudioBuffer<float>& buffer, int startSample, int endSample);
     void handleMidi (const juce::MidiMessage& msg);
     void resetVoiceState();
+
+    // Asettaa presetin arvot parametreihin (viestisäikeessä, ei äänisäikeessä).
+    void applyPreset (const Preset& preset);
 
     // Kokoaa moottorin parametrit (todelliset arvot) DAW:n 0–1-arvoista.
     EngineParams readEngineParams() const noexcept;
@@ -100,6 +105,12 @@ private:
     int numHeldNotes = 0;
 
     SafetyChain safetyChain;
+
+    int currentProgram = 0;
+
+    // Viestisäie pyytää presetin vaihdon fadea; äänisäie lukee lipun.
+    // atomic = turvallinen kahden säikeen välillä ilman lukkoa.
+    std::atomic<bool> presetFadeRequested { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AvaruusradioProcessor)
 };
