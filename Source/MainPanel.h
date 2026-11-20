@@ -38,6 +38,13 @@ private:
     void layoutOscillators();
     void layoutMidi();
     void layoutOutput();
+    void layoutGate (Panel& panel, std::array<Knob*, 3>& gateKnobs);
+    void layoutRegister();
+    void layoutFeedback (int index);
+
+    // Päivittää skannausjoukon LEDien kirkkauden nupin paikan mukaan.
+    void updateScanLeds (Param positionParam, std::span<const Param> selectParams,
+                         std::span<LedToggle* const> leds);
 
     AvaruusradioProcessor& processorRef;
     APVTS& state;
@@ -84,6 +91,25 @@ private:
     Knob* logicLevel = nullptr;
     Knob* dacLevel = nullptr;
     Knob* volume = nullptr;
+
+    // --- Logiikkarivi ------------------------------------------------------
+    std::array<Knob*, 3> gateAKnobs {};   // In 1, In 2, Type
+    std::array<Knob*, 3> gateBKnobs {};
+    std::array<Knob*, 4> registerKnobs {}; // Clock, Data, Loop, Slew
+    std::array<Led, 8> registerBitLeds;
+
+    // --- Takaisinkytkennät A ja B --------------------------------------------
+    struct FeedbackUi
+    {
+        Panel* panel = nullptr;
+        std::array<LedToggle*, numFeedbackSources> sourceLeds {};
+        std::array<LedToggle*, numFeedbackDests> destLeds {};
+        juce::Label sourceLabel, destLabel;
+        Knob* source = nullptr;
+        Knob* dest = nullptr;
+        Knob* amount = nullptr;
+    };
+    std::array<FeedbackUi, 2> feedbackUi;
 
     // Rivien korkeudet (100 %:n skaalauksella).
     static constexpr int topRowHeight = 200;

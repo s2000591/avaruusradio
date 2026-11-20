@@ -71,6 +71,53 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     dacLevel   = &addKnob (output, Param::dacLevel, "DAC", 28);
     volume     = &addKnob (output, Param::volume, "Volume", 40);
 
+    // --- GATE A / GATE B ----------------------------------------------------------
+    gateAKnobs = { &addKnob (gateA, Param::gateAIn1, "In 1", 28),
+                   &addKnob (gateA, Param::gateAIn2, "In 2", 28),
+                   &addKnob (gateA, Param::gateAType, "Type", 28) };
+    gateBKnobs = { &addKnob (gateB, Param::gateBIn1, "In 1", 28),
+                   &addKnob (gateB, Param::gateBIn2, "In 2", 28),
+                   &addKnob (gateB, Param::gateBType, "Type", 28) };
+
+    // --- REGISTER -------------------------------------------------------------------
+    registerKnobs = { &addKnob (shiftRegister, Param::regClock, "Clock", 28),
+                      &addKnob (shiftRegister, Param::regData, "Data", 28),
+                      &addKnob (shiftRegister, Param::regLoop, "Loop", 28),
+                      &addKnob (shiftRegister, Param::regSlew, "Slew", 28) };
+    for (auto& bitLed : registerBitLeds)
+        shiftRegister.addAndMakeVisible (bitLed);
+
+    // --- FEEDBACK A / B ---------------------------------------------------------------
+    const juce::StringArray sourceNames { "1", "2", "3", "4", "5", "6", "A", "B", "D" };
+    const juce::StringArray destNames   { "1", "2", "3", "4", "5", "6" };
+
+    for (std::size_t k = 0; k < feedbackUi.size(); ++k)
+    {
+        auto& ui = feedbackUi[k];
+        ui.panel = (k == 0) ? &feedbackA : &feedbackB;
+
+        for (std::size_t i = 0; i < ui.sourceLeds.size(); ++i)
+        {
+            ui.sourceLeds[i] = ledToggles.add (new LedToggle (state, fbSourceSelectParams[k][i], sourceNames[static_cast<int> (i)]));
+            ui.panel->addAndMakeVisible (ui.sourceLeds[i]);
+        }
+        for (std::size_t i = 0; i < ui.destLeds.size(); ++i)
+        {
+            ui.destLeds[i] = ledToggles.add (new LedToggle (state, fbDestSelectParams[k][i], destNames[static_cast<int> (i)]));
+            ui.panel->addAndMakeVisible (ui.destLeds[i]);
+        }
+
+        setupSmallLabel (ui.sourceLabel, "SRC");
+        setupSmallLabel (ui.destLabel, "DST");
+        ui.panel->addAndMakeVisible (ui.sourceLabel);
+        ui.panel->addAndMakeVisible (ui.destLabel);
+
+        const bool a = (k == 0);
+        ui.source = &addKnob (*ui.panel, a ? Param::fbASource : Param::fbBSource, "Source", 34);
+        ui.dest   = &addKnob (*ui.panel, a ? Param::fbADest : Param::fbBDest, "Dest", 34);
+        ui.amount = &addKnob (*ui.panel, a ? Param::fbAAmount : Param::fbBAmount, "Amount", 34);
+    }
+
     startTimerHz (15);
 }
 
@@ -146,6 +193,56 @@ void MainPanel::resized()
     layoutOscillators();
     layoutMidi();
     layoutOutput();
+    layoutGate (gateA, gateAKnobs);
+    layoutGate (gateB, gateBKnobs);
+    layoutRegister();
+    layoutFeedback (0);
+    layoutFeedback (1);
+}
+
+void MainPanel::layoutGate (Panel& panel, std::array<Knob*, 3>& gateKnobs)
+{
+    auto area = panel.getContentArea();
+    layoutRow (area, { gateKnobs[0], gateKnobs[1], gateKnobs[2] });
+}
+
+void MainPanel::layoutRegister()
+{
+    // Bittien LEDit otsikkorivin oikeaan reunaan (kuten mockupissa).
+    auto titleRow = shiftRegister.getLocalBounds().reduced (Panel::innerPadding, 0)
+                                  .withTrimmedTop (10).withHeight (Panel::titleHeight);
+    auto bitsArea = titleRow.removeFromRight (8 * 17);
+    for (auto& bitLed : registerBitLeds)
+        bitLed.setBounds (bitsArea.removeFromLeft (17).withSizeKeepingCentre (11, 11));
+
+    auto area = shiftRegister.getContentArea();
+    layoutRow (area, { registerKnobs[0], registerKnobs[1], registerKnobs[2], registerKnobs[3] });
+}
+
+void MainPanel::layoutFeedback (int index)
+{
+    auto& ui = feedbackUi[static_cast<std::size_t> (index)];
+    auto area = ui.panel->getContentArea().withTrimmedTop (8);
+
+    // Vasemmalla LED-rivit (SRC: 9 lähdettä, DST: 6 kohdetta), oikealla nupit.
+    auto knobsArea = area.removeFromRight (240);
+    area.removeFromRight (16);
+
+    constexpr int ledWidth = 30;
+    constexpr int labelWidth = 36;
+
+    auto sourceRow = area.removeFromTop (30);
+    ui.sourceLabel.setBounds (sourceRow.removeFromLeft (labelWidth).removeFromTop (14));
+    for (auto* led : ui.sourceLeds)
+        led->setBounds (sourceRow.removeFromLeft (ledWidth));
+
+    area.removeFromTop (10);
+    auto destRow = area.removeFromTop (30);
+    ui.destLabel.setBounds (destRow.removeFromLeft (labelWidth).removeFromTop (14));
+    for (auto* led : ui.destLeds)
+        led->setBounds (destRow.removeFromLeft (ledWidth));
+
+    layoutRow (knobsArea.withHeight (ui.source->getPreferredHeight()), { ui.source, ui.dest, ui.amount });
 }
 
 void MainPanel::layoutDrift()
@@ -248,14 +345,28 @@ void MainPanel::timerCallback()
     for (auto* knob : knobs)
         knob->refreshValueText();
 
-    // Tap-LEDien kirkkaus = skannauskohdan paino (kuten moottorissa).
+    // Skannausjoukkojen LEDit: kirkkaus = skannauskohdan paino (kuten moottorissa).
+    updateScanLeds (Param::tap, tapSelectParams, tapLeds);
+
+    for (std::size_t k = 0; k < feedbackUi.size(); ++k)
+    {
+        auto& ui = feedbackUi[k];
+        const bool a = (k == 0);
+        updateScanLeds (a ? Param::fbASource : Param::fbBSource, fbSourceSelectParams[k], ui.sourceLeds);
+        updateScanLeds (a ? Param::fbADest : Param::fbBDest, fbDestSelectParams[k], ui.destLeds);
+    }
+}
+
+void MainPanel::updateScanLeds (Param positionParam, std::span<const Param> selectParams,
+                                std::span<LedToggle* const> leds)
+{
     std::vector<bool> selected;
-    for (auto p : tapSelectParams)
+    for (auto p : selectParams)
         selected.push_back (state.getRawParameterValue (spec (p).id)->load() >= 0.5f);
 
-    const float position = state.getRawParameterValue (spec (Param::tap).id)->load();
-    const auto weights = computeScanWeights (toRealValue (spec (Param::tap), position) / 100.0f, selected);
+    const float normalised = state.getRawParameterValue (spec (positionParam).id)->load();
+    const auto weights = computeScanWeights (toRealValue (spec (positionParam), normalised) / 100.0f, selected);
 
-    for (std::size_t i = 0; i < tapLeds.size(); ++i)
-        tapLeds[i]->setScanBrightness (weights[i]);
+    for (std::size_t i = 0; i < leds.size(); ++i)
+        leds[i]->setScanBrightness (weights[i]);
 }
