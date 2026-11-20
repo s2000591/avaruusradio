@@ -1,0 +1,96 @@
+# =============================================================================
+# Avaruusradio – VST3 instrument (JUCE 8, CMake)
+# =============================================================================
+# Build (from the project root):
+#   cmake -B build -G "Visual Studio 18 2026" -A x64
+#   cmake --build build --config Debug --target Avaruusradio_VST3 Avaruusradio_Standalone
+#   cmake --build build --config Debug --target AudioPluginHost
+# =============================================================================
+
+cmake_minimum_required(VERSION 3.22)
+
+project(Avaruusradio VERSION 0.1.0 LANGUAGES C CXX)
+
+# JUCE 8 requires C++17; we use C++20 for nicer language features.
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Group targets into folders inside the Visual Studio solution.
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+# -----------------------------------------------------------------------------
+# JUCE via FetchContent, pinned to an exact release tag.
+# Changing the version is a deliberate decision: edit GIT_TAG and rebuild.
+# -----------------------------------------------------------------------------
+include(FetchContent)
+
+FetchContent_Declare(
+    JUCE
+    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+    GIT_TAG        8.0.15        # latest stable 8.0.x at project creation
+    GIT_SHALLOW    TRUE          # download only this tag, not full history
+    GIT_PROGRESS   TRUE
+)
+FetchContent_MakeAvailable(JUCE)
+
+# -----------------------------------------------------------------------------
+# The plugin
+# -----------------------------------------------------------------------------
+juce_add_plugin(Avaruusradio
+    COMPANY_NAME              "Avaruusradio"
+    PRODUCT_NAME              "Avaruusradio"
+
+    # Four-character IDs. Hosts identify the plugin by these:
+    # NEVER change them after the plugin has been used in real projects.
+    PLUGIN_MANUFACTURER_CODE  Avru
+    PLUGIN_CODE               Avr1
+
+    IS_SYNTH                  TRUE
+    NEEDS_MIDI_INPUT          TRUE
+    NEEDS_MIDI_OUTPUT         FALSE
+    IS_MIDI_EFFECT            FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+
+    # Copying into C:\Program Files\Common Files\VST3 needs admin rights,
+    # so we leave the .vst3 in the build folder.
+    COPY_PLUGIN_AFTER_BUILD   FALSE
+
+    VST3_CATEGORIES           Instrument Synth
+    FORMATS                   VST3 Standalone
+)
+
+target_sources(Avaruusradio
+    PRIVATE
+        Source/PluginProcessor.cpp
+        Source/PluginProcessor.h
+)
+
+target_compile_definitions(Avaruusradio
+    PUBLIC
+        JUCE_WEB_BROWSER=0              # not needed, avoids WebView2 dependency
+        JUCE_USE_CURL=0                 # not needed on Windows
+        JUCE_VST3_CAN_REPLACE_VST2=0    # we never had a VST2 version
+        JUCE_DISPLAY_SPLASH_SCREEN=0
+)
+
+target_link_libraries(Avaruusradio
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags
+)
+
+# -----------------------------------------------------------------------------
+# JUCE AudioPluginHost (for testing the VST3 without a DAW)
+# -----------------------------------------------------------------------------
+option(AVARUUSRADIO_BUILD_PLUGINHOST "Also build JUCE's AudioPluginHost" ON)
+
+if(AVARUUSRADIO_BUILD_PLUGINHOST)
+    add_subdirectory(
+        ${juce_SOURCE_DIR}/extras/AudioPluginHost
+        ${CMAKE_BINARY_DIR}/AudioPluginHost
+    )
+endif()

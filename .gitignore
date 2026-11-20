@@ -1,0 +1,31 @@
+# --- Build output (CMake build folders, JUCE fetched by FetchContent) ---
+build/
+build-*/
+out/
+cmake-build-*/
+
+# --- Visual Studio / IDE ---
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+CMakeSettings.json
+CMakeUserPresets.json
+.vscode/
+.idea/
+
+# --- Compiled / temporary files ---
+*.obj
+*.pdb
+*.ilk
+*.log
+*.tmp
+
+# --- OS ---
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
