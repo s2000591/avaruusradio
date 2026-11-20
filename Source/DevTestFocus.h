@@ -16,8 +16,9 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: skannausnupin lyhennetty teksti ja skannausjoukot (vaihe 6b)
-    Param::fbASource, Param::fbAAmount, Param::fbASrcOsc2, Param::fbASrcDac,
+    // Testi: FB A Dest kuuluu koko alueella, kun ketjun heikot lenkit
+    // (Depth 3>4, 4>5) vahvistetaan (graphs/fb_test).
+    Param::fmDepth34, Param::fmDepth45, Param::fbADest,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)
