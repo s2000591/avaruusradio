@@ -244,6 +244,11 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 - Data äänisäikeestä lukituksettomilla jonoilla (yksi per käyrä), piirto 30–60 fps.
 - Yksinkertainen versio (yksi käyrä) jo TUNE-vaiheessa; monikanava, X/Y ja jälkihehku oman käyttöliittymän vaiheessa.
 
+**"Miksi tämä nuppi ei tee mitään?" – vaikutuksettomien nuppien näkyväksi tekeminen (kehittäjän havainto 20.11.2026)**
+- Havainto: syntikka joutuu melko helposti tilaan, jossa ison osan parametreista muuttaminen ei kuulu. Syyt: (1) katkenneet reitit (esim. Osc 2 ei vaikuta, jos Depth 2>3 = 0 eikä portti/rekisteri/takaisinkytkentä käytä sitä), (2) kyllästyminen (suuri FM/Chaos/takaisinkytkentä → täyttä kohinaa; taajuusrajat tasoittavat ääripäät), (3) peittoefekti (yksi kova lähde peittää muut).
+- Periaate: **ei rajoiteta tutkimista, vaan tehdään syy näkyväksi**; rajoitetaan vain aidosti hyödyttömiä ääripäitä.
+- Ratkaisut: (1) **hiljaiset nupit himmenevät** – plugin laskee reitityksestä, mitkä nupit vaikuttavat kuultavaan ääneen, ja tooltip kertoo syyn ("Osc 2 not heard: Depth 2>3 = 0"); kevyt laskenta UI-säikeessä; (2) aktiivisuus-LEDit oskillaattoreille ja lähteille (näkee jäätymisen/kyllästymisen); (3) TUNE: kyllästyneet alueet bad-merkinnöiksi → alueet ja käyrät painottuvat kuuluvaan osaan; (4) INIT, jossa kaikki on kytketty (pienet oletussyvyydet → jokainen nuppi vaikuttaa); (5) help-tila/tooltipit kertovat nupin vaikutuksen ehdot.
+
 **Ohjeet pluginin sisällä (päätetty, käyttäjän idea) – ihmiset eivät lue readmeja eivätkä manuaaleja**
 - **Pop-up-vihjeet (tooltipit):** hiiri nupin tai paneelin päällä → 1–2 rivin selitys + arvoalue. Kirjoitetaan vain ei-itsestäänselville parametreille (esim. Trace, Coupling, Chaos, Flex) ja jokaiselle paneelille. Kytkettävissä pois (yläpalkin "?"-nappi päälle/pois; tila muistetaan).
 - **Help-tila:** "?"-napin pitkä painallus tai Shift → jokaisen paneelin päälle hillitty selitysruutu (miten paneeli toimii, mihin se vaikuttaa). Sama hillitty tyyli kuin reitityksen korostuksessa.
