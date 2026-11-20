@@ -30,7 +30,28 @@ void AudioEngine::reset (const EngineParams& params) noexcept
 
     smoothedOscLevel.setCurrentAndTargetValue (params.oscLevel);
     smoothedLogicLevel.setCurrentAndTargetValue (params.logicLevel);
+
+    // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
+    registerBits = 0;
+    previousClockHigh = false;
+    dacOutput = -1.0f;   // = DAC-arvo, kun kaikki bitit ovat 0
+    random.setSeed (randomSeed);
+
+    applyDiscreteParams (params);
+}
+
+void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
+{
     gates = params.gates;
+    registerClock = params.registerClock;
+    registerData = params.registerData;
+    registerLoop = params.registerLoop;
+
+    // Slew yksinapaisena alipäästönä: kerroin = e^(-1 / (aika * näytetaajuus)).
+    // 0 ms -> kerroin 0 -> DAC hyppää suoraan uuteen arvoon.
+    slewCoefficient = params.registerSlewMs <= 0.0f
+                          ? 0.0f
+                          : static_cast<float> (std::exp (-1000.0 / (params.registerSlewMs * sampleRate)));
 }
 
 void AudioEngine::setTargets (const EngineParams& params) noexcept
@@ -43,7 +64,7 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
 
     smoothedOscLevel.setTargetValue (params.oscLevel);
     smoothedLogicLevel.setTargetValue (params.logicLevel);
-    gates = params.gates;
+    applyDiscreteParams (params);
 }
 
 bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
@@ -101,8 +122,32 @@ float AudioEngine::renderSample() noexcept
         logicSum += evaluateGate (gate.type, a, b) ? 1.0f : -1.0f;
     }
 
-    // Logiikkasignaali = porttien keskiarvo (vaiheessa 5b mukaan tulee DAC).
-    const float logicSignal = logicSum / static_cast<float> (gates.size());
+    // --- Siirtorekisteri ----------------------------------------------------
+    // Kello-oskillaattorin nousevalla reunalla (etumerkki - -> +) bitit
+    // siirtyvät askeleen vasemmalle ja uusi bitti luetaan data-oskillaattorista.
+    const bool clockHigh = outputs[static_cast<std::size_t> (registerClock)] > 0.0f;
+
+    if (clockHigh && ! previousClockHigh)
+    {
+        bool newBit = outputs[static_cast<std::size_t> (registerData)] > 0.0f;
+
+        // Loop: todennäköisyydellä registerLoop viimeinen bitti (bitti 7)
+        // XOR-kierrätetään uuteen bittiin -> pitkiä, melkein toistuvia kuvioita.
+        const bool lastBit = (registerBits & 0x80) != 0;
+        if (registerLoop > 0.0f && random.nextFloat() < registerLoop)
+            newBit = newBit != lastBit;   // XOR
+
+        // << 1 = siirto vasemmalle; | lisää uuden bitin oikeaan reunaan.
+        registerBits = static_cast<std::uint8_t> ((registerBits << 1) | (newBit ? 1 : 0));
+    }
+    previousClockHigh = clockHigh;
+
+    // --- DAC: 8 bittiä luvuksi 0–255 -> -1..+1, slew pehmentää portaat -----
+    const float dacTarget = static_cast<float> (registerBits) / 255.0f * 2.0f - 1.0f;
+    dacOutput = dacTarget + slewCoefficient * (dacOutput - dacTarget);
+
+    // Logiikkasignaali = porttien A ja B sekä DAC:n keskiarvo.
+    const float logicSignal = (logicSum + dacOutput) / static_cast<float> (gates.size() + 1);
 
     // --- Lähtömiksaus (tavallinen summa; difference rectifier vaiheessa 9) --
     const float oscSignal = outputs[static_cast<std::size_t> (tapOscillator)];

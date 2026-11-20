@@ -38,6 +38,10 @@ namespace ParamIDs
     inline constexpr const char* gateBType = "gateBType";
     inline constexpr const char* oscLevel  = "oscLevel";
     inline constexpr const char* logicLevel = "logicLevel";
+    inline constexpr const char* regClock  = "regClock";
+    inline constexpr const char* regData   = "regData";
+    inline constexpr const char* regLoop   = "regLoop";
+    inline constexpr const char* regSlew   = "regSlew";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -124,6 +128,10 @@ enum class Param : std::size_t
     gateBType,
     oscLevel,
     logicLevel,
+    regClock,
+    regData,
+    regLoop,
+    regSlew,
     count
 };
 
@@ -174,6 +182,15 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // Logic Level oletus 0 % -> vanhat presetit ja projektit kuulostavat samalta.
     { ParamIDs::oscLevel,     1,   "Osc Level",   0.0f,  100.0f,   50.0f,    0.0f, 100.0f,  "%",  0.02f },
     { ParamIDs::logicLevel,   1,   "Logic Level", 0.0f,  100.0f,   50.0f,    0.0f, 0.0f,    "%",  0.02f },
+
+    // 8-bittinen siirtorekisteri + DAC. Clock: minkä oskillaattorin nouseva
+    // reuna siirtää bittejä. Data: mistä uusi bitti luetaan.
+    // Loop: todennäköisyys, että viimeinen bitti XOR-kierrätetään uuteen bittiin.
+    // Slew: DAC-portaiden liukuma (0 = terävät portaat); keskiasento 50 ms.
+    { ParamIDs::regClock,     1,   "Register Clock", 0.0f, 5.0f,   2.5f,     1.0f, 0.0f,    "",   0.0f,       oscChoices },
+    { ParamIDs::regData,      1,   "Register Data",  0.0f, 5.0f,   2.5f,     1.0f, 1.0f,    "",   0.0f,       oscChoices },
+    { ParamIDs::regLoop,      1,   "Register Loop",  0.0f, 100.0f, 50.0f,    0.0f, 0.0f,    "%",  0.0f },
+    { ParamIDs::regSlew,      1,   "Register Slew",  0.0f, 500.0f, 50.0f,    0.0f, 0.0f,    "ms", 0.0f },
 }};
 
 constexpr const ParamSpec& spec (Param p)

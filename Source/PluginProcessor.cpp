@@ -90,6 +90,12 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.gates[1] = { choiceIndex (Param::gateBIn1), choiceIndex (Param::gateBIn2),
                         static_cast<GateType> (choiceIndex (Param::gateBType)) };
 
+    // Siirtorekisteri ja DAC.
+    params.registerClock  = choiceIndex (Param::regClock);
+    params.registerData   = choiceIndex (Param::regData);
+    params.registerLoop   = paramValue (Param::regLoop) / 100.0f;
+    params.registerSlewMs = paramValue (Param::regSlew);
+
     // Lähtötasot prosentteina -> 0..1.
     params.oscLevel   = paramValue (Param::oscLevel) / 100.0f;
     params.logicLevel = paramValue (Param::logicLevel) / 100.0f;

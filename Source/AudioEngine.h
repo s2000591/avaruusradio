@@ -39,6 +39,12 @@ struct EngineParams
 
     std::array<LogicGateParams, 2> gates {};   // [0] = A, [1] = B
 
+    // Siirtorekisteri + DAC
+    int registerClock = 0;       // oskillaattorin indeksi 0–5
+    int registerData = 1;
+    float registerLoop = 0.0f;   // todennäköisyys 0..1
+    float registerSlewMs = 0.0f; // DAC-liukuma millisekunteina
+
     float oscLevel = 1.0f;     // 0..1
     float logicLevel = 0.0f;   // 0..1
 };
@@ -60,6 +66,9 @@ public:
     float renderSample() noexcept;
 
 private:
+    // Porrastetut ja harvoin muuttuvat asetukset (portit, rekisteri, slew).
+    void applyDiscreteParams (const EngineParams& params) noexcept;
+
     // Logiikkaportti kahdelle bitille (true = 1).
     static bool evaluateGate (GateType type, bool a, bool b) noexcept;
 
@@ -79,6 +88,24 @@ private:
 
     // Porttien valinnat (porrastettuja: ei pehmennystä, vaihtuvat heti).
     std::array<LogicGateParams, 2> gates {};
+
+    // --- Siirtorekisteri + DAC ---------------------------------------------
+    // uint8_t = 8-bittinen etumerkitön kokonaisluku (0–255): täsmälleen
+    // rekisterin 8 bittiä. Bitti 7 (0x80) on "viimeinen", joka putoaa pois.
+    std::uint8_t registerBits = 0;
+    bool previousClockHigh = false;   // nousevan reunan tunnistus
+    int registerClock = 0;
+    int registerData = 1;
+    float registerLoop = 0.0f;
+
+    float dacOutput = 0.0f;           // liukuva DAC-lähtö -1..+1
+    float slewCoefficient = 0.0f;     // 0 = ei liukumaa
+
+    // Loopin satunnaisuus kiinteällä siemenellä: sama asetus tuottaa saman
+    // kuvion joka käynnistyksen/resetin jälkeen (toistettavuus).
+    // juce::Random ei varaa muistia: turvallinen äänisäikeessä.
+    static constexpr juce::int64 randomSeed = 20261120;
+    juce::Random random { randomSeed };
 
     // Kuuntelukohta (TAP) ketjussa: indeksi 0–5. Toistaiseksi kiinteästi
     // osc 6 (= TAP-skannauksen oletus); oma parametri myöhemmin.
