@@ -34,7 +34,8 @@ void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPe
     smoothedVolume.reset (sampleRate, spec (Param::volume).smoothingSeconds);
     engine.prepare (sampleRate,
                     spec (Param::frequency).smoothingSeconds,
-                    spec (Param::fmDepth12).smoothingSeconds);
+                    spec (Param::fmDepth12).smoothingSeconds,
+                    spec (Param::oscLevel).smoothingSeconds);
     resetVoiceState();
 
     safetyChain.prepare (sampleRate, getTotalNumOutputChannels());
@@ -76,6 +77,22 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
 
     for (std::size_t i = 0; i < fmDepthParams.size(); ++i)
         params.fmDepthOctaves[i] = paramValue (fmDepthParams[i]) * chaosMultiplier;
+
+    // Logiikkaportit: valinnat ovat indeksejä (0–5). jlimit varmistaa, ettei
+    // indeksi koskaan osoita taulukon ulkopuolelle.
+    auto choiceIndex = [this] (Param p)
+    {
+        return juce::jlimit (0, 5, juce::roundToInt (paramValue (p)));
+    };
+
+    params.gates[0] = { choiceIndex (Param::gateAIn1), choiceIndex (Param::gateAIn2),
+                        static_cast<GateType> (choiceIndex (Param::gateAType)) };
+    params.gates[1] = { choiceIndex (Param::gateBIn1), choiceIndex (Param::gateBIn2),
+                        static_cast<GateType> (choiceIndex (Param::gateBType)) };
+
+    // Lähtötasot prosentteina -> 0..1.
+    params.oscLevel   = paramValue (Param::oscLevel) / 100.0f;
+    params.logicLevel = paramValue (Param::logicLevel) / 100.0f;
 
     return params;
 }

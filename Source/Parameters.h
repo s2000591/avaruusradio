@@ -30,6 +30,14 @@ namespace ParamIDs
     inline constexpr const char* fmDepth56 = "fmDepth56";
     inline constexpr const char* chaos     = "chaos";
     inline constexpr const char* tune      = "tune";
+    inline constexpr const char* gateAIn1  = "gateAIn1";
+    inline constexpr const char* gateAIn2  = "gateAIn2";
+    inline constexpr const char* gateAType = "gateAType";
+    inline constexpr const char* gateBIn1  = "gateBIn1";
+    inline constexpr const char* gateBIn2  = "gateBIn2";
+    inline constexpr const char* gateBType = "gateBType";
+    inline constexpr const char* oscLevel  = "oscLevel";
+    inline constexpr const char* logicLevel = "logicLevel";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -82,6 +90,10 @@ inline constexpr ParamSpec oscFreqLowRange {
     "", 0, "", 0.05f, 50.0f, 1.5811388f, 0.0f, 1.0f, "Hz", 0.05f
 };
 
+// Valintalistat, joita useampi parametri käyttää.
+inline constexpr const char* oscChoices      = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6";
+inline constexpr const char* gateTypeChoices = "XOR|XNOR|AND|NAND|OR|NOR";   // järjestys = GateType
+
 // Indeksi paramTable-taulukkoon. Järjestyksen PITÄÄ vastata taulukkoa.
 // Uudet parametrit lisätään loppuun (jotkin hostit nojaavat järjestykseen).
 enum class Param : std::size_t
@@ -104,6 +116,14 @@ enum class Param : std::size_t
     fmDepth56,
     chaos,
     tune,
+    gateAIn1,
+    gateAIn2,
+    gateAType,
+    gateBIn1,
+    gateBIn2,
+    gateBType,
+    oscLevel,
+    logicLevel,
     count
 };
 
@@ -140,6 +160,20 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // yhtä paljon, joten niiden keskinäiset suhteet (= soundin luonne) säilyvät.
     // Portaaton, jotta myös hienovarainen "radion viritys" onnistuu.
     { ParamIDs::tune,         1,   "Tune",       -24.0f, 24.0f,    0.0f,     0.0f, 0.0f,    "st", 0.05f },
+
+    // Logiikkaportit A ja B: kaksi oskillaattoria (indeksi 0–5 = OSC 1–6) ja
+    // porttityyppi. Todellinen arvo on valinnan indeksi.
+    { ParamIDs::gateAIn1,     1,   "Gate A In 1", 0.0f,  5.0f,     2.5f,     1.0f, 4.0f,    "",   0.0f,       oscChoices },
+    { ParamIDs::gateAIn2,     1,   "Gate A In 2", 0.0f,  5.0f,     2.5f,     1.0f, 5.0f,    "",   0.0f,       oscChoices },
+    { ParamIDs::gateAType,    1,   "Gate A Type", 0.0f,  5.0f,     2.5f,     1.0f, 0.0f,    "",   0.0f,       gateTypeChoices },
+    { ParamIDs::gateBIn1,     1,   "Gate B In 1", 0.0f,  5.0f,     2.5f,     1.0f, 2.0f,    "",   0.0f,       oscChoices },
+    { ParamIDs::gateBIn2,     1,   "Gate B In 2", 0.0f,  5.0f,     2.5f,     1.0f, 3.0f,    "",   0.0f,       oscChoices },
+    { ParamIDs::gateBType,    1,   "Gate B Type", 0.0f,  5.0f,     2.5f,     1.0f, 2.0f,    "",   0.0f,       gateTypeChoices },
+
+    // Lähtömiksaus: oskillaattorin (kuuntelukohta) ja logiikan tasot.
+    // Logic Level oletus 0 % -> vanhat presetit ja projektit kuulostavat samalta.
+    { ParamIDs::oscLevel,     1,   "Osc Level",   0.0f,  100.0f,   50.0f,    0.0f, 100.0f,  "%",  0.02f },
+    { ParamIDs::logicLevel,   1,   "Logic Level", 0.0f,  100.0f,   50.0f,    0.0f, 0.0f,    "%",  0.02f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
