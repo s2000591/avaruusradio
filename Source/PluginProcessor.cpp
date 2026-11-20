@@ -279,7 +279,16 @@ void AvaruusradioProcessor::setCurrentProgram (int index)
     if (index < 0 || index >= getNumPrograms() || index == currentProgram)
         return;
 
+    loadFactoryPreset (index);
+}
+
+void AvaruusradioProcessor::loadFactoryPreset (int index)
+{
+    if (index < 0 || index >= getNumPrograms())
+        return;
+
     currentProgram = index;
+    userPresetName.clear();
     applyPreset (factoryPresets[static_cast<std::size_t> (index)]);
     presetFadeRequested = true;
 }
@@ -339,6 +348,7 @@ std::unique_ptr<juce::XmlElement> AvaruusradioProcessor::createStateXml()
     auto state = apvts.copyState();
     state.setProperty ("stateVersion", stateVersion, nullptr);
     state.setProperty ("program", currentProgram, nullptr);
+    state.setProperty ("presetName", userPresetName, nullptr);
 
     // Tallennetaan JOKAISEN parametrin arvo. JUCE jättää muuten arvon pois
     // parametreilta, joita ei ole koskaan liikutettu, ja ne saisivat ladattaessa
@@ -368,6 +378,7 @@ bool AvaruusradioProcessor::applyStateXml (const juce::XmlElement& xml)
 
     currentProgram = juce::jlimit (0, getNumPrograms() - 1,
                                    static_cast<int> (state.getProperty ("program", 0)));
+    userPresetName = state.getProperty ("presetName", juce::String()).toString();
     apvts.replaceState (state);
 
     // Tilan lataus = presetin vaihto (esim. FL:n oma preset-selain): fade-in.

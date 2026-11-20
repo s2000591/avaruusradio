@@ -26,7 +26,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     {
         const int index = presetBox.getSelectedId() - 1;
         if (index >= 0)
-            processorRef.setCurrentProgram (index);
+            processorRef.loadFactoryPreset (index);   // latautuu aina, myös sama uudelleen
     };
     content.addAndMakeVisible (presetBox);
 
@@ -148,6 +148,7 @@ void AvaruusradioEditor::savePresetFile()
             return;   // peruttu
 
         file = file.withFileExtension ("avr");
+        processorRef.userPresetName = file.getFileNameWithoutExtension();   // nimi valikkoon
         if (auto xml = processorRef.createStateXml())
             xml->writeTo (file);   // tavallista XML-tekstiä
     });
@@ -164,9 +165,13 @@ void AvaruusradioEditor::loadPresetFile()
             return;
 
         if (auto xml = juce::XmlDocument::parse (file))
-            if (! processorRef.applyStateXml (*xml))
+        {
+            if (processorRef.applyStateXml (*xml))
+                processorRef.userPresetName = file.getFileNameWithoutExtension();   // nimi valikkoon
+            else
                 juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Load sound",
                                                         "This file is not an Avaruusradio sound.");
+        }
     });
 }
 
@@ -187,8 +192,17 @@ void AvaruusradioEditor::timerCallback()
     limitBrightness = juce::jmax (target, limitBrightness * 0.8f);
     limitLed.setBrightness (limitBrightness);
 
-    // Presettivalikko seuraa, jos presetti vaihtuu muualta (esim. DAW:sta).
-    const int id = processorRef.getCurrentProgram() + 1;
-    if (presetBox.getSelectedId() != id)
-        presetBox.setSelectedId (id, juce::dontSendNotification);
+    // Presettivalikko: käyttäjän soundin nimi (SAVE/LOAD), muuten tehdaspresetti.
+    // Seuraa myös, jos presetti vaihtuu muualta (esim. DAW:sta).
+    if (processorRef.userPresetName.isNotEmpty())
+    {
+        if (presetBox.getText() != processorRef.userPresetName)
+            presetBox.setText (processorRef.userPresetName, juce::dontSendNotification);
+    }
+    else
+    {
+        const int id = processorRef.getCurrentProgram() + 1;
+        if (presetBox.getSelectedId() != id)
+            presetBox.setSelectedId (id, juce::dontSendNotification);
+    }
 }

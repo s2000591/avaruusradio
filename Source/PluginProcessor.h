@@ -58,6 +58,14 @@ public:
     std::unique_ptr<juce::XmlElement> createStateXml();
     bool applyStateXml (const juce::XmlElement& xml);   // false = ei Avaruusradion tila
 
+    // Tehdaspresetin lataus käyttöliittymästä: latautuu aina, myös jos sama
+    // presetti on jo valittuna (toisin kuin hostin setCurrentProgram).
+    void loadFactoryPreset (int index);
+
+    // Käyttäjän soundin nimi (tallennettu/ladattu tiedosto); tyhjä = tehdaspresetti.
+    // Käsitellään viestisäikeessä (UI). Tallentuu myös tilaan.
+    juce::String userPresetName;
+
     // Kaikki parametrit; geneerinen editori rakentaa käyttöliittymän tästä.
     juce::AudioProcessorValueTreeState apvts;
 
