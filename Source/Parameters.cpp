@@ -1,4 +1,5 @@
 #include "Parameters.h"
+#include "DevTestFocus.h"
 
 #include <cmath>
 
@@ -198,11 +199,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         const juce::NormalisableRange<float> range (0.0f, 1.0f, interval);
         const float defaultValue = toNormalised (s, s.defaultValue);
 
+        // Kehitystyökalu (DevTestFocus.h): testattavaksi pyydetyt parametrit
+        // saavat Debug-käännöksessä nimen eteen merkin "» ". ID ei muutu.
+        const juce::String name = isTestFocus (self)
+                                      ? juce::String::fromUTF8 (testFocusMarker) + s.name
+                                      : juce::String (s.name);
+
         std::unique_ptr<juce::AudioParameterFloat> param;
         if (s.choices != nullptr)
-            param = std::make_unique<DiscreteFloatParameter> (id, s.name, range, defaultValue, attributes);
+            param = std::make_unique<DiscreteFloatParameter> (id, name, range, defaultValue, attributes);
         else
-            param = std::make_unique<juce::AudioParameterFloat> (id, s.name, range, defaultValue, attributes);
+            param = std::make_unique<juce::AudioParameterFloat> (id, name, range, defaultValue, attributes);
 
         (*createdParams)[static_cast<std::size_t> (self)] = param.get();
         params[static_cast<std::size_t> (self)] = std::move (param);

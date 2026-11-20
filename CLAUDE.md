@@ -13,6 +13,8 @@ Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, 
 - Koodiin selittävät kommentit **suomeksi**: mitä tämä tekee ja miksi.
 - Käyttöliittymän tekstit (parametrien nimet, painikkeet, tooltipit) **englanniksi**.
 - Pienet askeleet: yksi muutos kerrallaan, käännä ja kuuntele ennen seuraavaa. Kerro jokaisen askeleen lopuksi, mitä kehittäjän pitää kokeilla ja mitä hänen pitäisi kuulla.
+- **Testikorostus:** kun annat testiohjeen, päivitä `Source/DevTestFocus.h`:n lista `testFocusParams` niillä parametreilla, joita ohjeessa pyydetään säätämään, ja käännä. Debug-käännöksessä niiden nimen eteen tulee "» ", jolloin ne erottuvat editorin pitkästä listasta. Vain näyttönimi muuttuu (ID ei).
+- Commitoi vasta, kun käännös on onnistunut (tarkista exit-koodi; älä ketjuta commitia epäonnistuneen käännöksen perään).
 - Ennen isompaa muutosta (arkkitehtuuri, uudet riippuvuudet, JUCE-version vaihto, pysyvät tunnisteet): kerro lyhyesti suunnitelma ja odota hyväksyntä.
 
 ## 2. Kuulon turvallisuus – ehdoton
