@@ -175,6 +175,7 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     drift.setCycleSeconds (params.driftCycleSeconds, sampleRate);
 
     rawMode = params.rawMode;
+    oscLowRange = params.oscLowRange;
     for (auto& osc : oscillators)
         osc.setBandLimited (! rawMode);
 }
@@ -288,7 +289,11 @@ float AudioEngine::renderSample() noexcept
             smoothed += fmSmoothingCoefficient * (fmOctaves - smoothed);
         fmOctaves = smoothed;
 
-        oscillators[i].setFrequency (baseFrequency * std::exp2 (static_cast<double> (fmOctaves)), sampleRate);
+        // Alaraja: HI-oskillaattori ei vajoa infraäänelle (naksut -> surina).
+        const double minFrequency = oscLowRange[i] ? loRangeMinHz : hiRangeMinHz;
+        const double frequency = juce::jmax (minFrequency, baseFrequency * std::exp2 (static_cast<double> (fmOctaves)));
+
+        oscillators[i].setFrequency (frequency, sampleRate);
         outputs[i] = oscillators[i].nextSample();
     }
 

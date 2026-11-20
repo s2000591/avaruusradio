@@ -73,6 +73,9 @@ struct EngineParams
 
     // false = CLEAN (PolyBLEP + FM-hyppyjen pehmennys), true = RAW.
     bool rawMode = false;
+
+    // Oskillaattorien alueet (true = LO). Määräävät taajuuden alarajan FM:n jälkeen.
+    std::array<bool, numOscillators> oscLowRange {};
 };
 
 class AudioEngine
@@ -200,6 +203,14 @@ private:
     std::array<float, numOscillators> smoothedFmOctaves {};
     float fmSmoothingCoefficient = 1.0f;
     static constexpr double fmSmoothingSeconds = 0.0002;
+
+    // --- Taajuuden alaraja FM:n, takaisinkytkennän ja Driftin jälkeen ----------
+    // HI-alue on audioaluetta: ilman rajaa syvä FM painaisi oskillaattorin
+    // infraäänelle, jolloin sen reunat kuuluvat yksittäisinä naksuina
+    // ("rätinä"). LO-alueella raja vain estää täydellisen jäätymisen.
+    std::array<bool, numOscillators> oscLowRange {};
+    static constexpr double hiRangeMinHz = 20.0;
+    static constexpr double loRangeMinHz = 0.05;
 
     // Amount 100 %:n vaikutus (alustavat arvot, viritetään myöhemmin korvalla):
     static constexpr float driftMaxPitchOctaves = 0.5f;   // ±6 puolisävelaskelta

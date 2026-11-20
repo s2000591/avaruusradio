@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: CLEAN / RAW ja rätinä
-    Param::aliasMode, Param::fmDepth56, Param::chaos,
+    // Testi: rätinä (HI-alueen 20 Hz:n alaraja) ja CLEAN / RAW
+    Param::osc6Freq, Param::aliasMode,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)
