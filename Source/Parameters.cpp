@@ -62,21 +62,30 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
-    // Taajuusnuppien teksti riippuu Range-kytkimestä (LO/HI). Kytkin luodaan
-    // vasta myöhemmin silmukassa, joten tekstifunktiot saavat "lokeron", johon
-    // kytkimen osoitin asetetaan, kun se on luotu. shared_ptr = jaettu omistus
-    // (vrt. Pythonissa kaksi muuttujaa viittaa samaan olioon).
-    auto rangeParamSlot = std::make_shared<juce::RangedAudioParameter*> (nullptr);
-
-    auto isLowRangeSelected = [rangeParamSlot]
-    {
-        const auto* rangeParam = *rangeParamSlot;
-        return rangeParam != nullptr
-            && juce::roundToInt (toRealValue (spec (Param::oscRange), rangeParam->getValue())) == 0;
-    };
+    // Taajuusnupin teksti riippuu sen omasta Range-kytkimestä (LO/HI). Kytkimet
+    // luodaan vasta myöhemmin silmukassa, joten tekstifunktiot saavat taulukon
+    // "lokeroita", joihin jokaisen parametrin osoitin asetetaan, kun se on luotu.
+    // shared_ptr = jaettu omistus (vrt. Pythonissa kaksi muuttujaa viittaa samaan olioon).
+    using CreatedParams = std::array<juce::RangedAudioParameter*, static_cast<std::size_t> (Param::count)>;
+    auto createdParams = std::make_shared<CreatedParams>();
+    createdParams->fill (nullptr);
 
     for (const auto& s : paramTable)
     {
+        // Tämän rivin oma Range-kytkin (vain taajuusnupeilla).
+        const auto self = static_cast<Param> (&s - paramTable.data());
+        const Param rangeParam = rangeParamFor (self);
+
+        auto isLowRangeSelected = [createdParams, rangeParam]
+        {
+            if (rangeParam == Param::count)
+                return false;
+
+            const auto* range = (*createdParams)[static_cast<std::size_t> (rangeParam)];
+            return range != nullptr
+                && juce::roundToInt (toRealValue (spec (rangeParam), range->getValue())) == 0;
+        };
+
         // Valintaparametrin vaihtoehtojen nimet, esim. "GATE|DRONE" -> ["GATE", "DRONE"].
         // (Tämä varaa muistia, mutta vain kerran pluginin luonnissa, ei äänisäikeessä.)
         const auto choiceNames = juce::StringArray::fromTokens (s.choices != nullptr ? s.choices : "", "|", "");
@@ -121,8 +130,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
             toNormalised (s, s.defaultValue),
             attributes);
 
-        if (&s == &spec (Param::oscRange))
-            *rangeParamSlot = param.get();
+        (*createdParams)[static_cast<std::size_t> (self)] = param.get();
 
         layout.add (std::move (param));
     }

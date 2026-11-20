@@ -79,12 +79,13 @@ namespace PresetData
         { Param::chaos, 0.0f },
     };
 
-    // LO-alueen testi: osc 5 hitaana (2 Hz) moduloi osc 6:tta (LO-alueen yläpää,
-    // 50 Hz bassosurina) yhden oktaavin verran -> sävel hyppii kahdesti sekunnissa.
+    // LO-alueen testi: osc 5 LO-alueella (2 Hz) moduloi osc 6:tta (HI-alueella,
+    // 220 Hz) yhden oktaavin verran -> sävel hyppii oktaavin kahdesti sekunnissa.
+    // (Oskillaattorikohtaisen Rangen ansiosta hidas modulaattori + kuuluva kantoaalto.)
     inline constexpr PresetValue loRangeTrill[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
-        { Param::oscRange, 0.0f },
-        { Param::osc5Freq, 2.0f }, { Param::osc6Freq, 50.0f },
+        { Param::osc5Range, 0.0f }, { Param::osc5Freq, 2.0f },
+        { Param::osc6Freq, 220.0f },
         { Param::fmDepth56, 1.0f },
     };
 

@@ -54,16 +54,16 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
 {
     EngineParams params;
 
-    // Range-kytkin: LO = LFO-alue (0,05–50 Hz), HI = audioalue (20–5000 Hz).
-    // Nupin 0–1-asento tulkitaan valitun alueen mukaan.
-    const bool lowRange = juce::roundToInt (paramValue (Param::oscRange)) == 0;
-
     // Yleisviritys: 12 puolisävelaskelta = kaksinkertainen taajuus,
     // joten kerroin = 2^(st / 12). Sama kerroin kaikille kuudelle.
     const float tuneMultiplier = std::exp2 (paramValue (Param::tune) / 12.0f);
 
     for (std::size_t i = 0; i < oscFreqParams.size(); ++i)
     {
+        // Oskillaattorin oma Range: LO = LFO-alue (0,05–50 Hz), HI = audioalue
+        // (20–5000 Hz). Nupin 0–1-asento tulkitaan valitun alueen mukaan.
+        const bool lowRange = juce::roundToInt (paramValue (oscRangeParams[i])) == 0;
+
         const auto index = static_cast<std::size_t> (oscFreqParams[i]);
         params.oscFrequencyHz[i] = toRealValue (activeSpec (paramTable[index], lowRange),
                                                 normalisedValues[index]->load())
@@ -251,15 +251,23 @@ void AvaruusradioProcessor::applyPreset (const Preset& preset)
         return nullptr;
     };
 
-    // Range ensin, koska taajuusnuppien 0–1-asento riippuu siitä.
-    const float* range = findValue (Param::oscRange);
-    const float rangeValue = range != nullptr ? *range : spec (Param::oscRange).defaultValue;
-    const bool lowRange = juce::roundToInt (rangeValue) == 0;
+    // Taajuusnupin 0–1-asento riippuu sen oman Range-kytkimen arvosta presetissä.
+    auto isLowRangeInPreset = [&findValue] (Param p)
+    {
+        const Param rangeParam = rangeParamFor (p);
+        if (rangeParam == Param::count)
+            return false;
+
+        const float* range = findValue (rangeParam);
+        const float rangeValue = range != nullptr ? *range : spec (rangeParam).defaultValue;
+        return juce::roundToInt (rangeValue) == 0;
+    };
 
     for (std::size_t i = 0; i < paramTable.size(); ++i)
     {
         auto* param = apvts.getParameter (paramTable[i].id);
         const float* value = findValue (static_cast<Param> (i));
+        const bool lowRange = isLowRangeInPreset (static_cast<Param> (i));
 
         // Mainitsematon parametri -> nupin oletusasento.
         const float normalised = value != nullptr

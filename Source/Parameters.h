@@ -43,6 +43,11 @@ namespace ParamIDs
     inline constexpr const char* regLoop   = "regLoop";
     inline constexpr const char* regSlew   = "regSlew";
     inline constexpr const char* dacLevel  = "dacLevel";
+    inline constexpr const char* osc2Range = "osc2Range";
+    inline constexpr const char* osc3Range = "osc3Range";
+    inline constexpr const char* osc4Range = "osc4Range";
+    inline constexpr const char* osc5Range = "osc5Range";
+    inline constexpr const char* osc6Range = "osc6Range";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -98,6 +103,7 @@ inline constexpr ParamSpec oscFreqLowRange {
 // Valintalistat, joita useampi parametri käyttää.
 inline constexpr const char* oscChoices      = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6";
 inline constexpr const char* gateTypeChoices = "XOR|XNOR|AND|NAND|OR|NOR";   // järjestys = GateType
+inline constexpr const char* rangeChoices    = "LO|HI";                      // 0 = LO, 1 = HI
 
 // Indeksi paramTable-taulukkoon. Järjestyksen PITÄÄ vastata taulukkoa.
 // Uudet parametrit lisätään loppuun (jotkin hostit nojaavat järjestykseen).
@@ -134,6 +140,11 @@ enum class Param : std::size_t
     regLoop,
     regSlew,
     dacLevel,
+    osc2Range,
+    osc3Range,
+    osc4Range,
+    osc5Range,
+    osc6Range,
     count
 };
 
@@ -150,7 +161,9 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::osc4Freq,     1,   "Osc 4 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 262.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
     { ParamIDs::osc5Freq,     1,   "Osc 5 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 330.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
     { ParamIDs::osc6Freq,     1,   "Osc 6 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 220.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
-    { ParamIDs::oscRange,     1,   "Osc Range",  0.0f,   1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       "LO|HI" },
+    // Osc 1:n alue. (ID "oscRange" on historiallinen: alun perin yhteinen
+    // kaikille; 20.11.2026 alkaen jokaisella oskillaattorilla oma Range.)
+    { ParamIDs::oscRange,     1,   "Osc 1 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
 
     // FM-syvyys oktaaveina: kuinka monta oktaavia edellinen oskillaattori
     // heiluttaa seuraavan taajuutta ylös ja alas. Keskiasento = 1 oktaavi
@@ -197,6 +210,14 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
 
     // DAC:n oma taso lähtömiksauksessa (oletus 0 % -> vanhat soundit säilyvät).
     { ParamIDs::dacLevel,     1,   "DAC Level",   0.0f,  100.0f,   50.0f,    0.0f, 0.0f,    "%",  0.02f },
+
+    // Oskillaattorikohtaiset alueet Osc 2–6 (Osc 1 = oscRange yllä).
+    // LO = LFO-alue 0,05–50 Hz, HI = audioalue 20–5000 Hz.
+    { ParamIDs::osc2Range,    1,   "Osc 2 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
+    { ParamIDs::osc3Range,    1,   "Osc 3 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
+    { ParamIDs::osc4Range,    1,   "Osc 4 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
+    { ParamIDs::osc5Range,    1,   "Osc 5 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
+    { ParamIDs::osc6Range,    1,   "Osc 6 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -210,6 +231,21 @@ inline constexpr std::array<Param, numOscillators> oscFreqParams {
     Param::frequency, Param::osc2Freq, Param::osc3Freq,
     Param::osc4Freq,  Param::osc5Freq, Param::osc6Freq
 };
+
+// Oskillaattorien Range-kytkimet järjestyksessä 1–6.
+inline constexpr std::array<Param, numOscillators> oscRangeParams {
+    Param::oscRange,  Param::osc2Range, Param::osc3Range,
+    Param::osc4Range, Param::osc5Range, Param::osc6Range
+};
+
+// Taajuusparametrin oma Range-kytkin; Param::count, jos parametrilla ei ole sellaista.
+constexpr Param rangeParamFor (Param p)
+{
+    for (std::size_t i = 0; i < oscFreqParams.size(); ++i)
+        if (oscFreqParams[i] == p)
+            return oscRangeParams[i];
+    return Param::count;
+}
 
 // FM-ketjun syvyysparametrit: indeksi i = oskillaattori i+1 moduloi oskillaattoria i+2.
 inline constexpr std::array<Param, numOscillators - 1> fmDepthParams {
