@@ -191,6 +191,15 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     uiMeters.driftY.store (engine.getDriftY());
     uiMeters.registerBits.store (engine.getRegisterBits());
 
+    int highBits = 0;
+    for (int i = 0; i < numOscillators; ++i)
+    {
+        uiMeters.oscFrequency[static_cast<std::size_t> (i)].store (engine.getOscillatorFrequency (i));
+        if (engine.getOscillatorOutput (i) > 0.0f)
+            highBits |= (1 << i);
+    }
+    uiMeters.oscHighBits.store (highBits);
+
     // Pienin limitterin vahvistus talteen, kunnes UI lukee sen (compare-exchange
     // -silmukka = "ota pienempi" ilman lukkoa).
     const float blockMin = safetyChain.getLastBlockMinLimiterGain();

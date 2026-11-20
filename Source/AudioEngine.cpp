@@ -313,6 +313,7 @@ float AudioEngine::renderSample() noexcept
         const double frequency = juce::jmax (minFrequency, baseFrequency * std::exp2 (static_cast<double> (fmOctaves)));
 
         oscillators[i].setFrequency (frequency, sampleRate);
+        currentFrequencies[i] = static_cast<float> (frequency);
         outputs[i] = oscillators[i].nextSample();
     }
 

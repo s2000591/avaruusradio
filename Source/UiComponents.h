@@ -113,6 +113,9 @@ public:
     // Himmennys, kun nupilla ei ole vaikutusta kuuluvaan ääneen (I-023).
     void setInactive (bool shouldBeInactive, const juce::String& reason = {});
 
+    // Roolin näyttäminen (I-034): renkaan väri ja nimi (esim. "OSC 1 LFO").
+    void setRole (juce::Colour ringColour, const juce::String& name);
+
     int getPreferredWidth() const  { return juce::jmax (knobSize + 8, 58); }
     int getPreferredHeight() const { return knobSize + 30; }
 

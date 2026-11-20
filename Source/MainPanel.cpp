@@ -117,7 +117,11 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         ui.amount = &addKnob (*ui.panel, a ? Param::fbAAmount : Param::fbBAmount, "Amount", 34);
     }
 
-    startTimerHz (15);
+    for (auto& led : oscLeds)
+        oscillators.addAndMakeVisible (led);
+
+    // 30 Hz: hitaiden oskillaattorien LEDit vilkkuvat sulavasti.
+    startTimerHz (30);
 }
 
 Knob& MainPanel::addKnob (Panel& panel, Param param, const juce::String& name, int diameter)
@@ -279,6 +283,10 @@ void MainPanel::layoutOscillators()
         const auto index = static_cast<std::size_t> (i);
         auto column = row.removeFromLeft (oscColumn);
 
+        // Aktiivisuus-LED nupin yläpuolella (I-036).
+        oscLeds[index].setBounds (column.removeFromTop (12).withSizeKeepingCentre (11, 11));
+        column.removeFromTop (4);
+
         auto* knob = oscKnobs[index];
         knob->setBounds (column.removeFromTop (knob->getPreferredHeight())
                                .withSizeKeepingCentre (oscColumn, knob->getPreferredHeight()));
@@ -289,7 +297,7 @@ void MainPanel::layoutOscillators()
         {
             auto depthArea = row.removeFromLeft (depthColumn);
             auto* depth = depthKnobs[index];
-            depth->setBounds (depthArea.withTrimmedTop (34).removeFromTop (depth->getPreferredHeight())
+            depth->setBounds (depthArea.withTrimmedTop (50).removeFromTop (depth->getPreferredHeight())
                                        .withSizeKeepingCentre (depthColumn + 8, depth->getPreferredHeight()));
         }
     }
@@ -339,6 +347,17 @@ void MainPanel::timerCallback()
 
     // Elävät LEDit äänisäikeen tilasta (UiMeters).
     auto& meters = processorRef.uiMeters;
+
+    // Oskillaattorien aktiivisuus-LEDit (I-036): hidas oskillaattori (alle
+    // n. 12 Hz) vilkkuu kanttinsa tahdissa -> LFO:n rytmin näkee silmällä;
+    // nopeampi palaa tasaisesti (vilkkumista ei silmällä erottaisi).
+    const int highBits = meters.oscHighBits.load();
+    for (std::size_t i = 0; i < oscLeds.size(); ++i)
+    {
+        const float hz = meters.oscFrequency[i].load();
+        const bool high = ((highBits >> static_cast<int> (i)) & 1) != 0;
+        oscLeds[i].setBrightness (hz < 12.0f ? (high ? 1.0f : 0.0f) : 0.75f);
+    }
     noteLed.setBrightness (meters.gate.load());
     driftScope.push (meters.driftX.load(), meters.driftY.load());
 
@@ -368,6 +387,11 @@ void MainPanel::timerCallback()
             // Sama alaraja kuin moottorissa (HI >= 50 Hz, LO >= 0,05 Hz).
             const bool audible = juce::jmax (hz, lowRange ? 0.05f : 50.0f) >= 20.0f;
             oscAudible[i] = audible;
+
+            // LO-oskillaattori näyttää modulaattorilta (I-034): sininen rengas + "LFO".
+            const juce::String oscName = "OSC " + juce::String (static_cast<int> (i) + 1);
+            oscKnobs[i]->setRole (lowRange ? UiTheme::lfo : UiTheme::accent,
+                                  lowRange ? oscName + " LFO" : oscName);
 
             tapLeds[i]->setUnavailable (! audible,
                                         "OSC " + juce::String (static_cast<int> (i) + 1)
@@ -558,6 +582,7 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         const juce::String reason = "OSC " + juce::String (static_cast<int> (i) + 1)
             + " does not reach the output: not tapped, and no audible path through FM, gates, register or feedback.";
         oscKnobs[i]->setInactive (! osc[i], reason);
+        oscLeds[i].setAlpha (osc[i] ? 1.0f : 0.45f);
         rangeSwitches[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
 
         if (i + 1 < osc.size())

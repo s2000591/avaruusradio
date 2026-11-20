@@ -99,6 +99,10 @@ public:
     float getDriftY() const noexcept { return drift.getY(); }
     std::uint8_t getRegisterBits() const noexcept { return registerBits; }
 
+    // Oskillaattorin todellinen taajuus (FM:n jälkeen) ja lähtö viimeisimmältä näytteeltä.
+    float getOscillatorFrequency (int i) const noexcept { return currentFrequencies[static_cast<std::size_t> (i)]; }
+    float getOscillatorOutput (int i) const noexcept    { return previousOutputs[static_cast<std::size_t> (i)]; }
+
 private:
     // Porrastetut ja harvoin muuttuvat asetukset (portit, rekisteri, slew).
     void applyDiscreteParams (const EngineParams& params) noexcept;
@@ -139,6 +143,7 @@ private:
     // viive on väistämätön, koska oskillaattorit tarvitsevat FM:n ennen kuin
     // tämän näytteen lähdöt on laskettu).
     std::array<float, numOscillators> previousOutputs {};
+    std::array<float, numOscillators> currentFrequencies {};   // UI:lle (aktiivisuus-LEDit, kellomittari)
     std::array<float, 2> previousGateOutputs {};
 
     double sampleRate = 44100.0;

@@ -79,6 +79,7 @@ private:
     ChoiceSwitch* cleanRaw = nullptr;
 
     std::array<Knob*, numOscillators> oscKnobs {};
+    std::array<Led, numOscillators> oscLeds;   // aktiivisuus-LEDit (I-036)
     std::array<ChoiceSwitch*, numOscillators> rangeSwitches {};
     std::array<Knob*, numOscillators - 1> depthKnobs {};
 

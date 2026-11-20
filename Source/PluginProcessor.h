@@ -82,6 +82,10 @@ public:
         std::atomic<int> registerBits { 0 };       // 8 bittiä
         std::atomic<float> limiterMinGain { 1.0f }; // pienin vahvistus edellisen UI-luvun jälkeen
 
+        // Oskillaattorit: todellinen taajuus (FM:n jälkeen) ja kantin tila (bitti i = osc i+1 ylhäällä).
+        std::array<std::atomic<float>, numOscillators> oscFrequency {};
+        std::atomic<int> oscHighBits { 0 };
+
         // UI lukee ja nollaa: näin lyhytkin limitterin toiminta ehtii näkyä.
         float takeLimiterMinGain() noexcept { return limiterMinGain.exchange (1.0f); }
     };

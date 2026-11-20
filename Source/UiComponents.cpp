@@ -47,7 +47,11 @@ void AvaruusLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int 
 
     juce::Path ringValue;
     ringValue.addCentredArc (centre.x, centre.y, ringRadius, ringRadius, 0.0f, startAngle, angle, true);
-    g.setColour (accent.withAlpha (slider.isEnabled() ? 0.85f : 0.3f));
+    // Renkaan väri: oletuksena meripihka; nupille voi antaa oman värin
+    // (esim. LO-oskillaattori = sininen, I-034).
+    const auto ringColour = slider.isColourSpecified (juce::Slider::rotarySliderFillColourId)
+                                ? slider.findColour (juce::Slider::rotarySliderFillColourId) : accent;
+    g.setColour (ringColour.withAlpha (slider.isEnabled() ? 0.85f : 0.3f));
     g.strokePath (ringValue, juce::PathStrokeType (2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     // Nuppi: musta kiekko tummalla reunalla.
@@ -428,4 +432,15 @@ void XyScope::paint (juce::Graphics& g)
     g.setColour (trace.withAlpha (0.45f));
     g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.0f, juce::Font::plain));
     g.drawText ("X/Y", bounds.reduced (5.0f, 3.0f), juce::Justification::topRight, false);
+}
+
+void Knob::setRole (juce::Colour ringColour, const juce::String& name)
+{
+    if (slider.findColour (juce::Slider::rotarySliderFillColourId) != ringColour)
+    {
+        slider.setColour (juce::Slider::rotarySliderFillColourId, ringColour);
+        slider.repaint();
+    }
+    if (nameLabel.getText() != name)
+        nameLabel.setText (name, juce::dontSendNotification);
 }
