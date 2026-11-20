@@ -167,13 +167,28 @@ namespace PresetData
         { Param::fbBSource, 100.0f }, { Param::fbBDest, 100.0f }, { Param::fbBAmount, 1.0f },
     };
 
+    // Driftin demo (vaihe 7): Radio Squeal, jossa Drift vaeltaa hitaasti
+    // (Amount 40 %, kierros n. 20 s) ja pieni takaisinkytkentä, jonka
+    // skannauskohtaa Drift liikuttaa.
+    inline constexpr PresetValue driftingSqueal[] {
+        { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
+        { Param::attack, 774.3f }, { Param::release, 154.3f },
+        { Param::osc2Freq, 39.09f }, { Param::osc3Freq, 74.12f }, { Param::osc4Freq, 520.8f },
+        { Param::osc5Freq, 100.5f }, { Param::osc6Freq, 199.6f },
+        { Param::fmDepth12, 1.222f }, { Param::fmDepth23, 1.800f }, { Param::fmDepth34, 0.2736f },
+        { Param::fmDepth45, 0.1528f }, { Param::fmDepth56, 4.0f },
+        { Param::chaos, 78.34f },
+        { Param::fbAAmount, 0.5f },
+        { Param::driftAmount, 40.0f }, { Param::driftRate, 20.0f },
+    };
+
     // INIT: kaikki oletusarvoissa (turvallinen perustila: matala taso, GATE).
     inline constexpr std::array<PresetValue, 0> init {};
 }
 
 // Uudet presetit lisätään loppuun, jotta vanhojen numerot (tallentuvat
 // projektiin) eivät muutu.
-inline constexpr std::array<Preset, 11> factoryPresets {{
+inline constexpr std::array<Preset, 12> factoryPresets {{
     { "INIT",                       PresetData::init },
     { "Radio Squeal",               PresetData::radioSqueal },
     { "Deep Space Static",          PresetData::deepSpaceStatic },
@@ -185,4 +200,5 @@ inline constexpr std::array<Preset, 11> factoryPresets {{
     { "Bubbling Robot",             PresetData::bubblingRobot },
     { "PWM Noise",                  PresetData::pwmNoise },
     { "Test: DAC Sequencer (FB)",   PresetData::dacSequencer },
+    { "Drifting Squeal",            PresetData::driftingSqueal },
 }};

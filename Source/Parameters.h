@@ -93,6 +93,8 @@ namespace ParamIDs
     inline constexpr const char* tapOsc5       = "tapOsc5";
     inline constexpr const char* tapOsc6       = "tapOsc6";
     inline constexpr const char* tapAll        = "tapAll";
+    inline constexpr const char* driftAmount   = "driftAmount";
+    inline constexpr const char* driftRate     = "driftRate";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -250,6 +252,8 @@ enum class Param : std::size_t
     tapOsc5,
     tapOsc6,
     tapAll,
+    driftAmount,
+    driftRate,
     count
 };
 
@@ -384,6 +388,14 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::tapOsc5,      1,   "Tap OSC 5",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
     { ParamIDs::tapOsc6,      1,   "Tap OSC 6",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
     { ParamIDs::tapAll,       1,   "Tap ALL",    0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
+
+    // Drift: hidas kaaosmoottori. Amount = kuinka paljon se liikuttaa viritystä
+    // ja takaisinkytkentöjen skannausnuppeja (oletus 0 -> vanhat soundit ennallaan).
+    // driftRate = yhden kierroksen kesto sekunteina (suurempi = hitaampi),
+    // siksi näyttönimi "Drift Cycle". 1 s – 20 min, logaritminen
+    // (keskiarvo sqrt(1 * 1200) ≈ 34,6 s).
+    { ParamIDs::driftAmount,  1,   "Drift Amount", 0.0f, 100.0f,  50.0f,     0.0f, 0.0f,   "%",  0.05f },
+    { ParamIDs::driftRate,    1,   "Drift Cycle",  1.0f, 1200.0f, 34.641f,   0.0f, 15.0f,  "s",  0.0f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -471,6 +483,8 @@ namespace GroupData
         Param::tune
     };
 
+    inline constexpr Param drift[] { Param::driftAmount, Param::driftRate };
+
     inline constexpr Param fm[] {
         Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56,
         Param::chaos
@@ -497,9 +511,10 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 8> paramGroups {{
+inline constexpr std::array<ParamGroup, 9> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
+    { "drift",       "Drift",               GroupData::drift },
     { "fm",          "FM Chain / Chaos",    GroupData::fm },
     { "logic",       "Logic Gates",         GroupData::logic },
     { "register",    "Register / DAC",      GroupData::registerDac },

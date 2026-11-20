@@ -3,6 +3,7 @@
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <array>
 
+#include "Drift.h"
 #include "Parameters.h"
 #include "SquareOscillator.h"
 
@@ -65,6 +66,10 @@ struct EngineParams
     // TAP: kuuntelukohta 0..1 valittujen kohtien OSC 1–6, ALL yli.
     float tapPosition = 5.0f / 6.0f;   // = OSC 6, kun kaikki 7 valittuina
     std::array<bool, numTapPositions> tapSelected { true, true, true, true, true, true, true };
+
+    // Drift: määrä 0..1 ja kierroksen kesto sekunteina.
+    float driftAmount = 0.0f;
+    float driftCycleSeconds = 15.0f;
 };
 
 class AudioEngine
@@ -96,8 +101,12 @@ private:
     template <std::size_t N>
     static std::array<float, N> scanWeights (float position, const std::array<bool, N>& selected) noexcept;
 
-    // Laskee takaisinkytkentöjen tavoitepainot ja asettaa ne pehmentimille.
-    void setFeedbackTargets (const EngineParams& params, bool jumpImmediately) noexcept;
+    // Laskee skannausnuppien (takaisinkytkennät, TAP) tavoitepainot nupin
+    // paikasta + Driftin siirtymästä ja asettaa ne pehmentimille.
+    void updateScanTargets (bool jumpImmediately) noexcept;
+
+    // Driftin askel: päivittää viritysten siirtymät ja skannausten painot.
+    void updateDrift() noexcept;
 
     // Suurin FM-siirtymä oktaaveina (ketju + takaisinkytkennät yhteensä).
     // Rajaa taajuudet järkeviksi, vaikka takaisinkytkentä villiintyisi.
@@ -166,4 +175,21 @@ private:
     // 1/sqrt(6) pitää keskimääräisen voimakkuuden lähellä yhden oskillaattorin
     // tasoa (huiput voivat olla suurempia; turvaketjun limitteri on varalla).
     static constexpr float allSumScale = 0.40824829f;   // 1 / sqrt(6)
+
+    // Skannausnuppien viimeisimmät asetukset (prosessorilta); Drift lisää
+    // niihin oman siirtymänsä aina askeleen välein.
+    std::array<EngineParams::Feedback, 2> scanFeedback {};
+    float scanTapPosition = 5.0f / 6.0f;
+    std::array<bool, numTapPositions> scanTapSelected { true, true, true, true, true, true, true };
+
+    // --- Drift ---------------------------------------------------------------
+    DriftGenerator drift;
+    int driftCountdown = 0;                          // näytteitä seuraavaan askeleeseen
+    LinearSmoother smoothedDriftAmount;
+    float currentDriftAmount = 0.0f;
+    std::array<float, numOscillators> driftOctaves {};   // viritysten siirtymä oktaaveina
+
+    // Amount 100 %:n vaikutus (alustavat arvot, viritetään myöhemmin korvalla):
+    static constexpr float driftMaxPitchOctaves = 0.5f;   // ±6 puolisävelaskelta
+    static constexpr float driftMaxScan = 0.25f;          // ±25 % skannausnupin liikkeestä
 };

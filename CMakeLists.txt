@@ -72,6 +72,7 @@ target_sources(Avaruusradio
         Source/AudioEngine.h
         Source/Presets.h
         Source/DevTestFocus.h
+        Source/Drift.h
 )
 
 target_compile_definitions(Avaruusradio

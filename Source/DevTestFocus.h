@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: TAP-kuuntelukohta ja sen valintakytkimet
-    Param::tap, Param::tapAll, Param::tapOsc1, Param::tapOsc6,
+    // Testi: Drift (vaihe 7)
+    Param::driftAmount, Param::driftRate, Param::fbAAmount,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

@@ -26,6 +26,8 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
 
     for (auto& w : tapWeights)
         w.reset (sampleRate, depthSmoothingSeconds);
+
+    smoothedDriftAmount.reset (sampleRate, depthSmoothingSeconds);
 }
 
 template <std::size_t N>
@@ -60,39 +62,56 @@ std::array<float, N> AudioEngine::scanWeights (float position, const std::array<
     return weights;
 }
 
-void AudioEngine::setFeedbackTargets (const EngineParams& params, bool jumpImmediately) noexcept
+void AudioEngine::updateScanTargets (bool jumpImmediately) noexcept
 {
+    // Lambda: aseta joko suoraan (reset) tai liukuen (normaali päivitys).
+    auto set = [jumpImmediately] (LinearSmoother& smoother, float value)
+    {
+        if (jumpImmediately)
+            smoother.setCurrentAndTargetValue (value);
+        else
+            smoother.setTargetValue (value);
+    };
+
+    // Drift siirtää skannausnuppeja: X ja Y eri nuppeihin, jotta ne eivät
+    // liiku samaan tahtiin. Siirtymä on enintään ±driftMaxScan * Amount.
+    const float scanOffsetX = drift.getX() * driftMaxScan * currentDriftAmount;
+    const float scanOffsetY = drift.getY() * driftMaxScan * currentDriftAmount;
+    const std::array<float, 2> sourceOffsets { scanOffsetX, scanOffsetY };   // FB A, FB B
+    const std::array<float, 2> destOffsets   { scanOffsetY, scanOffsetX };
+
     for (std::size_t k = 0; k < smoothedFeedback.size(); ++k)
     {
-        const auto& in = params.feedback[k];
+        const auto& in = scanFeedback[k];
         auto& fb = smoothedFeedback[k];
 
-        const auto sourceWeights = scanWeights (in.sourcePosition, in.sourceSelected);
-        const auto destWeights   = scanWeights (in.destPosition, in.destSelected);
-
-        // Lambda: aseta joko suoraan (reset) tai liukuen (normaali päivitys).
-        auto set = [jumpImmediately] (LinearSmoother& smoother, float value)
-        {
-            if (jumpImmediately)
-                smoother.setCurrentAndTargetValue (value);
-            else
-                smoother.setTargetValue (value);
-        };
+        const auto sourceWeights = scanWeights (in.sourcePosition + sourceOffsets[k], in.sourceSelected);
+        const auto destWeights   = scanWeights (in.destPosition + destOffsets[k], in.destSelected);
 
         for (std::size_t i = 0; i < sourceWeights.size(); ++i) set (fb.sourceWeights[i], sourceWeights[i]);
         for (std::size_t i = 0; i < destWeights.size(); ++i)   set (fb.destWeights[i], destWeights[i]);
         set (fb.amount, in.amountOctaves);
     }
 
-    // TAP käyttää samaa skannauslogiikkaa.
-    const auto tapTargets = scanWeights (params.tapPosition, params.tapSelected);
+    // TAP käyttää samaa skannauslogiikkaa (Drift ei liikuta sitä).
+    const auto tapTargets = scanWeights (scanTapPosition, scanTapSelected);
     for (std::size_t i = 0; i < tapTargets.size(); ++i)
-    {
-        if (jumpImmediately)
-            tapWeights[i].setCurrentAndTargetValue (tapTargets[i]);
-        else
-            tapWeights[i].setTargetValue (tapTargets[i]);
-    }
+        set (tapWeights[i], tapTargets[i]);
+}
+
+void AudioEngine::updateDrift() noexcept
+{
+    drift.step();
+
+    // Viritys: X siirtää parittomia oskillaattoreita (1, 3, 5), Y parillisia
+    // (2, 4, 6) -> oskillaattorien keskinäiset suhteet vaeltavat hitaasti.
+    const float pitchX = drift.getX() * driftMaxPitchOctaves * currentDriftAmount;
+    const float pitchY = drift.getY() * driftMaxPitchOctaves * currentDriftAmount;
+
+    for (std::size_t i = 0; i < driftOctaves.size(); ++i)
+        driftOctaves[i] = (i % 2 == 0) ? pitchX : pitchY;
+
+    updateScanTargets (false);
 }
 
 void AudioEngine::reset (const EngineParams& params) noexcept
@@ -110,7 +129,12 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     smoothedLogicLevel.setCurrentAndTargetValue (params.logicLevel);
     smoothedDacLevel.setCurrentAndTargetValue (params.dacLevel);
 
-    setFeedbackTargets (params, true);
+    // Drift tunnettuun alkutilaan (toistettavuus).
+    drift.reset();
+    driftCountdown = 0;
+    smoothedDriftAmount.setCurrentAndTargetValue (params.driftAmount);
+    currentDriftAmount = params.driftAmount;
+    driftOctaves.fill (0.0f);
 
     previousOutputs.fill (0.0f);
     previousGateOutputs.fill (0.0f);
@@ -122,6 +146,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     random.setSeed (randomSeed);
 
     applyDiscreteParams (params);
+    updateScanTargets (true);
 }
 
 void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
@@ -136,6 +161,13 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     slewCoefficient = params.registerSlewMs <= 0.0f
                           ? 0.0f
                           : static_cast<float> (std::exp (-1000.0 / (params.registerSlewMs * sampleRate)));
+
+    // Skannausnuppien asetukset talteen (Drift lisää niihin siirtymänsä).
+    scanFeedback = params.feedback;
+    scanTapPosition = params.tapPosition;
+    scanTapSelected = params.tapSelected;
+
+    drift.setCycleSeconds (params.driftCycleSeconds, sampleRate);
 }
 
 void AudioEngine::setTargets (const EngineParams& params) noexcept
@@ -149,10 +181,10 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
     smoothedOscLevel.setTargetValue (params.oscLevel);
     smoothedLogicLevel.setTargetValue (params.logicLevel);
     smoothedDacLevel.setTargetValue (params.dacLevel);
-
-    setFeedbackTargets (params, false);
+    smoothedDriftAmount.setTargetValue (params.driftAmount);
 
     applyDiscreteParams (params);
+    updateScanTargets (false);
 }
 
 bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
@@ -171,6 +203,15 @@ bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
 
 float AudioEngine::renderSample() noexcept
 {
+    // --- Drift: askel 32 näytteen välein (hidas liike, kevyt laskea) ---------
+    currentDriftAmount = smoothedDriftAmount.getNextValue();
+
+    if (--driftCountdown <= 0)
+    {
+        driftCountdown = DriftGenerator::stepSamples;
+        updateDrift();
+    }
+
     // --- Takaisinkytkennät A ja B (Trace -> Path) --------------------------
     // Lähteet edelliseltä näytteeltä: OSC 1–6, GATE A, GATE B, DAC.
     // Source-nuppi ristihäivyttää valittujen lähteiden välillä; Dest-nuppi
@@ -216,7 +257,8 @@ float AudioEngine::renderSample() noexcept
         const double baseFrequency = smoothedFrequencies[i].getNextValue();
 
         // FM-siirtymä oktaaveina: ketjun edellinen oskillaattori + takaisinkytkennät.
-        float fmOctaves = feedbackOctaves[i];
+        // + Driftin hidas viritysvaellus (oktaaveina, kuten FM).
+        float fmOctaves = feedbackOctaves[i] + driftOctaves[i];
 
         if (i > 0)
         {

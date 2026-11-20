@@ -87,6 +87,10 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.feedback[1].destPosition   = paramValue (Param::fbBDest) / 100.0f;
     params.feedback[1].amountOctaves  = paramValue (Param::fbBAmount) * chaosMultiplier;
 
+    // Drift: määrä prosentteina -> 0..1, kierroksen kesto sekunteina.
+    params.driftAmount       = paramValue (Param::driftAmount) / 100.0f;
+    params.driftCycleSeconds = paramValue (Param::driftRate);
+
     // TAP: kuuntelukohta ja sen valintakytkimet.
     params.tapPosition = paramValue (Param::tap) / 100.0f;
     for (std::size_t i = 0; i < tapSelectParams.size(); ++i)
