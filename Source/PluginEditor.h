@@ -2,36 +2,52 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "MainPanel.h"
+#include "UiComponents.h"
+
 class AvaruusradioProcessor;
 
 // -----------------------------------------------------------------------------
-// Väliaikainen editori (ennen vaiheen 8 perus-käyttöliittymää):
-// yläreunassa presettivalikko, sen alla JUCEn geneerinen parametrieditori.
+// Pluginin editori (perus-käyttöliittymä, vaihe 8).
 //
-// Presettivalikko toimii kaikkialla samoin (Standalone, AudioPluginHost, DAW);
-// JUCEn Standalone-sovelluksessa ei muuten ole presettien valintaa lainkaan.
+//   Yläpalkki: AVARUUSRADIO · Preset-valikko · LIMIT-LED · välilehdet MAIN / ALL
+//   MAIN: paneelit signaalivirran mukaan (MainPanel)
+//   ALL:  JUCEn geneerinen parametrilista (varmistus ja vianetsintä)
+//
+// Skaalaus: kaikki piirretään perusmitoissa (UiTheme::baseWidth × baseHeight)
+// "content"-komponenttiin, joka skaalataan ikkunan koon mukaan. Ikkunan
+// kuvasuhde on lukittu.
 // -----------------------------------------------------------------------------
 class AvaruusradioEditor final : public juce::AudioProcessorEditor,
                                  private juce::Timer
 {
 public:
     explicit AvaruusradioEditor (AvaruusradioProcessor& processor);
-    ~AvaruusradioEditor() override = default;
+    ~AvaruusradioEditor() override;
 
     void paint (juce::Graphics& g) override;
     void resized() override;
 
 private:
-    // Pitää valikon ajan tasalla, jos presetti vaihtuu muualta (esim. DAW:sta).
     void timerCallback() override;
+    void showTab (bool showMain);
+    void layoutContent();
 
     AvaruusradioProcessor& processorRef;
+    AvaruusLookAndFeel lookAndFeel;
 
-    juce::Label presetLabel;
+    // Kaikki sisältö tämän alla; skaalataan kokonaisuutena.
+    juce::Component content;
+
+    juce::Label titleLabel;
     juce::ComboBox presetBox;
-    juce::GenericAudioProcessorEditor genericEditor;
+    juce::Label limitLabel;
+    Led limitLed;
+    juce::TextButton mainTabButton { "MAIN" };
+    juce::TextButton allTabButton { "ALL" };
 
-    static constexpr int presetBarHeight = 36;
+    MainPanel mainPanel;
+    juce::GenericAudioProcessorEditor genericEditor;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AvaruusradioEditor)
 };

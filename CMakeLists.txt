@@ -65,6 +65,11 @@ target_sources(Avaruusradio
         Source/PluginProcessor.h
         Source/PluginEditor.cpp
         Source/PluginEditor.h
+        Source/MainPanel.cpp
+        Source/MainPanel.h
+        Source/UiComponents.cpp
+        Source/UiComponents.h
+        Source/UiTheme.h
         Source/Parameters.cpp
         Source/Parameters.h
         Source/SafetyChain.cpp

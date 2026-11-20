@@ -1,0 +1,37 @@
+#pragma once
+
+#include <juce_graphics/juce_graphics.h>
+
+// -----------------------------------------------------------------------------
+// Käyttöliittymän värit ja perusmitat – v3-mockupin (docs/ui-mockups/V3.dc.html)
+// vaalea teema. Kaikki värit yhdessä paikassa, jotta teeman vaihto (esim. v1:n
+// tumma) on myöhemmin helppo.
+// -----------------------------------------------------------------------------
+namespace UiTheme
+{
+    // juce::Colour (0xAARRGGBB): AA = läpinäkymättömyys (ff = täysin näkyvä).
+    inline const juce::Colour background   { 0xffdcd7cc };   // ikkunan tausta
+    inline const juce::Colour panel        { 0xfff4f1ea };   // paneelien tausta
+    inline const juce::Colour panelBorder  { 0xffc9c3b6 };
+    inline const juce::Colour innerBorder  { 0xffd3cdc0 };   // erotinviivat, nupin rengas
+    inline const juce::Colour headerLine   { 0xffbdb6a8 };
+    inline const juce::Colour text         { 0xff4a4740 };   // tarrat
+    inline const juce::Colour title        { 0xff1f1f1d };   // otsikot
+    inline const juce::Colour muted        { 0xff6b675e };   // toissijainen teksti
+    inline const juce::Colour value        { 0xffa3520a };   // arvot (meripihka)
+    inline const juce::Colour accent       { 0xffc8641b };   // korostus, renkaat
+    inline const juce::Colour led          { 0xffd9480f };   // LEDit
+    inline const juce::Colour ledOffBorder { 0xffa8a196 };
+    inline const juce::Colour knob         { 0xff262626 };
+    inline const juce::Colour knobEdge     { 0xff111111 };
+    inline const juce::Colour pointer      { 0xfff4f1ea };
+    inline const juce::Colour buttonOnText { 0xfff4f1ea };
+
+    // Perusmitat (pikseleinä 100 %:n skaalauksella).
+    inline constexpr int baseWidth  = 1280;
+    inline constexpr int baseHeight = 600;
+    inline constexpr int padding    = 20;
+    inline constexpr int gap        = 10;
+    inline constexpr int headerHeight = 30;
+    inline constexpr float panelRadius = 6.0f;
+}

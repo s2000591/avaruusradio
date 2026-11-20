@@ -4,56 +4,119 @@
 AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     : AudioProcessorEditor (p),
       processorRef (p),
+      mainPanel (p),
       genericEditor (p)
 {
-    presetLabel.setText ("Preset", juce::dontSendNotification);
-    presetLabel.setJustificationType (juce::Justification::centredRight);
-    addAndMakeVisible (presetLabel);
+    // Oma ulkoasu kaikille tämän editorin komponenteille.
+    setLookAndFeel (&lookAndFeel);
+
+    addAndMakeVisible (content);
+
+    // --- Yläpalkki ----------------------------------------------------------------
+    titleLabel.setText ("AVARUUSRADIO", juce::dontSendNotification);
+    titleLabel.setFont (juce::FontOptions (18.0f).withKerningFactor (0.22f));
+    titleLabel.setColour (juce::Label::textColourId, UiTheme::title);
+    content.addAndMakeVisible (titleLabel);
 
     // ComboBoxin id:t alkavat 1:stä (0 = "ei valintaa"), presettien indeksit 0:sta.
     for (int i = 0; i < processorRef.getNumPrograms(); ++i)
         presetBox.addItem (processorRef.getProgramName (i), i + 1);
-
     presetBox.setSelectedId (processorRef.getCurrentProgram() + 1, juce::dontSendNotification);
-
-    // Lambda: kun käyttäjä valitsee presetin, vaihdetaan ohjelma.
     presetBox.onChange = [this]
     {
         const int index = presetBox.getSelectedId() - 1;
         if (index >= 0)
             processorRef.setCurrentProgram (index);
     };
-    addAndMakeVisible (presetBox);
+    content.addAndMakeVisible (presetBox);
 
-    addAndMakeVisible (genericEditor);
+    limitLabel.setText ("LIMIT", juce::dontSendNotification);
+    limitLabel.setFont (juce::FontOptions (11.0f).withKerningFactor (0.12f));
+    limitLabel.setJustificationType (juce::Justification::centredRight);
+    content.addAndMakeVisible (limitLabel);
+    content.addAndMakeVisible (limitLed);
 
-    // Ikkunan koko: geneerisen editorin koko + presettirivi.
-    setSize (juce::jmax (500, genericEditor.getWidth()),
-             genericEditor.getHeight() + presetBarHeight);
-    setResizable (true, false);
+    // Välilehdet: radio-ryhmä = vain yksi kerrallaan valittuna.
+    for (auto* tab : { &mainTabButton, &allTabButton })
+    {
+        tab->setClickingTogglesState (true);
+        tab->setRadioGroupId (1);
+        content.addAndMakeVisible (tab);
+    }
+    mainTabButton.onClick = [this] { showTab (true); };
+    allTabButton.onClick  = [this] { showTab (false); };
+
+    content.addAndMakeVisible (mainPanel);
+    content.addChildComponent (genericEditor);   // piilossa, kunnes ALL valitaan
+    mainTabButton.setToggleState (true, juce::dontSendNotification);
+
+    // --- Koko ja skaalaus -------------------------------------------------------------
+    setResizable (true, true);
+    if (auto* sizeLimits = getConstrainer())
+    {
+        sizeLimits->setFixedAspectRatio (static_cast<double> (UiTheme::baseWidth) / UiTheme::baseHeight);
+        sizeLimits->setSizeLimits (UiTheme::baseWidth * 3 / 4, UiTheme::baseHeight * 3 / 4,
+                                   UiTheme::baseWidth * 2, UiTheme::baseHeight * 2);
+    }
+    setSize (UiTheme::baseWidth, UiTheme::baseHeight);
 
     startTimerHz (4);
 }
 
+AvaruusradioEditor::~AvaruusradioEditor()
+{
+    // LookAndFeel pitää irrottaa ennen kuin se tuhoutuu (jäsenmuuttuja).
+    setLookAndFeel (nullptr);
+}
+
 void AvaruusradioEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+    g.fillAll (UiTheme::background);
 }
 
 void AvaruusradioEditor::resized()
 {
-    auto area = getLocalBounds();
+    // Sisältö piirretään aina perusmitoissa ja skaalataan ikkunaan.
+    const float scale = static_cast<float> (getWidth()) / static_cast<float> (UiTheme::baseWidth);
+    content.setTransform (juce::AffineTransform::scale (scale));
+    content.setBounds (0, 0, UiTheme::baseWidth, UiTheme::baseHeight);
+    layoutContent();
+}
 
-    auto bar = area.removeFromTop (presetBarHeight).reduced (6, 5);
-    presetLabel.setBounds (bar.removeFromLeft (60));
-    bar.removeFromLeft (6);
-    presetBox.setBounds (bar.removeFromLeft (280));
+void AvaruusradioEditor::layoutContent()
+{
+    using namespace UiTheme;
 
+    auto area = content.getLocalBounds().reduced (padding);
+
+    // Yläpalkki
+    auto header = area.removeFromTop (headerHeight);
+    titleLabel.setBounds (header.removeFromLeft (220));
+    header.removeFromLeft (gap);
+    presetBox.setBounds (header.removeFromLeft (260).reduced (0, 3));
+
+    allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
+    mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
+    header.removeFromRight (24);
+    limitLed.setBounds (header.removeFromRight (12).withSizeKeepingCentre (10, 10));
+    header.removeFromRight (6);
+    limitLabel.setBounds (header.removeFromRight (50));
+
+    area.removeFromTop (gap);
+
+    mainPanel.setBounds (area);
     genericEditor.setBounds (area);
+}
+
+void AvaruusradioEditor::showTab (bool showMain)
+{
+    mainPanel.setVisible (showMain);
+    genericEditor.setVisible (! showMain);
 }
 
 void AvaruusradioEditor::timerCallback()
 {
+    // Presettivalikko seuraa, jos presetti vaihtuu muualta (esim. DAW:sta).
     const int id = processorRef.getCurrentProgram() + 1;
     if (presetBox.getSelectedId() != id)
         presetBox.setSelectedId (id, juce::dontSendNotification);
