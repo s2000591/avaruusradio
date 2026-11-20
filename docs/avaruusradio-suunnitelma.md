@@ -4,6 +4,8 @@ Tila: suunnitteluvaihe (päivitetty 19.11.2026: versio 3, MIDI-gate, laukaisuokt
 
 **Tavoite: ilmainen plugin, jonka voi jakaa muille** (valinnainen "maksa mitä haluat" -tuki, ks. Jakelu).
 
+**Käyttöliittymästä on jo alustavat suunnitelmat ja mockupit** (alla). Kehittäjä pyytää selaimen Claudea viemään mockupit Git-repoon (esim. `docs/ui/`), kun niitä tarvitaan toteutuksessa (20.11.2026).
+
 UI-mockupit ja vuokaavio (Design-kangas): https://claude.ai/artifact/Mq1DNfkWQGCeTSd6D9tYCA – v1 tumma, v2 vaalea, **v3 tiivis 1280×820** (viisi modulaattoria, MIDI-osio, reitityksen korostus, feedbackin valittavat skannausjoukot; kaikki kokeiltavissa Play-tilassa) ja **signaalivirran vuokaavio** (modulaatio → parametrikerros → äänipolku → feedback/laukaisut/MIDI/skooppi).
 
 Versio 4 / "jos jaksaa" -ideat (Dichotomy Paradox -jakajat, kaksoisheiluri, S&H, 4-askelinen sekvensseri, triggerigeneraattori: komparaattori/soluautomaatti ym., PLL): ks. avaruusradio-v4-ideat.md.
@@ -496,7 +498,7 @@ Kaikki alla olevat ovat vaihtoehtoja, joita kokeillaan; ei vielä päätetty mit
 - Drift voisi liikuttaa myös morph-asentoa ("Drift → XY"); Glide pehmentää XY-liikettä.
 - Snapshotit tallentuvat pluginin tilaan (DAW-projektiin ja presetteihin).
 
-**Sweet spot -kirjanmerkit (käyttäjän idea 20.11.2026):** kevyempi kuin preset – yksi klikkaus tai pikanäppäin (esim. S) tallentaa koko nykyisen tilan listaan (esim. 8 paikkaa, numero + kellonaika, nimi valinnainen). Tallentuu projektin mukana (pluginin tila), ei presettikirjastoon = "työmuistiinpanot". Hyödyt: (1) **paluu hyvään tilaan**, kun tutkiminen vie umpikujaan (ks. "Miksi tämä nuppi ei tee mitään?") – käytännössä kevyt undo; (2) A/B-vertailu; (3) kirjanmerkki Morph-kulmaan A–D; (4) Randomize "mutate" omien sweet spottien ympäriltä; (5) ylennys presetiksi DAW:n kautta; (6) pidemmälle vietynä käyttäjän omista merkinnöistä opitaan Randomizen järkevät alueet (vrt. TUNE-analyysi). Sama mekanismi kuin TUNE-työkalun globaalit merkinnät ja Morph-snapshotit → toteutetaan yhteisellä koodilla. Avoin: paluutoiminto (1) mahdollisesti jo v1:n loppuun.
+**Sweet spot -kirjanmerkit (käyttäjän idea 20.11.2026):** kevyempi kuin preset – yksi klikkaus tai pikanäppäin (esim. S) tallentaa koko nykyisen tilan listaan (esim. 8 paikkaa, numero + kellonaika, nimi valinnainen). Tallentuu projektin mukana (pluginin tila), ei presettikirjastoon = "työmuistiinpanot". Hyödyt: (1) **paluu hyvään tilaan**, kun tutkiminen vie umpikujaan (ks. "Miksi tämä nuppi ei tee mitään?") – käytännössä kevyt undo; (2) A/B-vertailu; (3) kirjanmerkki Morph-kulmaan A–D; (4) Randomize "mutate" omien sweet spottien ympäriltä; (5) ylennys presetiksi DAW:n kautta; (6) pidemmälle vietynä käyttäjän omista merkinnöistä opitaan Randomizen järkevät alueet (vrt. TUNE-analyysi). Sama mekanismi kuin TUNE-työkalun globaalit merkinnät ja Morph-snapshotit → toteutetaan yhteisellä koodilla. **Avoin (kehittäjän päätös 20.11.2026):** koko kirjanmerkki-idea, myös paluutoiminnon mahdollinen siirto v1:een, päätetään myöhemmin, kun syntikan käytöstä on enemmän kokemusta.
 
 **Randomize-painike:** hallittu satunnaistus, joka arpoo vain järkevät alueet ja jättää äänenvoimakkuuden, turva-asetukset ja (valinnaisesti) lukitut osiot rauhaan. "Järkevät alueet" saadaan TUNE-työkalun sweet/bad-merkinnöistä. Hyvä tapa löytää soundeja.
 
