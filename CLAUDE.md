@@ -4,7 +4,13 @@ Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, 
 
 **Suunnitelma:** `docs/avaruusradio-suunnitelma.md` (pääsuunnitelma), `docs/avaruusradio-versiot-ja-ideat.md` (versiot lyhyesti), `docs/avaruusradio-v4-ideat.md`. Lue suunnitelma ennen uuden vaiheen aloittamista. Toteutusjärjestys on suunnitelman kohdassa "Toteutusjärjestys".
 
-**Laajuus:** v1 on lukittu. Toteuta vain v1:ksi määriteltyjä ominaisuuksia, ellei käyttäjä toisin sano. Uudet ideat kirjataan suunnitelmaan (v2–v4), ei koodiin.
+**Laajuus:** v1 on lukittu. Toteuta vain v1:ksi määriteltyjä ominaisuuksia, ellei käyttäjä toisin sano.
+
+**Ideakirjanpito (huolellisesti):**
+- **Uusi idea kirjataan aina ensin idealistaan `docs/IDEAT.md`** – ei suoraan mihinkään versioon eikä koodiin. Merkintä: tunniste I-nnn, nimi, päivämäärä, lähde (kehittäjä / selain-Claude / Claude Code), kuvaus, liittyy-viittaus, tila (*uusi / harkinnassa / siirretty vX / toteutettu / hylätty*, perustelu aina mukaan).
+- Idea siirretään versioon vasta, kun kehittäjä päättää: tila "siirretty vX (pvm, perustelu)" idealistaan + kirjaus suunnitelmaan.
+- **Jokainen poikkeama alkuperäisestä suunnitelmasta kirjataan suunnitelman Muutoslokiin** (M-nn): mitä muuttui → miksi → vaikutus. Yksityiskohdat Päätökset-osioon.
+- Kuunteluhavainnot kuuluvat suunnitelman Viritysmuistiinpanoihin, eivät idealistaan.
 
 ## 1. Työnjako ja työtapa
 - Claude kirjoittaa koodin pääasiassa; kehittäjä oppii ja ymmärtää siinä sivussa.
@@ -38,7 +44,7 @@ Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, 
 ## 4. Dokumentointi ja Git
 Kehittäjä seuraa työtä myös selaimen Claude-chatissa: claude.ai-projekti lukee GitHub-repoa `s2000591/avaruusradio`. Siksi kaikki oleellinen kirjataan repoon ja pushataan.
 - Commit jokaisen toimivan askeleen jälkeen; selkeä commit-viesti (mitä ja miksi).
-- Kun toteutus poikkeaa suunnitelmasta tai syntyy uusi päätös, päivitä myös `docs/avaruusradio-suunnitelma.md`.
+- Kun toteutus poikkeaa suunnitelmasta tai syntyy uusi päätös, päivitä myös `docs/avaruusradio-suunnitelma.md` (poikkeama → Muutosloki perusteluineen; ideat → `docs/IDEAT.md`, ks. Ideakirjanpito yllä).
 - **`docs/HOW-IT-WORKS.md`** = algoritmien kuvaukset pluginin käyttäjille, **englanniksi**, edistyneen modulaarikäyttäjän tasolla (ei ohjelmointia, ei perusasioita kuten tavallinen LFO tai decay-envelope). Lyhyesti ja tiiviisti. Kun algoritmi valmistuu tai muuttuu: ehdota osiota ja **näytä teksti kehittäjälle ensin**, lisää vasta hyväksynnän jälkeen. Yksi algoritmi kerrallaan.
 - Suunnitelmadokumentteja päivitetään myös selaimen Claudessa; kehittäjä tuo uudet versiot `docs/`-kansioon, ja Claude Code commitoi ne.
 - Älä commitoi build-kansioita tai IDE-tiedostoja (.gitignore).
