@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<FILTERGRAPH>
+  <FILTER uid="1" x="0.5" y="0.1" useARA="0">
+    <PLUGIN name="Audio Input" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="246006c0"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="2" isShell="0" hasARAExtension="0" uid="246006c0"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="disabled"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="2" x="0.25" y="0.1" useARA="0">
+    <PLUGIN name="MIDI Input" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="a9e4f9eb"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="0" isShell="0" hasARAExtension="0" uid="a9e4f9eb"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="disabled"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="3" x="0.505" y="0.8971774193548387" useARA="0">
+    <PLUGIN name="Audio Output" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="724248cb"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="0" isShell="0" hasARAExtension="0" uid="724248cb"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="L R"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="4" x="0.25" y="0.9" useARA="0">
+    <PLUGIN name="MIDI Output" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="9d5bbb00"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="0" isShell="0" hasARAExtension="0" uid="9d5bbb00"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="disabled"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="5" x="0.785" y="0.3582995951417004" useARA="0" uiLastX_Normal="450"
+          uiLastY_Normal="178" uiopen_Normal="1" uiLastX_Programs="207"
+          uiLastY_Programs="68" uiopen_Programs="1">
+    <PLUGIN name="Avaruusradio" format="VST3" category="Instrument|Synth"
+            manufacturer="Avaruusradio" version="0.1.0" file="C:\dev\avaruusradio\build\Avaruusradio_artefacts\Debug\VST3\Avaruusradio.vst3\Contents\x86_64-win\Avaruusradio.vst3"
+            uniqueId="7d365fe6" isInstrument="1" fileTime="1a1f9bbd9fb" infoUpdateTime="1a1f9c4a7fd"
+            numInputs="0" numOutputs="2" isShell="0" hasARAExtension="0"
+            uid="6879f276"/>
+    <STATE>1983.VMjLgX6A...O+fWarAhckI2bo8la8HRLt.iHfTlai8FYo41Y8HRUTYTK3HxO9.BOVMEUy.Ea0cVZtMEcgQWY9vSRC8Vav8lak4Fc9DCMvHiKV0jZLcFUSEjKt3xSqX1UgIWPnM1ZIIiXugCaggCRRwDctjFRlQEagkFNFk0azDSV3fjTUQUVTszLHg2S43hPOETVWgEdUc0X4kzUXo1ZwD1TQcEV5UkQHkWTWgkdUwVUqkjLh8FNrEFNHIESn4hPhgGNwjEdEYUX3fjTLg1LC8DTEoFUAACQH8VTV8DZXISXxU0UgsVRBgTLEYTXvTkUOgFQosjcHg2R4X2PTETRUAUSAIkVpASZHcVTGM1YMEiVn4BZic1cVM1ZvjFR1MCZLgmX40jLhkWSz.0PLYGSC0zLXkVSncCZOciKUAkTEQ0TlolQYgCR3gkaEESX4kjPHESQFEFLUY0Sn4RZKAiKS0DLTMUSvH1PLcGRS0DLhMkSyfDdKkicCQUPIUETMEjTZoFLogDavXTTqEzQi4VQowDZtf1XmcmUisFLogjcyfWS3gTZLgGRowjclMkSxfUdMoGUo0DZ2f1S23RUPIUQTMkYpYTV3fDZYMWTTkkcQcjV3wTZHYFVWgkbUcUV3fjPLQmKo0TLXkVSwH1PLICSS4TLTMDSxfTZMg1Mn8zMtTETRUDUSYlZFkENHgVVyEEUYYWTGoUdPkFRlg0UXIWUWkENHIDSzQUdLkGS4wTdLkVS2QzPMMiY4wjdHkFR0MyPOAUQpQUPvPDRuEkUOgFVVEFQUYjX5clQMACRBgTLEYTXvTkUOglKosjLpMTS5A0PMkmYowzcpMDSx3xPMkGR3sTN1MDUAkTUP0TPRokZvjFRrAiQQsVPGMlaUkVSn4BZic1cVM1ZvjFR1MiPMkGS4wTdLkFSxHVdMYGR4wTdDMUSncCZOciKUAkTEQ0TlolQYgCRnkEdUYkXvTEagk1ZsgjYXcEVxU0UYgCRBwDcLMDSyH1PMQCSSwzLDkFS3YVZMkmYogTcyLzSPUjZTEDLDgzaQY0SnIlUXoWUVMUcQYUVn4BZic1cVM1ZvjFR2MiPLg1Mn8zMtTETRUDUSYlZFkENHgWX40DaLYTRWk0cIIDRwTjQgASUV8DZtj1R3gTdMIiX40jLpMTS14RdLomYo0TLHg2R4X2PTETRUAUSAIkVpASZHUWSxfUdXolXqUTaHYFVWgkbUcUV3fjPLQmXSwTLXkVSwfUdLMiYS0zcDkVSvXVZHU2LC8DTEoFUAACQH8VTV8DZ2DiXoEUZQgWUVIFZtf1XmcmUisFLogjcyHESyvTdLkGSowDMHkVS1wzPMQCR40DZ2f1S23RUPIUQTMkYpYTV3fDdgkWSV0jQIcUV2kjPHESQFEFLUY0Sn4RZKACQSwzcDMES2A0PLgGUSwzcTMkSxfDdKkicCQUPIUETMEjTZoFLogTcMICVwfkZhsVQsgjYXcEVxU0UYgCRBwDcLkGS4wTdLkGSC0TdHkVSx.0PMYmYogTcyLzSPUjZTEDLDgzaQY0SncSLhkVRUgEciYUVn4BZic1cVM1ZvjFR2MiPLg1Mn8zMtTETRUDUSYlZFkENHglXqcmUYcVSWkEZtf1XmcmUisFLogjcyHjS1Q0TMACUS0zLHMDS5g0TMYmYC4DZ2f1S23RUPIUQTMkYpYTV3fDdYcVTWkUPqoVX2gjPHESQFEFLUY0Sn4RZKEiKCwjctLDS1gTdLMCTSwzLTkWSzfDdKkicCQUPIUETMEjTZoFLogTaEYzXqUDURQWRogjYXcEVxU0UYgCRBwDclMDS14xPLYmKSwzcpkFS1oVZLQCR3sTN1MDUAkTUP0TPRokZvjFRsUjQisVQDUEMAcUVn4BZic1cVM1ZvjFR1MCZLYmKCwjctLDS1gzTNMiKowTdHkFSncCZOciKUAkTEQ0TlolQYgCR3k0YQcUVBslZgcGRBgTLEYTXvTkUOglKosjdtLDS14xPLYmKS0DMXMDS5g0PMACR3sTN1MDUAkTUP0TPRokZvjFRsUjQisVRTIEcIkFRlg0UXIWUWkENHIDSzY1PLYmKCwjctLES2oVZLYmZowDMHg2R4X2PTETRUAUSAIkVpASZH0VQFM1ZIQTUzDzUYglKnM1Y2Y0XqASZHY2Ln0jctLDS14xPLgGSC4jdDMjSvH1TNg1Mn8zMtTETRUDUSYlZFkENHITX0MlUZk1cTkULUYTXn4BZic1cVM1ZvjFR1MCZMECQSwzcDMES2g0PMYmZ4wjcDMjSncCZOciKUAkTEQ0TlolQYgCR3EVdMYzTqk0UYIWRBgTLEYTXvTkUOglKosTdXkVSwfUZMEiXC0TLDkGSzPUZLECR3sTN1MDUAkTUP0TPRokZvjFR5UUagsVRBgTLEYTXvTkUOglKosTdXMES2QzTLcmKC0jdlMjS4IVZLMCR3sTN1k2RAk0UXgWUWMVdIcEVpsVLgMUTWgkdUw1St3hKt3hKt3hKt3hKJUELPUTPqI1aYcEV5UkQQcVTWgkKDAkKBs1QhcVSxHlKDAkKC4BTG4hKt3hKt3hKt3FUUMTUDQEdqw1XmE0UYQTQFM1YAwyKIMzasA2atUlaz4COuX0TTMCTrU2Yo41TzEFck4C.</STATE>
+    <LAYOUT>
+      <INPUTS/>
+      <OUTPUTS>
+        <BUS index="0" layout="L R"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <CONNECTION srcFilter="2" srcChannel="4096" dstFilter="5" dstChannel="4096"/>
+  <CONNECTION srcFilter="5" srcChannel="0" dstFilter="3" dstChannel="0"/>
+  <CONNECTION srcFilter="5" srcChannel="1" dstFilter="3" dstChannel="1"/>
+</FILTERGRAPH>
