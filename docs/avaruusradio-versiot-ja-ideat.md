@@ -16,6 +16,7 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - **Logiikan morph:** Type 2 + Morph, PROB / FUZZY; rekisterin Mutate.
 - **Stereo-panneri modulaatiolle** (Width).
 - **Randomize** TUNE-työkalun hyvillä alueilla.
+- **Sweet spot -kirjanmerkit (käyttäjän idea 20.11.2026):** yksi klikkaus/pikanäppäin tallentaa koko tilan kevyeen listaan (esim. 8 paikkaa, projektin mukana, ei presettikirjastoon). Käyttö: paluu hyvään tilaan umpikujasta ("kevyt undo"), A/B-vertailu, Morph-kulmiin A–D, Randomize "mutate" omien sweet spottien ympäriltä, ylennys presetiksi. Paluutoimintoa harkittava jo v1:n loppuun.
 - **Oskillaattori Morph X/Y:n lähteenä.**
 
 ## Versio 3 – modulaattorit 2 + 2 + 1

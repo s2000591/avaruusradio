@@ -496,6 +496,8 @@ Kaikki alla olevat ovat vaihtoehtoja, joita kokeillaan; ei vielä päätetty mit
 - Drift voisi liikuttaa myös morph-asentoa ("Drift → XY"); Glide pehmentää XY-liikettä.
 - Snapshotit tallentuvat pluginin tilaan (DAW-projektiin ja presetteihin).
 
+**Sweet spot -kirjanmerkit (käyttäjän idea 20.11.2026):** kevyempi kuin preset – yksi klikkaus tai pikanäppäin (esim. S) tallentaa koko nykyisen tilan listaan (esim. 8 paikkaa, numero + kellonaika, nimi valinnainen). Tallentuu projektin mukana (pluginin tila), ei presettikirjastoon = "työmuistiinpanot". Hyödyt: (1) **paluu hyvään tilaan**, kun tutkiminen vie umpikujaan (ks. "Miksi tämä nuppi ei tee mitään?") – käytännössä kevyt undo; (2) A/B-vertailu; (3) kirjanmerkki Morph-kulmaan A–D; (4) Randomize "mutate" omien sweet spottien ympäriltä; (5) ylennys presetiksi DAW:n kautta; (6) pidemmälle vietynä käyttäjän omista merkinnöistä opitaan Randomizen järkevät alueet (vrt. TUNE-analyysi). Sama mekanismi kuin TUNE-työkalun globaalit merkinnät ja Morph-snapshotit → toteutetaan yhteisellä koodilla. Avoin: paluutoiminto (1) mahdollisesti jo v1:n loppuun.
+
 **Randomize-painike:** hallittu satunnaistus, joka arpoo vain järkevät alueet ja jättää äänenvoimakkuuden, turva-asetukset ja (valinnaisesti) lukitut osiot rauhaan. "Järkevät alueet" saadaan TUNE-työkalun sweet/bad-merkinnöistä. Hyvä tapa löytää soundeja.
 
 ## Versio 3 – lisämodulaattorit (suunnitelma)
