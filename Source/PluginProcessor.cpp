@@ -26,7 +26,6 @@ AvaruusradioProcessor::AvaruusradioProcessor()
 void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPerBlock*/)
 {
     sampleRate = newSampleRate;
-    gateStep = static_cast<float> (1.0 / (gateRampSeconds * sampleRate));
 
     noteHeld.fill (false);
     numHeldNotes = 0;
@@ -70,6 +69,12 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     smoothedVolume.setTargetValue (paramValue (Param::volume));
     smoothedFrequency.setTargetValue (paramValue (Param::frequency));
 
+    // Gaten asetukset luetaan kerran lohkossa. Ajat ovat millisekunteja:
+    // askel per näyte = 1 / (aika sekunteina * näytetaajuus).
+    droneMode = juce::roundToInt (paramValue (Param::gateMode)) == 1;
+    attackStep  = static_cast<float> (1000.0 / (paramValue (Param::attack)  * sampleRate));
+    releaseStep = static_cast<float> (1000.0 / (paramValue (Param::release) * sampleRate));
+
     // Näytetarkka MIDI: piirretään ääni tapahtumaan asti, sitten käsitellään se.
     int position = 0;
     for (const auto metadata : midiMessages)
@@ -90,25 +95,25 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
                                          int startSample, int endSample)
 {
-    const float target = numHeldNotes > 0 ? 1.0f : 0.0f;
+    // GATE: auki, kun jokin gate-nuotti on pohjassa. DRONE: aina auki.
+    const float target = (droneMode || numHeldNotes > 0) ? 1.0f : 0.0f;
     const int numChannels = buffer.getNumChannels();
 
     for (int i = startSample; i < endSample; ++i)
     {
-        // Lineaarinen gate-ramppi kohti tavoitetta (nousu / lasku).
+        // Gate liukuu kohti tavoitetta: ylös Attack-, alas Release-nopeudella.
         if (gate < target)
-            gate = std::min (gate + gateStep, target);
+            gate = std::min (gate + attackStep, target);
         else if (gate > target)
-            gate = std::max (gate - gateStep, target);
+            gate = std::max (gate - releaseStep, target);
 
-        // Pehmentimiä edistetään joka näytteellä, myös gaten ollessa kiinni,
-        // jotta ne pysyvät ajassa.
+        // Pehmentimet ja oskillaattori pyörivät aina, myös gaten ollessa kiinni:
+        // ääni on kuin radio, jonka voimakkuus vain nostetaan (suunnitelma).
         const float volume = smoothedVolume.getNextValue();
         oscillator.setFrequency (smoothedFrequency.getNextValue(), sampleRate);
+        const float oscSample = oscillator.nextSample();
 
-        float sample = 0.0f;
-        if (gate > 0.0f)
-            sample = oscillator.nextSample() * gate * volume * maxAmplitude;
+        const float sample = oscSample * gate * volume * maxAmplitude;
 
         for (int ch = 0; ch < numChannels; ++ch)
             buffer.setSample (ch, i, sample);
@@ -121,6 +126,10 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
 
 void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
 {
+    // Laukaisuoktaavien nuotit eivät vaikuta gateen (v1: eivät tee vielä mitään).
+    if ((msg.isNoteOn() || msg.isNoteOff()) && msg.getNoteNumber() < firstGateNote)
+        return;
+
     if (msg.isNoteOn())
     {
         auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
@@ -142,7 +151,7 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     else if (msg.isAllNotesOff() || msg.isAllSoundOff())
     {
         noteHeld.fill (false);
-        numHeldNotes = 0; // gate liukuu hiljaisuuteen
+        numHeldNotes = 0; // gate liukuu hiljaisuuteen (DRONE-tilassa pysyy auki)
     }
 }
 

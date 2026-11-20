@@ -11,7 +11,9 @@
 // AvaruusradioProcessor
 //
 // Monofoninen kanttiaaltoinstrumentti. Taajuus tulee Frequency-parametrista;
-// MIDI-nuotit vain avaavat gaten (ääni soi, kun jokin nuotti on pohjassa).
+// MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
+// Kaksi alinta oktaavia (MIDI 0–23) on varattu laukaisunuoteille, eivätkä ne
+// avaa gatea.
 // Hiljainen suunnitellusti: Volume = 1,0 antaa oskillaattorin huipuksi -24 dBFS.
 // SafetyChain on aina processBlockin viimeinen vaihe.
 // -----------------------------------------------------------------------------
@@ -69,15 +71,20 @@ private:
     // Oskillaattorin suurin amplitudi: -24 dBFS ≈ 0,0631.
     static constexpr float maxAmplitude = 0.0630957f;
 
-    // Gaten ramppiaika nuotin alussa ja lopussa (estää naksahdukset).
-    static constexpr double gateRampSeconds = 0.005;
+    // Ensimmäinen gaten avaava nuotti. Tätä alemmat (0–23, FL:ssä C0–B1) ovat
+    // laukaisuoktaaveja (v2: envelopet, resetit). Myöhemmin SETUP-asetus.
+    static constexpr int firstGateNote = 24;
 
     double sampleRate = 44100.0;
 
     SquareOscillator oscillator;
 
-    float gate = 0.0f;           // 0..1, liukuu kohti tavoitetta
-    float gateStep = 0.0f;       // muutos per näyte
+    // Gate-envelope 0..1. Lineaarinen: Attack nostaa nollasta täyteen
+    // Attack-ajassa, Release laskee täydestä nollaan Release-ajassa.
+    float gate = 0.0f;
+    float attackStep = 1.0f;     // nousu per näyte (lasketaan joka lohkossa)
+    float releaseStep = 1.0f;    // lasku per näyte
+    bool droneMode = false;      // true = gate aina auki
 
     // Osoittimet parametrien 0–1-arvoihin (atomic = lukitukseton luku
     // äänisäikeestä). Indeksinä Param.

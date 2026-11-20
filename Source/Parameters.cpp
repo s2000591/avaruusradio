@@ -64,28 +64,45 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
     for (const auto& s : paramTable)
     {
+        // Valintaparametrin vaihtoehtojen nimet, esim. "GATE|DRONE" -> ["GATE", "DRONE"].
+        // (Tämä varaa muistia, mutta vain kerran pluginin luonnissa, ei äänisäikeessä.)
+        const auto choiceNames = juce::StringArray::fromTokens (s.choices != nullptr ? s.choices : "", "|", "");
+
         // Huom: lambda kaappaa viittauksen taulukkoriviin (&s). Se on turvallista,
-        // koska taulukko elää koko ohjelman ajan.
+        // koska taulukko elää koko ohjelman ajan. choiceNames kopioidaan lambdaan.
         auto attributes = juce::AudioParameterFloatAttributes()
                               .withLabel (s.unit)
-                              .withStringFromValueFunction ([&s] (float normalised, int)
+                              .withStringFromValueFunction ([&s, choiceNames] (float normalised, int)
                               {
                                   // DAW antaa 0–1-arvon; näytetään todellinen arvo.
-                                  // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
                                   const float value = toRealValue (s, normalised);
+
+                                  if (! choiceNames.isEmpty())
+                                      return choiceNames[juce::roundToInt (value)];
+
+                                  // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
                                   return juce::String (value, std::abs (value) < 100.0f ? 2 : 1);
                               })
-                              .withValueFromStringFunction ([&s] (const juce::String& text)
+                              .withValueFromStringFunction ([&s, choiceNames] (const juce::String& text)
                               {
+                                  // Valinta nimellä ("DRONE") tai numerona.
+                                  const int choiceIndex = choiceNames.indexOf (text.trim(), true);
+                                  if (choiceIndex >= 0)
+                                      return toNormalised (s, static_cast<float> (choiceIndex));
+
                                   // Käyttäjä kirjoittaa todellisen arvon (esim. "440") -> 0–1.
                                   return toNormalised (s, text.getFloatValue());
                               });
 
-        // DAW:lle parametri on aina 0–1, oletus muunnetaan taulukon arvosta.
+        // DAW:lle parametri on aina 0–1. Valintaparametrille annetaan askel
+        // (esim. 2 vaihtoehtoa -> 0 tai 1), jolloin DAW näkee sen porrastettuna.
+        const float interval = choiceNames.size() > 1 ? 1.0f / static_cast<float> (choiceNames.size() - 1) : 0.0f;
+
+        // Oletus muunnetaan taulukon todellisesta arvosta 0–1-asennoksi.
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { s.id, s.versionHint },
             s.name,
-            juce::NormalisableRange<float> (0.0f, 1.0f),
+            juce::NormalisableRange<float> (0.0f, 1.0f, interval),
             toNormalised (s, s.defaultValue),
             attributes));
     }
