@@ -257,6 +257,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 **Algoritmikuvaukset käyttäjille (`docs/HOW-IT-WORKS.md`, englanniksi, aloitettu 20.11.2026)** – pohja GUIDE-välilehdelle ja itch.io-sivulle. Osio kerrallaan, teksti näytetään kehittäjälle ennen lisäystä. Muistiinpanoja tuleviin osioihin:
 - **Siirtorekisteri (kehittäjän huomio 20.11.2026):** selostettava tarkasti. Toiminta on helppo ymmärtää, mutta **pointti** ei ole itsestäänselvä – kerrottava, *miksi* rekisteri on hyödyllinen (pitkät, melkein toistuvat kuviot; Loop lukitsee/vapauttaa kuvion; hidas DAC = kaoottinen porrastettu "sekvensseri" takaisinkytkennän kautta; nopea DAC = bittimurskattu sävy/kohina). Palataan myöhemmin.
 - Chaos-osion luonnos esitetty kehittäjälle 20.11.2026, ei vielä hyväksytty.
+- **Visualisoinnit käyttöohjeeseen (kehittäjän toive 20.11.2026, ei top priority):** ymmärrettävät kuvat/kaaviot (esim. signaalivirta, FM-ketju, skannaus ja ristihäivytys, rekisterin bittien kulku). Voi hyödyntää FLOW-välilehden vuokaaviota ja Design-kankaan mockupeja.
 
 **Ohjeet pluginin sisällä (päätetty, käyttäjän idea) – ihmiset eivät lue readmeja eivätkä manuaaleja**
 - **Pop-up-vihjeet (tooltipit):** hiiri nupin tai paneelin päällä → 1–2 rivin selitys + arvoalue. Kirjoitetaan vain ei-itsestäänselville parametreille (esim. Trace, Coupling, Chaos, Flex) ja jokaiselle paneelille. Kytkettävissä pois (yläpalkin "?"-nappi päälle/pois; tila muistetaan).
