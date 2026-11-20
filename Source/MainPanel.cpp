@@ -679,10 +679,7 @@ void MainPanel::updateClockMeter()
         const double seconds = (now - oldest->ms) / 1000.0;
         const double hz = static_cast<double> (edges - oldest->edges) / seconds;
 
-        if (hz < 1.0)         text = juce::String (hz, 2) + " Hz";
-        else if (hz < 1000.0) text = juce::String (hz, 1) + " Hz";
-        else                  text = juce::String (hz / 1000.0, 2) + " kHz";
-        text = "CLOCK " + text;
+        text = "CLOCK " + formatFrequency (static_cast<float> (hz));
     }
 
     if (clockRateLabel.getText() != text)

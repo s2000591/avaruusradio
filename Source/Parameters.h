@@ -607,3 +607,11 @@ float toNormalised (const ParamSpec& s, float realValue) noexcept;
 
 // Rakentaa DAW:lle näkyvät parametrit (kaikki 0–1) taulukon perusteella.
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+// Arvon teksti yksikön mukaan (kehittäjän toive 20.11.2026):
+//   ms ja % ilman desimaaleja, Hz kolmella merkitsevällä numerolla
+//   (esim. "4790", "207", "87.4", "0.271"), muut 2 desimaalia (< 100) / 1.
+juce::String formatValue (float value, const juce::String& unit);
+
+// Taajuus kolmella merkitsevällä numerolla yksikön kanssa (esim. "87.4 Hz").
+juce::String formatFrequency (float hz);

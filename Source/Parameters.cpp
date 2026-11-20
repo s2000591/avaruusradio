@@ -175,8 +175,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                                              + " " + juce::String (percent) + "%";
                                   }
 
-                                  // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
-                                  return juce::String (value, std::abs (value) < 100.0f ? 2 : 1);
+                                  return formatValue (value, s.unit);
                               })
                               .withValueFromStringFunction ([&s, choiceNames, isLowRangeSelected] (const juce::String& text)
                               {
@@ -227,4 +226,33 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     }
 
     return layout;
+}
+
+juce::String formatValue (float value, const juce::String& unit)
+{
+    if (unit == "ms" || unit == "%")
+        return juce::String (juce::roundToInt (value));
+
+    if (unit == "Hz")
+    {
+        // Kolme merkitsevää numeroa: desimaalien määrä suuruusluokan mukaan,
+        // isoissa luvuissa pyöristys kymmeniin (4793 -> 4790).
+        const double v = std::abs (static_cast<double> (value));
+        if (v <= 0.0)
+            return "0";
+
+        const int magnitude = static_cast<int> (std::floor (std::log10 (v)));
+        const int decimals = juce::jmax (0, 2 - magnitude);
+        const double scale = std::pow (10.0, magnitude - 2);
+        const double rounded = std::round (static_cast<double> (value) / scale) * scale;
+        return juce::String (rounded, decimals);
+    }
+
+    // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
+    return juce::String (value, std::abs (value) < 100.0f ? 2 : 1);
+}
+
+juce::String formatFrequency (float hz)
+{
+    return formatValue (hz, "Hz") + " Hz";
 }
