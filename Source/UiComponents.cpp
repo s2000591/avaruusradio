@@ -271,6 +271,16 @@ void LedToggle::setScanBrightness (float newBrightness)
     }
 }
 
+void LedToggle::setUnavailable (bool shouldBeUnavailable, const juce::String& reason)
+{
+    if (unavailable != shouldBeUnavailable)
+    {
+        unavailable = shouldBeUnavailable;
+        repaint();
+    }
+    setTooltip (shouldBeUnavailable ? reason : juce::String());
+}
+
 void LedToggle::paintButton (juce::Graphics& g, bool isMouseOver, bool)
 {
     using namespace UiTheme;
@@ -279,15 +289,29 @@ void LedToggle::paintButton (juce::Graphics& g, bool isMouseOver, bool)
     const auto ledArea = area.removeFromTop (12).toFloat().withSizeKeepingCentre (10.0f, 10.0f);
     const bool on = getToggleState();
 
-    if (on)
+    if (on && unavailable)
     {
-        g.setColour (led.withAlpha (0.18f + 0.82f * scanBrightness));
-        g.fillEllipse (ledArea);
+        // Valittu mutta ohitettu: katkoviivainen rengas, ei täyttöä.
+        juce::Path ring;
+        ring.addEllipse (ledArea.reduced (0.5f));
+        juce::Path dashed;
+        const float dashes[] { 2.0f, 2.0f };
+        juce::PathStrokeType (1.0f).createDashedStroke (dashed, ring, dashes, 2);
+        g.setColour (accent.withAlpha (0.7f));
+        g.fillPath (dashed);
     }
-    g.setColour (on ? accent : (isMouseOver ? muted : ledOffBorder));
-    g.drawEllipse (ledArea.reduced (0.5f), 1.0f);
+    else
+    {
+        if (on)
+        {
+            g.setColour (led.withAlpha (0.18f + 0.82f * scanBrightness));
+            g.fillEllipse (ledArea);
+        }
+        g.setColour (on ? accent : (isMouseOver ? muted : ledOffBorder));
+        g.drawEllipse (ledArea.reduced (0.5f), 1.0f);
+    }
 
-    g.setColour (on ? title : muted);
+    g.setColour (on && ! unavailable ? title : muted);
     g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
     g.drawText (getButtonText(), area, juce::Justification::centredTop, false);
 }

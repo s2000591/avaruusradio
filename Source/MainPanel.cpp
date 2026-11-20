@@ -1,6 +1,8 @@
 #include "MainPanel.h"
 #include "PluginProcessor.h"
 
+#include <cmath>
+
 namespace
 {
     // Pieni tarra (esim. LEDin nimi "X").
@@ -357,8 +359,38 @@ void MainPanel::timerCallback()
     for (int i = 0; i < 8; ++i)
         registerBitLeds[static_cast<std::size_t> (i)].setBrightness (((bits >> (7 - i)) & 1) != 0 ? 1.0f : 0.0f);
 
-    // Skannausjoukkojen LEDit: kirkkaus = skannauskohdan paino (kuten moottorissa).
-    updateScanLeds (Param::tap, tapSelectParams, tapLeds);
+    // Tap: infraääni-oskillaattorit (perustaajuus < 20 Hz) ohitetaan moottorissa
+    // (I-030) -> LED katkoviivaisena ja painot lasketaan ilman niitä.
+    const float tuneMultiplier = std::exp2 (toRealValue (spec (Param::tune),
+                                            state.getRawParameterValue (spec (Param::tune).id)->load()) / 12.0f);
+    std::vector<bool> tapSelected;
+    for (std::size_t i = 0; i < tapSelectParams.size(); ++i)
+    {
+        bool selected = state.getRawParameterValue (spec (tapSelectParams[i]).id)->load() >= 0.5f;
+
+        if (i < oscFreqParams.size())
+        {
+            const auto& freqSpec = spec (oscFreqParams[i]);
+            const bool lowRange = toRealValue (spec (oscRangeParams[i]),
+                                               state.getRawParameterValue (spec (oscRangeParams[i]).id)->load()) < 0.5f;
+            const float hz = toRealValue (activeSpec (freqSpec, lowRange),
+                                          state.getRawParameterValue (freqSpec.id)->load()) * tuneMultiplier;
+            const bool audible = hz >= 20.0f;
+
+            tapLeds[i]->setUnavailable (! audible,
+                                        "OSC " + juce::String (static_cast<int> (i) + 1)
+                                        + " is below 20 Hz (infrasonic) - skipped by Tap and ALL");
+            selected = selected && audible;
+        }
+        tapSelected.push_back (selected);
+    }
+    const auto tapWeights = computeScanWeights (
+        toRealValue (spec (Param::tap), state.getRawParameterValue (spec (Param::tap).id)->load()) / 100.0f,
+        tapSelected);
+    for (std::size_t i = 0; i < tapLeds.size(); ++i)
+        tapLeds[i]->setScanBrightness (tapWeights[i]);
+
+    // Takaisinkytkentöjen LEDit: kirkkaus = skannauskohdan paino (kuten moottorissa).
 
     for (std::size_t k = 0; k < feedbackUi.size(); ++k)
     {

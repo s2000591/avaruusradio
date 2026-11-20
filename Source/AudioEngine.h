@@ -185,7 +185,12 @@ private:
     // ALL-summan skaalaus: kuusi kanttia yhteen olisi enimmillään ±6.
     // 1/sqrt(6) pitää keskimääräisen voimakkuuden lähellä yhden oskillaattorin
     // tasoa (huiput voivat olla suurempia; turvaketjun limitteri on varalla).
-    static constexpr float allSumScale = 0.40824829f;   // 1 / sqrt(6)
+    float allSumScale = 0.40824829f;   // 1 / sqrt(kuultavien määrä), alussa 1/sqrt(6)
+
+    // Kuultavat oskillaattorit Tapia ja ALL-summaa varten: perustaajuus
+    // vähintään minAudibleHz. Hitaammat kuuluisivat vain naksuina (I-030).
+    std::array<bool, numOscillators> oscAudible { true, true, true, true, true, true };
+    static constexpr float minAudibleHz = 20.0f;
 
     // Skannausnuppien viimeisimmät asetukset (prosessorilta); Drift lisää
     // niihin oman siirtymänsä aina askeleen välein.

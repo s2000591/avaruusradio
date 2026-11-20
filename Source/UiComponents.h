@@ -127,11 +127,17 @@ public:
     LedToggle (APVTS& state, Param param, juce::String shortName);
 
     void setScanBrightness (float newBrightness);
+
+    // true = kohta on valittu, mutta moottori ohittaa sen (esim. infraääni-
+    // oskillaattori Tapissa). Piirretään katkoviivaisena; tooltip kertoo syyn.
+    void setUnavailable (bool shouldBeUnavailable, const juce::String& reason = {});
+
     void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
 
 private:
     std::unique_ptr<APVTS::ButtonAttachment> attachment;
     float scanBrightness = 0.0f;
+    bool unavailable = false;
 };
 
 // -----------------------------------------------------------------------------

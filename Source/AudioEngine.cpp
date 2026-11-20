@@ -98,7 +98,13 @@ void AudioEngine::updateScanTargets (bool jumpImmediately) noexcept
     }
 
     // TAP käyttää samaa skannauslogiikkaa (Drift ei liikuta sitä).
-    const auto tapTargets = scanWeights (scanTapPosition, scanTapSelected);
+    // Infraääni-oskillaattorit (perustaajuus < 20 Hz) ohitetaan, vaikka käyttäjä
+    // olisi valinnut ne: hitaina ne kuuluisivat vain naksuina (I-030).
+    auto tapSelectedAudible = scanTapSelected;
+    for (std::size_t i = 0; i < oscAudible.size(); ++i)
+        tapSelectedAudible[i] = tapSelectedAudible[i] && oscAudible[i];
+
+    const auto tapTargets = scanWeights (scanTapPosition, tapSelectedAudible);
     for (std::size_t i = 0; i < tapTargets.size(); ++i)
         set (tapWeights[i], tapTargets[i]);
 }
@@ -176,6 +182,16 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
 
     rawMode = params.rawMode;
     oscLowRange = params.oscLowRange;
+
+    // Kuultavuus perustaajuuden mukaan (alue + Tune, ennen FM:ää) ja ALL-summan
+    // skaalaus mukana olevien määrän mukaan: 1/sqrt(n) pitää tason tasaisena.
+    int numAudible = 0;
+    for (std::size_t i = 0; i < oscAudible.size(); ++i)
+    {
+        oscAudible[i] = params.oscFrequencyHz[i] >= minAudibleHz;
+        numAudible += oscAudible[i] ? 1 : 0;
+    }
+    allSumScale = numAudible > 0 ? 1.0f / std::sqrt (static_cast<float> (numAudible)) : 0.0f;
     for (auto& osc : oscillators)
         osc.setBandLimited (! rawMode);
 }
@@ -349,10 +365,12 @@ float AudioEngine::renderSample() noexcept
 
     // --- Lähtömiksaus (tavallinen summa; difference rectifier vaiheessa 9) --
     // TAP: oskillaattoriääni valitusta kohdasta ketjua (ristihäivytys
-    // kahden vierekkäisen kohdan välillä). ALL = kaikkien summa skaalattuna.
+    // kahden vierekkäisen kohdan välillä). ALL = kuultavien oskillaattorien
+    // summa skaalattuna (infraääni-oskillaattorit eivät ole mukana, I-030).
     float allSum = 0.0f;
-    for (const float out : outputs)
-        allSum += out;
+    for (std::size_t i = 0; i < outputs.size(); ++i)
+        if (oscAudible[i])
+            allSum += outputs[i];
 
     float oscSignal = 0.0f;
     for (std::size_t i = 0; i < outputs.size(); ++i)
