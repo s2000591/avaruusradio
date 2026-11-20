@@ -28,6 +28,7 @@ namespace ParamIDs
     inline constexpr const char* fmDepth34 = "fmDepth34";
     inline constexpr const char* fmDepth45 = "fmDepth45";
     inline constexpr const char* fmDepth56 = "fmDepth56";
+    inline constexpr const char* chaos     = "chaos";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -100,6 +101,7 @@ enum class Param : std::size_t
     fmDepth34,
     fmDepth45,
     fmDepth56,
+    chaos,
     count
 };
 
@@ -126,6 +128,11 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::fmDepth34,    1,   "Depth 3>4",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
     { ParamIDs::fmDepth45,    1,   "Depth 4>5",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
     { ParamIDs::fmDepth56,    1,   "Depth 5>6",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
+
+    // Kaaos-makro: kerroin kaikille modulaatiosyvyyksille (myöhemmin myös
+    // takaisinkytkentöjen määrille). 100 % = nupit sellaisinaan, 0 % = ei
+    // modulaatiota, 200 % = kaksinkertainen. Lineaarinen.
+    { ParamIDs::chaos,        1,   "Chaos",      0.0f,   200.0f,   100.0f,   0.0f, 100.0f,  "%",  0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)

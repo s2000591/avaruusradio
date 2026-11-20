@@ -63,8 +63,13 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
                                                 normalisedValues[index]->load());
     }
 
+    // Parametrikerrokset (suunnitelma): nupin perusarvo -> (morph, modulaatio,
+    // drift myöhemmin) -> kaaos-makro -> moottori.
+    // Kaaos-makro kertoo kaikki FM-syvyydet: 100 % = nupit sellaisinaan.
+    const float chaosMultiplier = paramValue (Param::chaos) / 100.0f;
+
     for (std::size_t i = 0; i < fmDepthParams.size(); ++i)
-        params.fmDepthOctaves[i] = paramValue (fmDepthParams[i]);
+        params.fmDepthOctaves[i] = paramValue (fmDepthParams[i]) * chaosMultiplier;
 
     return params;
 }
