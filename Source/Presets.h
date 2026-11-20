@@ -184,13 +184,33 @@ namespace PresetData
         { Param::driftAmount, 40.0f }, { Param::driftRate, 20.0f },
     };
 
+    // graphs/nice_cyclic_modem_sound – rekisterin sweet spot: "90-luvun modeemi".
+    // Pelkkä DAC kuuluu (Osc/Logic 0 %). Kello OSC 4 (4,8 kHz), data OSC 3,
+    // voimakas Feedback A ja Chaos 149 % pitävät kuvion vaihtuvana.
+    inline constexpr PresetValue dialUpModem[] {
+        { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
+        { Param::attack, 774.3f }, { Param::release, 154.3f },
+        { Param::oscRange, 0.0f }, { Param::frequency, 0.2712f },   // osc 1 LO
+        { Param::osc2Freq, 169.0f }, { Param::osc3Freq, 786.9f }, { Param::osc4Freq, 4793.0f },
+        { Param::osc5Freq, 86.62f }, { Param::osc6Freq, 74.10f },
+        { Param::fmDepth12, 1.944f }, { Param::fmDepth23, 1.0f }, { Param::fmDepth34, 1.586f },
+        { Param::fmDepth45, 2.940f }, { Param::fmDepth56, 1.717f },
+        { Param::chaos, 148.9f },
+        { Param::regClock, 3.0f }, { Param::regData, 2.0f },      // kello OSC 4, data OSC 3
+        { Param::regLoop, 0.0f }, { Param::regSlew, 0.0f },
+        { Param::fbASource, 42.98f }, { Param::fbADest, 44.16f }, { Param::fbAAmount, 2.957f },
+        { Param::fbBSource, 88.16f }, { Param::fbBDest, 84.64f }, { Param::fbBAmount, 0.6224f },
+        { Param::tap, 5.44f },
+        { Param::oscLevel, 0.0f }, { Param::logicLevel, 0.0f }, { Param::dacLevel, 100.0f },
+    };
+
     // INIT: kaikki oletusarvoissa (turvallinen perustila: matala taso, GATE).
     inline constexpr std::array<PresetValue, 0> init {};
 }
 
 // Uudet presetit lisätään loppuun, jotta vanhojen numerot (tallentuvat
 // projektiin) eivät muutu.
-inline constexpr std::array<Preset, 12> factoryPresets {{
+inline constexpr std::array<Preset, 13> factoryPresets {{
     { "INIT",                       PresetData::init },
     { "Radio Squeal",               PresetData::radioSqueal },
     { "Deep Space Static",          PresetData::deepSpaceStatic },
@@ -203,4 +223,5 @@ inline constexpr std::array<Preset, 12> factoryPresets {{
     { "PWM Noise",                  PresetData::pwmNoise },
     { "Test: DAC Sequencer (FB)",   PresetData::dacSequencer },
     { "Drifting Squeal",            PresetData::driftingSqueal },
+    { "Dial-Up Modem",              PresetData::dialUpModem },
 }};
