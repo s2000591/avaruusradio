@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-047**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-051**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -33,6 +33,7 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-019 Avaruusefektit** (19.11.2026, alkuperäinen suunnitelma): pitkä kaiku/reverb, Doppler (ks. I-008, I-009). **Tila: uusi.**
 - **I-025 Visualisoinnit käyttöohjeeseen** (20.11.2026, kehittäjä; ei top priority) – ymmärrettävät kuvat/kaaviot: signaalivirta, FM-ketju, skannaus ja ristihäivytys, rekisterin bittien kulku, **kaaoksen synty** (HOW-IT-WORKS.md:n Chaos-osio tarvitsee kuvan). Voi hyödyntää FLOW-välilehden vuokaaviota ja Design-kankaan mockupeja. *Liittyy:* `docs/HOW-IT-WORKS.md`, GUIDE-välilehti, I-024. **Tila: uusi.**
 - **I-028 Rekisterin Loopin XOR-tila** (20.11.2026, Claude Code) – alkuperäinen XOR-kierrätys korvattiin Turing Machine -tyylisellä Loopilla; XOR voisi palata SETUP-valintana (LOCK / XOR). **Tila: uusi.**
+- **I-047 Visuaalisuuden lisäideat, myös Gate A/B:n visualisointi** (21.11.2026, kehittäjä: "kaipaisi edelleen ehkä jotain ideoita paremmaksi visuaalisuudeksi vaikka jo parantunut paljon"; "mietittäväksi parempi visualisointi gate a ja b") – käsitellään seuraavassa sessiossa. Claude Coden alustavat ideat porteille: (1) tulojen ja lähdön tila-LEDit (In 1, In 2, Out syttyvät, kun arvo on 1); (2) pieni totuustaulu valitulle tyypille, voimassa oleva rivi korostettuna; (3) minioskilloskooppi: tulot ja lähtö kanttikäyrinä allekkain. *Liittyy:* I-023, I-024. **Tila: uusi.**
 
 ## Harkinnassa
 
@@ -70,6 +71,9 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-044 Register Slew suhteessa kellon nopeuteen** (21.11.2026, kehittäjän kysymys + Claude Coden ehdotus) – havainto: Slew "lähinnä häivyttää koko äänen" nollasta poiketessaan. Syy: alue 0–500 ms on mitoitettu hitaalle kellolle; kilohertsikellolla porras kestää alle 1 ms, jolloin muutaman ms:n slew keskiarvoistaa portaat lähes tasaiseksi ja DC-esto poistaa loput. Ehdotus: Slew = 0–100 % yhden portaan pituudesta (suhteessa todelliseen kellotaajuuteen) → sama pyöristys kaikilla kellonopeuksilla, nupista hyötyä aina. Rakennemuutos (parametrin merkitys muuttuu, ID säilyy). *Liittyy:* I-027, I-039. **Tila: toteutettu** (21.11.2026; kehittäjän päätös "tehdään näin"; Slew 0–100 % askeleen pituudesta, 100 % = aikavakio askel/3; Muutosloki M-22).
 - **I-045 Solo-painikkeet** (21.11.2026, kehittäjä) – S-painike Tapille (oskillaattoriääni), Gate A:lle, Gate B:lle ja rekisterin DAC:lle; useamman voi soolata yhtä aikaa. Soolattu lähde kuuluu vähintään 50 %:n tasolla (myös jos sen tasonuppi on 0 → osan voi kuunnella, vaikka se ei ole miksauksessa; "voi muuttua myöhemmin"), muut mykistetään. Kuuntelutyökalu: ei parametri, ei automaatiota, ei tallennu presettiin/projektiin (automaatiojako). Himmennys seuraa soloa. *Liittyy:* I-023, I-038. **Tila: toteutettu** (21.11.2026).
 - **I-046 Skannausnuppien säädön aikainen korostus** (21.11.2026, kehittäjä: Tap; laajennettu Feedback Source/Dest -nuppeihin) – kun Tap, Source tai Dest muuttuu, kuunneltava/kohteena oleva oskillaattori hehkuu hillitysti painonsa mukaan (esim. O3>O4 30 % → OSC 3 70 %, OSC 4 30 %; ALL → kaikki kuultavat tasaisesti; lähteinä Gate A/B ja DAC → koko paneeli). Hehku pysyy 0,8 s säädön jälkeen ja häipyy 0,6 s:ssa. *Liittyy:* I-023, I-035, I-037. **Tila: toteutettu** (21.11.2026).
+- **I-048 Oskillaattorin todellinen taajuus** (21.11.2026, kehittäjä) – nupin alla "now 312 Hz", kun todellinen taajuus (FM, takaisinkytkentä, Tune, Drift) poikkeaa nupin arvosta yli n. 1 %; muuten rivi tyhjä → näkyy vain se, mitä jokin oikeasti liikuttaa (kehittäjän valinta). *Liittyy:* I-040. **Tila: toteutettu** (21.11.2026).
+- **I-049 Mute-painikkeet** (21.11.2026, kehittäjä) – M Gate A:lle, Gate B:lle ja rekisterin DAC:lle (S-painikkeen vieressä). Kuuntelutyökalu kuten solo: ei tallennu; mute voittaa solon. Tapille ei mutea (Osc Level hoitaa). *Liittyy:* I-045. **Tila: toteutettu** (21.11.2026).
+- **I-050 Käyttöliittymän siistiminen** (21.11.2026, kehittäjä) – FM-syvyysnuppien alta pois "1>2" yms. (paikka ja ketjun nuolet kertovat sen, tooltip selittää); Tap-nupin arvoteksti pois (LEDit ja hehku näyttävät kohdan, "katsotaan myöhemmin, jos kaipaisi"); LO/HI-kytkimet allekkain (kokeilu). *Liittyy:* I-046, M-24. **Tila: toteutettu** (21.11.2026).
 
 ## Hylätty
 
