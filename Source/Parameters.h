@@ -23,6 +23,11 @@ namespace ParamIDs
     inline constexpr const char* osc5Freq  = "osc5Freq";
     inline constexpr const char* osc6Freq  = "osc6Freq";
     inline constexpr const char* oscRange  = "oscRange";
+    inline constexpr const char* fmDepth12 = "fmDepth12";
+    inline constexpr const char* fmDepth23 = "fmDepth23";
+    inline constexpr const char* fmDepth34 = "fmDepth34";
+    inline constexpr const char* fmDepth45 = "fmDepth45";
+    inline constexpr const char* fmDepth56 = "fmDepth56";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -90,6 +95,11 @@ enum class Param : std::size_t
     osc5Freq,
     osc6Freq,
     oscRange,
+    fmDepth12,
+    fmDepth23,
+    fmDepth34,
+    fmDepth45,
+    fmDepth56,
     count
 };
 
@@ -107,6 +117,15 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::osc5Freq,     1,   "Osc 5 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 330.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
     { ParamIDs::osc6Freq,     1,   "Osc 6 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 220.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
     { ParamIDs::oscRange,     1,   "Osc Range",  0.0f,   1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       "LO|HI" },
+
+    // FM-syvyys oktaaveina: kuinka monta oktaavia edellinen oskillaattori
+    // heiluttaa seuraavan taajuutta ylös ja alas. Keskiasento = 1 oktaavi
+    // (tarkempi säätö pienillä syvyyksillä). Oletus 0 = ei modulaatiota.
+    { ParamIDs::fmDepth12,    1,   "Depth 1>2",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
+    { ParamIDs::fmDepth23,    1,   "Depth 2>3",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
+    { ParamIDs::fmDepth34,    1,   "Depth 3>4",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
+    { ParamIDs::fmDepth45,    1,   "Depth 4>5",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
+    { ParamIDs::fmDepth56,    1,   "Depth 5>6",  0.0f,   4.0f,     1.0f,     0.0f, 0.0f,    "oct", 0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -119,6 +138,11 @@ inline constexpr int numOscillators = 6;
 inline constexpr std::array<Param, numOscillators> oscFreqParams {
     Param::frequency, Param::osc2Freq, Param::osc3Freq,
     Param::osc4Freq,  Param::osc5Freq, Param::osc6Freq
+};
+
+// FM-ketjun syvyysparametrit: indeksi i = oskillaattori i+1 moduloi oskillaattoria i+2.
+inline constexpr std::array<Param, numOscillators - 1> fmDepthParams {
+    Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56
 };
 
 // Taulukkorivi, jota käytetään muunnokseen: LO-alueella vaihtoehtoinen alue,

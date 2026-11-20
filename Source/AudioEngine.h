@@ -22,12 +22,15 @@
 struct EngineParams
 {
     std::array<float, numOscillators> oscFrequencyHz {};
+
+    // FM-ketjun syvyydet oktaaveina: [0] = 1→2, [1] = 2→3, ... [4] = 5→6.
+    std::array<float, numOscillators - 1> fmDepthOctaves {};
 };
 
 class AudioEngine
 {
 public:
-    void prepare (double sampleRate, float frequencySmoothingSeconds);
+    void prepare (double sampleRate, float frequencySmoothingSeconds, float depthSmoothingSeconds);
 
     // Nollaa vaiheet ja hyppää suoraan annettuihin arvoihin (ei liukumaa).
     void reset (const EngineParams& params) noexcept;
@@ -46,6 +49,9 @@ private:
     // Multiplicative = tasaiset musiikilliset askeleet, luonteva sävelkorkeudelle.
     std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative>,
                numOscillators> smoothedFrequencies;
+
+    std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>,
+               numOscillators - 1> smoothedDepths;
 
     // Kuuntelukohta (TAP) ketjussa: indeksi 0–5. Toistaiseksi kiinteästi
     // osc 6 (= TAP-skannauksen oletus); oma parametri myöhemmin.

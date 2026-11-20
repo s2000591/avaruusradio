@@ -31,7 +31,9 @@ void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPe
     numHeldNotes = 0;
 
     smoothedVolume.reset (sampleRate, spec (Param::volume).smoothingSeconds);
-    engine.prepare (sampleRate, spec (Param::frequency).smoothingSeconds);
+    engine.prepare (sampleRate,
+                    spec (Param::frequency).smoothingSeconds,
+                    spec (Param::fmDepth12).smoothingSeconds);
     resetVoiceState();
 
     safetyChain.prepare (sampleRate, getTotalNumOutputChannels());
@@ -60,6 +62,9 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
         params.oscFrequencyHz[i] = toRealValue (activeSpec (paramTable[index], lowRange),
                                                 normalisedValues[index]->load());
     }
+
+    for (std::size_t i = 0; i < fmDepthParams.size(); ++i)
+        params.fmDepthOctaves[i] = paramValue (fmDepthParams[i]);
 
     return params;
 }
