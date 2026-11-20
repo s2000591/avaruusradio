@@ -1,10 +1,9 @@
 #include "PluginProcessor.h"
 
 #include <algorithm>
-#include <cmath>
 
 // =============================================================================
-// Construction & parameters
+// Construction
 // =============================================================================
 
 AvaruusradioProcessor::AvaruusradioProcessor()
@@ -13,24 +12,11 @@ AvaruusradioProcessor::AvaruusradioProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "AvaruusradioState", createParameterLayout())
 {
-    volumeParam = apvts.getRawParameterValue (ParamIDs::volume);
-    jassert (volumeParam != nullptr);
-}
-
-juce::AudioProcessorValueTreeState::ParameterLayout AvaruusradioProcessor::createParameterLayout()
-{
-    juce::AudioProcessorValueTreeState::ParameterLayout layout;
-
-    // Volume: 0..1, default low (0.25). Scaled by maxAmplitude in the audio
-    // code, so even 1.0 never exceeds -24 dBFS.
-    // ParameterID version hint (1) is required by JUCE for AU/VST3 hosts.
-    layout.add (std::make_unique<juce::AudioParameterFloat> (
-        juce::ParameterID { ParamIDs::volume, 1 },
-        "Volume",
-        juce::NormalisableRange<float> (0.0f, 1.0f, 0.001f),
-        0.25f));
-
-    return layout;
+    for (std::size_t i = 0; i < paramTable.size(); ++i)
+    {
+        paramValues[i] = apvts.getRawParameterValue (paramTable[i].id);
+        jassert (paramValues[i] != nullptr);
+    }
 }
 
 // =============================================================================
@@ -40,17 +26,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout AvaruusradioProcessor::creat
 void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPerBlock*/)
 {
     sampleRate = newSampleRate;
+    gateStep = static_cast<float> (1.0 / (gateRampSeconds * sampleRate));
 
-    // Reset all audio state so a restart never begins with stale values.
-    phase = 0.0;
-    envelope = 0.0f;
-    envelopeStep = static_cast<float> (1.0 / (rampSeconds * sampleRate));
+    noteHeld.fill (false);
     numHeldNotes = 0;
-    phaseIncrement = 0.0;
 
-    // 20 ms smoothing so Volume changes don't cause zipper noise.
-    smoothedVolume.reset (sampleRate, 0.02);
-    smoothedVolume.setCurrentAndTargetValue (volumeParam->load());
+    smoothedVolume.reset (sampleRate, spec (Param::volume).smoothingSeconds);
+    smoothedFrequency.reset (sampleRate, spec (Param::frequency).smoothingSeconds);
+    resetVoiceState();
+
+    safetyChain.prepare (sampleRate, getTotalNumOutputChannels());
+}
+
+void AvaruusradioProcessor::resetVoiceState()
+{
+    // Start from a clean state: silent gate, phase 0, smoothers at the
+    // current parameter values (no ramp from stale values).
+    oscillator.reset();
+    gate = 0.0f;
+    smoothedVolume.setCurrentAndTargetValue (paramValue (Param::volume));
+    smoothedFrequency.setCurrentAndTargetValue (paramValue (Param::frequency));
 }
 
 bool AvaruusradioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -72,56 +67,48 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     const int numSamples = buffer.getNumSamples();
     buffer.clear(); // we generate everything ourselves
 
-    smoothedVolume.setTargetValue (volumeParam->load());
+    smoothedVolume.setTargetValue (paramValue (Param::volume));
+    smoothedFrequency.setTargetValue (paramValue (Param::frequency));
 
     // Sample-accurate MIDI: render up to each event, then apply it.
     int position = 0;
     for (const auto metadata : midiMessages)
     {
         const int eventPos = std::clamp (metadata.samplePosition, 0, numSamples);
-        renderSine (buffer, position, eventPos);
+        renderVoice (buffer, position, eventPos);
         handleMidi (metadata.getMessage());
         position = eventPos;
     }
-    renderSine (buffer, position, numSamples);
+    renderVoice (buffer, position, numSamples);
 
-    // --- Output safety chain (must always be the LAST step) ----------------
-    // Hard clipper: no sample may ever exceed +/-1.0.
-    // (Later: NaN guard, DC blocker and limiter go here too, before this.)
-    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
-    {
-        auto* data = buffer.getWritePointer (ch);
-        for (int i = 0; i < numSamples; ++i)
-            data[i] = std::clamp (data[i], -1.0f, 1.0f);
-    }
+    // --- Output safety chain: ALWAYS the last step, never bypassed ---------
+    // NaN guard -> fade -> DC blocker -> limiter -1 dBFS -> hard clip +/-1.0
+    if (safetyChain.process (buffer))
+        resetVoiceState(); // NaN/Inf found: our own state may be broken too
 }
 
-void AvaruusradioProcessor::renderSine (juce::AudioBuffer<float>& buffer,
-                                        int startSample, int endSample)
+void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
+                                         int startSample, int endSample)
 {
     const float target = numHeldNotes > 0 ? 1.0f : 0.0f;
     const int numChannels = buffer.getNumChannels();
 
     for (int i = startSample; i < endSample; ++i)
     {
-        // Linear envelope toward target (attack / release ramp).
-        if (envelope < target)
-            envelope = std::min (envelope + envelopeStep, target);
-        else if (envelope > target)
-            envelope = std::max (envelope - envelopeStep, target);
+        // Linear gate ramp toward target (attack / release).
+        if (gate < target)
+            gate = std::min (gate + gateStep, target);
+        else if (gate > target)
+            gate = std::max (gate - gateStep, target);
 
+        // Advance the smoothers every sample so they stay in time,
+        // even while the gate is closed.
         const float volume = smoothedVolume.getNextValue();
+        oscillator.setFrequency (smoothedFrequency.getNextValue(), sampleRate);
 
         float sample = 0.0f;
-        if (envelope > 0.0f)
-        {
-            sample = static_cast<float> (std::sin (juce::MathConstants<double>::twoPi * phase))
-                     * envelope * volume * maxAmplitude;
-
-            phase += phaseIncrement;
-            if (phase >= 1.0)
-                phase -= 1.0;
-        }
+        if (gate > 0.0f)
+            sample = oscillator.nextSample() * gate * volume * maxAmplitude;
 
         for (int ch = 0; ch < numChannels; ++ch)
             buffer.setSample (ch, i, sample);
@@ -129,48 +116,34 @@ void AvaruusradioProcessor::renderSine (juce::AudioBuffer<float>& buffer,
 }
 
 // =============================================================================
-// MIDI handling (monophonic, last-note priority)
+// MIDI handling: notes only open/close the gate
 // =============================================================================
 
 void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
 {
     if (msg.isNoteOn())
     {
-        const int note = msg.getNoteNumber();
-
-        // Remove the note if already held, then push it on top.
-        auto* end = heldNotes.data() + numHeldNotes;
-        end = std::remove (heldNotes.data(), end, note);
-        numHeldNotes = static_cast<int> (end - heldNotes.data());
-
-        if (numHeldNotes < static_cast<int> (heldNotes.size()))
-            heldNotes[static_cast<size_t> (numHeldNotes++)] = note;
-
-        updateFrequencyFromHeldNotes();
+        auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
+        if (! held)
+        {
+            held = true;
+            ++numHeldNotes;
+        }
     }
     else if (msg.isNoteOff())
     {
-        auto* end = std::remove (heldNotes.data(), heldNotes.data() + numHeldNotes,
-                                 msg.getNoteNumber());
-        numHeldNotes = static_cast<int> (end - heldNotes.data());
-        updateFrequencyFromHeldNotes();
+        auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
+        if (held)
+        {
+            held = false;
+            --numHeldNotes;
+        }
     }
     else if (msg.isAllNotesOff() || msg.isAllSoundOff())
     {
-        numHeldNotes = 0; // envelope ramps down to silence
+        noteHeld.fill (false);
+        numHeldNotes = 0; // gate ramps down to silence
     }
-}
-
-void AvaruusradioProcessor::updateFrequencyFromHeldNotes()
-{
-    // If no note is held, keep the old frequency so the release ramp
-    // fades out at the same pitch.
-    if (numHeldNotes == 0)
-        return;
-
-    const int note = heldNotes[static_cast<size_t> (numHeldNotes - 1)];
-    const double frequency = juce::MidiMessage::getMidiNoteInHertz (note);
-    phaseIncrement = frequency / sampleRate;
 }
 
 // =============================================================================

@@ -6,14 +6,15 @@ Kehittäjä on edistynyt aloittelija (Python-tausta, C++ uutta): Claude kirjoitt
 ## 1. Kuulon turvallisuus ensin (ehdoton)
 - Lähtöketjun loppuun tulee aina tässä järjestyksessä: **NaN/Inf-vahti → DC-esto → limitteri → kova leikkuri ±1.0**.
 - Turvaketjua **ei koskaan** saa ohittaa: ei parametria, bypass-kytkintä, debug-lippua eikä `#ifdef`iä, joka poistaisi sen.
-- Nykytila: kova leikkuri on käytössä (`processBlock`in lopussa). NaN-vahti, DC-esto ja limitteri lisätään myöhemmin leikkurin eteen.
+- Nykytila: koko ketju on toteutettu luokassa `SafetyChain` (`Source/SafetyChain.*`), jota `processBlock` kutsuu viimeisenä.
 - Oletustasot ovat matalia. Uusi äänilähde testataan ensin hiljaisella tasolla.
 - Äänisäikeessä (`processBlock`) ei varata muistia, ei lukita mutexeja, ei tehdä tiedosto- eikä I/O-operaatioita.
 
 ## 2. Parametri-ID:t ovat pysyviä
-- ID-merkkijonot (`ParamIDs`-nimiavaruus, `PluginProcessor.h`) tallentuvat DAW-projekteihin ja preseteihin.
+- ID-merkkijonot (`ParamIDs`-nimiavaruus, `Parameters.h`) tallentuvat DAW-projekteihin ja preseteihin.
 - **ID:tä ei koskaan muuteta, poisteta eikä käytetä uudelleen.** Uusia saa lisätä.
 - Näyttönimen ("Volume") saa vaihtaa, ID:tä ei.
+- Kaikki parametrit kuvataan yhdessä paikassa: `paramTable` (`Parameters.h`). Uudet lisätään taulukon loppuun.
 - Samoin `PLUGIN_MANUFACTURER_CODE` (`Avru`) ja `PLUGIN_CODE` (`Avr1`) CMakeLists.txt:ssä ovat pysyviä.
 
 ## 3. Työtapa

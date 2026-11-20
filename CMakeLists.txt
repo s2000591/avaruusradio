@@ -63,6 +63,11 @@ target_sources(Avaruusradio
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginProcessor.h
+        Source/Parameters.cpp
+        Source/Parameters.h
+        Source/SafetyChain.cpp
+        Source/SafetyChain.h
+        Source/SquareOscillator.h
 )
 
 target_compile_definitions(Avaruusradio

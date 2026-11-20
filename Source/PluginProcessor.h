@@ -3,22 +3,17 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 
-// -----------------------------------------------------------------------------
-// Parameter IDs.
-// These strings are saved into DAW projects and presets. They are PERMANENT:
-// never rename or reuse them, only add new ones.
-// -----------------------------------------------------------------------------
-namespace ParamIDs
-{
-    inline constexpr const char* volume = "volume";
-}
+#include "Parameters.h"
+#include "SafetyChain.h"
+#include "SquareOscillator.h"
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
 //
-// Minimal monophonic sine instrument. Sound plays only while a MIDI note is
-// held (last-note priority). Output is quiet by design: at Volume = 1.0 the
-// peak level is -24 dBFS, and a hard clipper (+/-1.0) ends the output chain.
+// Monophonic square-wave instrument. Pitch comes from the Frequency parameter;
+// MIDI notes only open the gate (sound plays while any note is held).
+// Output is quiet by design: at Volume = 1.0 the oscillator peak is -24 dBFS.
+// The SafetyChain always ends processBlock.
 // -----------------------------------------------------------------------------
 class AvaruusradioProcessor final : public juce::AudioProcessor
 {
@@ -59,34 +54,41 @@ public:
     juce::AudioProcessorValueTreeState apvts;
 
 private:
-    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-
-    // Renders the sine into [startSample, endSample) of the buffer.
-    void renderSine (juce::AudioBuffer<float>& buffer, int startSample, int endSample);
+    // Renders the oscillator into [startSample, endSample) of the buffer.
+    void renderVoice (juce::AudioBuffer<float>& buffer, int startSample, int endSample);
     void handleMidi (const juce::MidiMessage& msg);
-    void updateFrequencyFromHeldNotes();
+    void resetVoiceState();
 
-    // Absolute maximum output amplitude: -24 dBFS ~= 0.0631.
+    float paramValue (Param p) const noexcept
+    {
+        return paramValues[static_cast<std::size_t> (p)]->load();
+    }
+
+    // Absolute maximum oscillator amplitude: -24 dBFS ~= 0.0631.
     static constexpr float maxAmplitude = 0.0630957f;
 
-    // Envelope ramp time for note on/off (avoids clicks).
-    static constexpr double rampSeconds = 0.005;
+    // Gate ramp time for note on/off (avoids clicks).
+    static constexpr double gateRampSeconds = 0.005;
 
     double sampleRate = 44100.0;
-    double phase = 0.0;          // 0..1, one full cycle
-    double phaseIncrement = 0.0; // cycles per sample
 
-    float envelope = 0.0f;       // 0..1, ramps toward target
-    float envelopeStep = 0.0f;   // change per sample
+    SquareOscillator oscillator;
 
-    // Pointer to the raw atomic value of the Volume parameter (lock-free read).
-    std::atomic<float>* volumeParam = nullptr;
-    juce::SmoothedValue<float> smoothedVolume;
+    float gate = 0.0f;           // 0..1, ramps toward target
+    float gateStep = 0.0f;       // change per sample
 
-    // Held notes in press order. Fixed-size: no memory allocation on the
-    // audio thread.
-    std::array<int, 128> heldNotes {};
+    // Raw atomic parameter values (real units), indexed by Param. Lock-free.
+    std::array<std::atomic<float>*, static_cast<std::size_t> (Param::count)> paramValues {};
+
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedVolume;
+    // Multiplicative = equal musical steps, sounds natural for pitch.
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedFrequency;
+
+    // Which MIDI notes are held. Fixed-size: no allocation on the audio thread.
+    std::array<bool, 128> noteHeld {};
     int numHeldNotes = 0;
+
+    SafetyChain safetyChain;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AvaruusradioProcessor)
 };
