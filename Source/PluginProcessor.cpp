@@ -87,6 +87,11 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.feedback[1].destPosition   = paramValue (Param::fbBDest) / 100.0f;
     params.feedback[1].amountOctaves  = paramValue (Param::fbBAmount) * chaosMultiplier;
 
+    // TAP: kuuntelukohta ja sen valintakytkimet.
+    params.tapPosition = paramValue (Param::tap) / 100.0f;
+    for (std::size_t i = 0; i < tapSelectParams.size(); ++i)
+        params.tapSelected[i] = paramValue (tapSelectParams[i]) >= 0.5f;
+
     // Skannausjoukot: kytkin ON (arvo 1) = mukana skannauksessa.
     for (std::size_t k = 0; k < 2; ++k)
     {

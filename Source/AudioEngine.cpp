@@ -23,6 +23,9 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
         for (auto& w : fb.destWeights)   w.reset (sampleRate, depthSmoothingSeconds);
         fb.amount.reset (sampleRate, depthSmoothingSeconds);
     }
+
+    for (auto& w : tapWeights)
+        w.reset (sampleRate, depthSmoothingSeconds);
 }
 
 template <std::size_t N>
@@ -79,6 +82,16 @@ void AudioEngine::setFeedbackTargets (const EngineParams& params, bool jumpImmed
         for (std::size_t i = 0; i < sourceWeights.size(); ++i) set (fb.sourceWeights[i], sourceWeights[i]);
         for (std::size_t i = 0; i < destWeights.size(); ++i)   set (fb.destWeights[i], destWeights[i]);
         set (fb.amount, in.amountOctaves);
+    }
+
+    // TAP käyttää samaa skannauslogiikkaa.
+    const auto tapTargets = scanWeights (params.tapPosition, params.tapSelected);
+    for (std::size_t i = 0; i < tapTargets.size(); ++i)
+    {
+        if (jumpImmediately)
+            tapWeights[i].setCurrentAndTargetValue (tapTargets[i]);
+        else
+            tapWeights[i].setTargetValue (tapTargets[i]);
     }
 }
 
@@ -269,7 +282,16 @@ float AudioEngine::renderSample() noexcept
     const float logicSignal = logicSum / static_cast<float> (gates.size());
 
     // --- Lähtömiksaus (tavallinen summa; difference rectifier vaiheessa 9) --
-    const float oscSignal = outputs[static_cast<std::size_t> (tapOscillator)];
+    // TAP: oskillaattoriääni valitusta kohdasta ketjua (ristihäivytys
+    // kahden vierekkäisen kohdan välillä). ALL = kaikkien summa skaalattuna.
+    float allSum = 0.0f;
+    for (const float out : outputs)
+        allSum += out;
+
+    float oscSignal = 0.0f;
+    for (std::size_t i = 0; i < outputs.size(); ++i)
+        oscSignal += outputs[i] * tapWeights[i].getNextValue();
+    oscSignal += allSum * allSumScale * tapWeights[numOscillators].getNextValue();
 
     previousOutputs = outputs;   // takaisinkytkennälle seuraavalla näytteellä
 

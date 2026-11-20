@@ -85,6 +85,14 @@ namespace ParamIDs
     inline constexpr const char* fbBDstOsc4    = "fbBDstOsc4";
     inline constexpr const char* fbBDstOsc5    = "fbBDstOsc5";
     inline constexpr const char* fbBDstOsc6    = "fbBDstOsc6";
+    inline constexpr const char* tap           = "tap";
+    inline constexpr const char* tapOsc1       = "tapOsc1";
+    inline constexpr const char* tapOsc2       = "tapOsc2";
+    inline constexpr const char* tapOsc3       = "tapOsc3";
+    inline constexpr const char* tapOsc4       = "tapOsc4";
+    inline constexpr const char* tapOsc5       = "tapOsc5";
+    inline constexpr const char* tapOsc6       = "tapOsc6";
+    inline constexpr const char* tapAll        = "tapAll";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -153,6 +161,10 @@ inline constexpr const char* fbSourceNames   = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OS
 inline constexpr const char* fbDestNames     = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6";
 inline constexpr int numFeedbackSources = 9;
 inline constexpr int numFeedbackDests = 6;
+
+// TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
+inline constexpr const char* tapScanNames    = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|ALL";
+inline constexpr int numTapPositions = 7;
 
 // Indeksi paramTable-taulukkoon. Järjestyksen PITÄÄ vastata taulukkoa.
 // Uudet parametrit lisätään loppuun (jotkin hostit nojaavat järjestykseen).
@@ -230,6 +242,14 @@ enum class Param : std::size_t
     fbBDstOsc4,
     fbBDstOsc5,
     fbBDstOsc6,
+    tap,
+    tapOsc1,
+    tapOsc2,
+    tapOsc3,
+    tapOsc4,
+    tapOsc5,
+    tapOsc6,
+    tapAll,
     count
 };
 
@@ -351,6 +371,19 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::fbBDstOsc4,      1,   "FB B Dst OSC 4",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
     { ParamIDs::fbBDstOsc5,      1,   "FB B Dst OSC 5",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
     { ParamIDs::fbBDstOsc6,      1,   "FB B Dst OSC 6",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+
+    // TAP: mistä kohtaa ketjua oskillaattoriääntä kuunnellaan. Skannausnuppi
+    // kohtien OSC 1–6 ja ALL yli (ristihäivytys). Oletus OSC 6 = 5/6 ≈ 83,33 %
+    // (kaikki 7 valittuina) -> vanhat soundit eivät muutu.
+    //  id                    ver  name          min   max     centre step  default  unit smoothing choices  lowRange scanNames
+    { ParamIDs::tap,          1,   "Tap",        0.0f, 100.0f, 50.0f, 0.0f, 83.333f, "",  0.05f,    nullptr, nullptr, tapScanNames },
+    { ParamIDs::tapOsc1,      1,   "Tap OSC 1",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
+    { ParamIDs::tapOsc2,      1,   "Tap OSC 2",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
+    { ParamIDs::tapOsc3,      1,   "Tap OSC 3",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
+    { ParamIDs::tapOsc4,      1,   "Tap OSC 4",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
+    { ParamIDs::tapOsc5,      1,   "Tap OSC 5",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
+    { ParamIDs::tapOsc6,      1,   "Tap OSC 6",  0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
+    { ParamIDs::tapAll,       1,   "Tap ALL",    0.0f, 1.0f,   0.5f,  1.0f, 1.0f,    "",  0.0f,     offOnChoices },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -381,7 +414,13 @@ inline constexpr std::array<Param, numOscillators> oscRangeParams {
     Param::osc4Range, Param::osc5Range, Param::osc6Range
 };
 
-// Skannausnupin (FB Source/Dest) valintakytkimet; tyhjä, jos nuppi ei ole skannausnuppi.
+// TAP-nupin valintakytkimet järjestyksessä OSC 1–6, ALL.
+inline constexpr std::array<Param, numTapPositions> tapSelectParams {
+    Param::tapOsc1, Param::tapOsc2, Param::tapOsc3, Param::tapOsc4,
+    Param::tapOsc5, Param::tapOsc6, Param::tapAll
+};
+
+// Skannausnupin (FB Source/Dest, Tap) valintakytkimet; tyhjä, jos nuppi ei ole skannausnuppi.
 constexpr std::span<const Param> scanSelectionFor (Param p)
 {
     switch (p)
@@ -390,6 +429,7 @@ constexpr std::span<const Param> scanSelectionFor (Param p)
         case Param::fbBSource: return fbSourceSelectParams[1];
         case Param::fbADest:   return fbDestSelectParams[0];
         case Param::fbBDest:   return fbDestSelectParams[1];
+        case Param::tap:       return tapSelectParams;
         default:               return {};
     }
 }
@@ -443,7 +483,11 @@ namespace GroupData
 
     inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew };
 
-    inline constexpr Param output[] { Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume };
+    inline constexpr Param output[] {
+        Param::tap, Param::tapOsc1, Param::tapOsc2, Param::tapOsc3, Param::tapOsc4,
+        Param::tapOsc5, Param::tapOsc6, Param::tapAll,
+        Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume
+    };
 
     inline constexpr Param feedbackA[] {
         Param::fbASource, Param::fbADest, Param::fbAAmount, Param::fbASrcOsc1, Param::fbASrcOsc2, Param::fbASrcOsc3, Param::fbASrcOsc4, Param::fbASrcOsc5, Param::fbASrcOsc6, Param::fbASrcGateA, Param::fbASrcGateB, Param::fbASrcDac, Param::fbADstOsc1, Param::fbADstOsc2, Param::fbADstOsc3, Param::fbADstOsc4, Param::fbADstOsc5, Param::fbADstOsc6

@@ -16,9 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: FB A Dest kuuluu koko alueella, kun ketjun heikot lenkit
-    // (Depth 3>4, 4>5) vahvistetaan (graphs/fb_test).
-    Param::fmDepth34, Param::fmDepth45, Param::fbADest,
+    // Testi: TAP-kuuntelukohta ja sen valintakytkimet
+    Param::tap, Param::tapAll, Param::tapOsc1, Param::tapOsc6,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

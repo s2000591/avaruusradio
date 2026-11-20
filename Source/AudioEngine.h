@@ -61,6 +61,10 @@ struct EngineParams
         std::array<bool, numFeedbackDests> destSelected { true, true, true, true, true, true };
     };
     std::array<Feedback, 2> feedback {};
+
+    // TAP: kuuntelukohta 0..1 valittujen kohtien OSC 1–6, ALL yli.
+    float tapPosition = 5.0f / 6.0f;   // = OSC 6, kun kaikki 7 valittuina
+    std::array<bool, numTapPositions> tapSelected { true, true, true, true, true, true, true };
 };
 
 class AudioEngine
@@ -153,7 +157,13 @@ private:
     static constexpr juce::int64 randomSeed = 20261120;
     juce::Random random { randomSeed };
 
-    // Kuuntelukohta (TAP) ketjussa: indeksi 0–5. Toistaiseksi kiinteästi
-    // osc 6 (= TAP-skannauksen oletus); oma parametri myöhemmin.
-    static constexpr int tapOscillator = numOscillators - 1;
+    // --- TAP: kuuntelukohta ketjussa ------------------------------------------
+    // Jokaisen kohdan (OSC 1–6, ALL) paino pehmennetään erikseen, kuten
+    // takaisinkytkennöissä -> nupin liike ja valintojen muutos liukuvat.
+    std::array<LinearSmoother, numTapPositions> tapWeights;
+
+    // ALL-summan skaalaus: kuusi kanttia yhteen olisi enimmillään ±6.
+    // 1/sqrt(6) pitää keskimääräisen voimakkuuden lähellä yhden oskillaattorin
+    // tasoa (huiput voivat olla suurempia; turvaketjun limitteri on varalla).
+    static constexpr float allSumScale = 0.40824829f;   // 1 / sqrt(6)
 };
