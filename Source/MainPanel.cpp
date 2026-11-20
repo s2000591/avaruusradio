@@ -391,6 +391,19 @@ void MainPanel::timerCallback()
         const float hz = meters.oscFrequency[i].load();
         const bool high = ((highBits >> static_cast<int> (i)) & 1) != 0;
         oscLeds[i].setBrightness (hz < 12.0f ? (high ? 1.0f : 0.0f) : 0.75f);
+
+        // Ketjun viiva i -> i+1 (I-035): sama sykintä kuin modulaattorin LEDillä.
+        if (i + 1 < oscLeds.size())
+            chainPulse[i] = hz < 12.0f ? (high ? 1.0f : 0.35f) : 0.8f;
+    }
+
+    {
+        const float chaosAmount = toRealValue (spec (Param::chaos), state.getRawParameterValue (spec (Param::chaos).id)->load()) / 100.0f;
+        for (std::size_t i = 0; i < chainOctaves.size(); ++i)
+            chainOctaves[i] = toRealValue (spec (fmDepthParams[i]), state.getRawParameterValue (spec (fmDepthParams[i]).id)->load()) * chaosAmount;
+
+        // Piirretään uudelleen vain oskillaattoripaneelin LED-rivi.
+        repaint (oscillators.getBounds().withHeight (Panel::titleHeight + 40));
     }
     noteLed.setBrightness (meters.gate.load());
     driftScope.push (meters.driftX.load(), meters.driftY.load());
@@ -786,6 +799,8 @@ void MainPanel::mouseExit (const juce::MouseEvent& e)
 
 void MainPanel::paintOverChildren (juce::Graphics& g)
 {
+    paintChain (g);
+
     if (hoveredOsc < 0)
         return;
 
@@ -804,4 +819,36 @@ void MainPanel::paintOverChildren (juce::Graphics& g)
     const auto sourceArea = getLocalArea (source, source->getLocalBounds()).toFloat().expanded (2.0f);
     g.setColour (UiTheme::accent.withAlpha (0.6f));
     g.drawRoundedRectangle (sourceArea, 4.0f, 1.0f);
+}
+
+// =============================================================================
+// FM-ketjun viivat (I-035)
+// =============================================================================
+
+void MainPanel::paintChain (juce::Graphics& g)
+{
+    // Viiva LEDistä i seuraavaan: paksuus kertoo todellisen FM-syvyyden
+    // (syvyys × Chaos), nolla = ei viivaa (katkennut ketju näkyy heti).
+    for (std::size_t i = 0; i < chainOctaves.size(); ++i)
+    {
+        const float octaves = chainOctaves[i];
+        if (octaves <= 0.01f)
+            continue;
+
+        const auto from = getLocalArea (&oscLeds[i], oscLeds[i].getLocalBounds()).toFloat();
+        const auto to   = getLocalArea (&oscLeds[i + 1], oscLeds[i + 1].getLocalBounds()).toFloat();
+
+        const float thickness = juce::jlimit (1.0f, 5.0f, 1.0f + octaves);   // 0–4 okt -> 1–5 px
+        const float startX = from.getRight() + 4.0f;
+        const float endX = to.getX() - 4.0f;
+        const float y = from.getCentreY();
+
+        const bool dimmed = oscLeds[i + 1].getAlpha() < 1.0f;   // kohde ei kuulu
+        const auto colour = UiTheme::accent.withAlpha ((dimmed ? 0.35f : 1.0f) * chainPulse[i]);
+
+        juce::Path arrow;
+        arrow.addArrow ({ startX, y, endX, y }, thickness, thickness + 6.0f, 6.0f);
+        g.setColour (colour);
+        g.fillPath (arrow);
+    }
 }

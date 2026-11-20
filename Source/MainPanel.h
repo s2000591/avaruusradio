@@ -92,6 +92,12 @@ private:
     std::array<juce::Label, numOscillators> oscRoleLabels;   // roolimerkit (I-037)
     int hoveredOsc = -1;                                        // -1 = ei korostusta
     std::array<std::vector<juce::Component*>, numOscillators> roleTargets;
+
+    // FM-ketjun viivat LED-rivillä (I-035): paksuus = syvyys × Chaos (oktaavia),
+    // kirkkaus sykkii hitaan modulaattorin tahdissa.
+    std::array<float, numOscillators - 1> chainOctaves {};
+    std::array<float, numOscillators - 1> chainPulse {};
+    void paintChain (juce::Graphics&);
     std::array<ChoiceSwitch*, numOscillators> rangeSwitches {};
     std::array<Knob*, numOscillators - 1> depthKnobs {};
 
