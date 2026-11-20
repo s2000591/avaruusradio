@@ -5,13 +5,13 @@
 
 #include "Parameters.h"
 #include "SafetyChain.h"
-#include "SquareOscillator.h"
+#include "AudioEngine.h"
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
 //
-// Monofoninen kanttiaaltoinstrumentti. Taajuus tulee Frequency-parametrista;
-// MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
+// Monofoninen instrumentti. Ääni tulee äänimoottorista (AudioEngine);
+// prosessori lukee parametrit, hoitaa MIDI-gaten ja turvaketjun. MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
 // Kaksi alinta oktaavia (MIDI 0–23) on varattu laukaisunuoteille, eivätkä ne
 // avaa gatea.
 // Hiljainen suunnitellusti: Volume = 1,0 antaa oskillaattorin huipuksi -24 dBFS.
@@ -61,6 +61,9 @@ private:
     void handleMidi (const juce::MidiMessage& msg);
     void resetVoiceState();
 
+    // Kokoaa moottorin parametrit (todelliset arvot) DAW:n 0–1-arvoista.
+    EngineParams readEngineParams() const noexcept;
+
     // Parametrin todellinen arvo (Hz, jne.): DAW:n 0–1-arvo muunnettuna taulukolla.
     float paramValue (Param p) const noexcept
     {
@@ -77,7 +80,7 @@ private:
 
     double sampleRate = 44100.0;
 
-    SquareOscillator oscillator;
+    AudioEngine engine;
 
     // Gate-envelope 0..1. Lineaarinen: Attack nostaa nollasta täyteen
     // Attack-ajassa, Release laskee täydestä nollaan Release-ajassa.
@@ -91,8 +94,6 @@ private:
     std::array<std::atomic<float>*, static_cast<std::size_t> (Param::count)> normalisedValues {};
 
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedVolume;
-    // Multiplicative = tasaiset musiikilliset askeleet, kuulostaa luontevalta sävelkorkeudelle.
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedFrequency;
 
     // Mitkä MIDI-nuotit ovat pohjassa. Kiinteä koko: ei muistinvarausta äänisäikeessä.
     std::array<bool, 128> noteHeld {};

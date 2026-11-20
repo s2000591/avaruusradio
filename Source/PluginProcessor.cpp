@@ -31,7 +31,7 @@ void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPe
     numHeldNotes = 0;
 
     smoothedVolume.reset (sampleRate, spec (Param::volume).smoothingSeconds);
-    smoothedFrequency.reset (sampleRate, spec (Param::frequency).smoothingSeconds);
+    engine.prepare (sampleRate, spec (Param::frequency).smoothingSeconds);
     resetVoiceState();
 
     safetyChain.prepare (sampleRate, getTotalNumOutputChannels());
@@ -41,10 +41,27 @@ void AvaruusradioProcessor::resetVoiceState()
 {
     // Puhdas alkutila: gate kiinni, vaihe 0, pehmentimet suoraan nykyisiin
     // parametriarvoihin (ei ramppia vanhoista arvoista).
-    oscillator.reset();
+    engine.reset (readEngineParams());
     gate = 0.0f;
     smoothedVolume.setCurrentAndTargetValue (paramValue (Param::volume));
-    smoothedFrequency.setCurrentAndTargetValue (paramValue (Param::frequency));
+}
+
+EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
+{
+    EngineParams params;
+
+    // Range-kytkin: LO = LFO-alue (0,05–50 Hz), HI = audioalue (20–5000 Hz).
+    // Nupin 0–1-asento tulkitaan valitun alueen mukaan.
+    const bool lowRange = juce::roundToInt (paramValue (Param::oscRange)) == 0;
+
+    for (std::size_t i = 0; i < oscFreqParams.size(); ++i)
+    {
+        const auto index = static_cast<std::size_t> (oscFreqParams[i]);
+        params.oscFrequencyHz[i] = toRealValue (activeSpec (paramTable[index], lowRange),
+                                                normalisedValues[index]->load());
+    }
+
+    return params;
 }
 
 bool AvaruusradioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -67,7 +84,7 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     buffer.clear(); // tuotamme kaiken äänen itse
 
     smoothedVolume.setTargetValue (paramValue (Param::volume));
-    smoothedFrequency.setTargetValue (paramValue (Param::frequency));
+    engine.setTargets (readEngineParams());
 
     // Gaten asetukset luetaan kerran lohkossa. Ajat ovat millisekunteja:
     // askel per näyte = 1 / (aika sekunteina * näytetaajuus).
@@ -107,13 +124,12 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         else if (gate > target)
             gate = std::max (gate - releaseStep, target);
 
-        // Pehmentimet ja oskillaattori pyörivät aina, myös gaten ollessa kiinni:
-        // ääni on kuin radio, jonka voimakkuus vain nostetaan (suunnitelma).
+        // Moottori pyörii aina, myös gaten ollessa kiinni: ääni on kuin
+        // radio, jonka voimakkuus vain nostetaan (suunnitelma).
         const float volume = smoothedVolume.getNextValue();
-        oscillator.setFrequency (smoothedFrequency.getNextValue(), sampleRate);
-        const float oscSample = oscillator.nextSample();
+        const float engineSample = engine.renderSample();
 
-        const float sample = oscSample * gate * volume * maxAmplitude;
+        const float sample = engineSample * gate * volume * maxAmplitude;
 
         for (int ch = 0; ch < numChannels; ++ch)
             buffer.setSample (ch, i, sample);

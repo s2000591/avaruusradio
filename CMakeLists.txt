@@ -68,6 +68,8 @@ target_sources(Avaruusradio
         Source/SafetyChain.cpp
         Source/SafetyChain.h
         Source/SquareOscillator.h
+        Source/AudioEngine.cpp
+        Source/AudioEngine.h
 )
 
 target_compile_definitions(Avaruusradio

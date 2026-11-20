@@ -62,6 +62,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
+    // Taajuusnuppien teksti riippuu Range-kytkimestä (LO/HI). Kytkin luodaan
+    // vasta myöhemmin silmukassa, joten tekstifunktiot saavat "lokeron", johon
+    // kytkimen osoitin asetetaan, kun se on luotu. shared_ptr = jaettu omistus
+    // (vrt. Pythonissa kaksi muuttujaa viittaa samaan olioon).
+    auto rangeParamSlot = std::make_shared<juce::RangedAudioParameter*> (nullptr);
+
+    auto isLowRangeSelected = [rangeParamSlot]
+    {
+        const auto* rangeParam = *rangeParamSlot;
+        return rangeParam != nullptr
+            && juce::roundToInt (toRealValue (spec (Param::oscRange), rangeParam->getValue())) == 0;
+    };
+
     for (const auto& s : paramTable)
     {
         // Valintaparametrin vaihtoehtojen nimet, esim. "GATE|DRONE" -> ["GATE", "DRONE"].
@@ -72,10 +85,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         // koska taulukko elää koko ohjelman ajan. choiceNames kopioidaan lambdaan.
         auto attributes = juce::AudioParameterFloatAttributes()
                               .withLabel (s.unit)
-                              .withStringFromValueFunction ([&s, choiceNames] (float normalised, int)
+                              .withStringFromValueFunction ([&s, choiceNames, isLowRangeSelected] (float normalised, int)
                               {
-                                  // DAW antaa 0–1-arvon; näytetään todellinen arvo.
-                                  const float value = toRealValue (s, normalised);
+                                  // DAW antaa 0–1-arvon; näytetään todellinen arvo
+                                  // (taajuusnupeilla LO- tai HI-alueen mukaan).
+                                  const float value = toRealValue (activeSpec (s, isLowRangeSelected()), normalised);
 
                                   if (! choiceNames.isEmpty())
                                       return choiceNames[juce::roundToInt (value)];
@@ -83,7 +97,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                                   // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
                                   return juce::String (value, std::abs (value) < 100.0f ? 2 : 1);
                               })
-                              .withValueFromStringFunction ([&s, choiceNames] (const juce::String& text)
+                              .withValueFromStringFunction ([&s, choiceNames, isLowRangeSelected] (const juce::String& text)
                               {
                                   // Valinta nimellä ("DRONE") tai numerona.
                                   const int choiceIndex = choiceNames.indexOf (text.trim(), true);
@@ -91,7 +105,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                                       return toNormalised (s, static_cast<float> (choiceIndex));
 
                                   // Käyttäjä kirjoittaa todellisen arvon (esim. "440") -> 0–1.
-                                  return toNormalised (s, text.getFloatValue());
+                                  return toNormalised (activeSpec (s, isLowRangeSelected()), text.getFloatValue());
                               });
 
         // DAW:lle parametri on aina 0–1. Valintaparametrille annetaan askel
@@ -99,12 +113,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         const float interval = choiceNames.size() > 1 ? 1.0f / static_cast<float> (choiceNames.size() - 1) : 0.0f;
 
         // Oletus muunnetaan taulukon todellisesta arvosta 0–1-asennoksi.
-        layout.add (std::make_unique<juce::AudioParameterFloat> (
+        // (Taajuusnupeilla oletus on HI-alueen arvo, koska Range-oletus on HI.)
+        auto param = std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { s.id, s.versionHint },
             s.name,
             juce::NormalisableRange<float> (0.0f, 1.0f, interval),
             toNormalised (s, s.defaultValue),
-            attributes));
+            attributes);
+
+        if (&s == &spec (Param::oscRange))
+            *rangeParamSlot = param.get();
+
+        layout.add (std::move (param));
     }
 
     return layout;

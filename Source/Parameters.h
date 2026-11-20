@@ -17,6 +17,12 @@ namespace ParamIDs
     inline constexpr const char* gateMode  = "gateMode";
     inline constexpr const char* attack    = "attack";
     inline constexpr const char* release   = "release";
+    inline constexpr const char* osc2Freq  = "osc2Freq";
+    inline constexpr const char* osc3Freq  = "osc3Freq";
+    inline constexpr const char* osc4Freq  = "osc4Freq";
+    inline constexpr const char* osc5Freq  = "osc5Freq";
+    inline constexpr const char* osc6Freq  = "osc6Freq";
+    inline constexpr const char* oscRange  = "oscRange";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -55,6 +61,18 @@ struct ParamSpec
     const char* unit;         // näytetään arvon perässä, esim. "Hz"
     float smoothingSeconds;   // SmoothedValue-pehmennyksen kesto äänikoodissa
     const char* choices = nullptr; // valintaparametrin vaihtoehdot "A|B|C"; nullptr = jatkuva
+
+    // Vaihtoehtoinen alue, jota käytetään, kun oskillaattorien Range = LO.
+    // nullptr = parametrilla on vain yksi alue. (Nupin 0–1-asento säilyy,
+    // vain sen tulkinta vaihtuu.)
+    const ParamSpec* lowRange = nullptr;
+};
+
+// Oskillaattorien LO-alue (LFO-alue): 0,05–50 Hz, logaritminen
+// (keskiarvo = sqrt(0,05 * 50) ≈ 1,58 Hz). Ei oma parametrinsa, vaan
+// taajuusnuppien vaihtoehtoinen tulkinta.
+inline constexpr ParamSpec oscFreqLowRange {
+    "", 0, "", 0.05f, 50.0f, 1.5811388f, 0.0f, 1.0f, "Hz", 0.05f
 };
 
 // Indeksi paramTable-taulukkoon. Järjestyksen PITÄÄ vastata taulukkoa.
@@ -62,25 +80,52 @@ struct ParamSpec
 enum class Param : std::size_t
 {
     volume,
-    frequency,
+    frequency,      // = Osc 1:n taajuus (ID säilyy vanhana)
     gateMode,
     attack,
     release,
+    osc2Freq,
+    osc3Freq,
+    osc4Freq,
+    osc5Freq,
+    osc6Freq,
+    oscRange,
     count
 };
 
+// HI-alue 20–5000 Hz, logaritminen: keskiarvo = sqrt(20 * 5000) ≈ 316 Hz.
 inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> paramTable {{
-    //  id                    ver  name         min     max       centre   step  default  unit  smoothing  choices
-    { ParamIDs::volume,       1,   "Volume",    0.0f,   1.0f,     0.5f,    0.0f, 0.25f,   "",   0.02f },
-    { ParamIDs::frequency,    1,   "Frequency", 20.0f,  2000.0f,  200.0f,  0.0f, 220.0f,  "Hz", 0.05f },
-    { ParamIDs::gateMode,     1,   "Gate Mode", 0.0f,   1.0f,     0.5f,    1.0f, 0.0f,    "",   0.0f,      "GATE|DRONE" },
-    { ParamIDs::attack,       1,   "Attack",    1.0f,   10000.0f, 100.0f,  0.0f, 10.0f,   "ms", 0.0f },
-    { ParamIDs::release,      1,   "Release",   10.0f,  30000.0f, 500.0f,  0.0f, 200.0f,  "ms", 0.0f },
+    //  id                    ver  name          min     max       centre    step  default  unit  smoothing  choices       lowRange
+    { ParamIDs::volume,       1,   "Volume",     0.0f,   1.0f,     0.5f,     0.0f, 0.25f,   "",   0.02f },
+    { ParamIDs::frequency,    1,   "Osc 1 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 110.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::gateMode,     1,   "Gate Mode",  0.0f,   1.0f,     0.5f,     1.0f, 0.0f,    "",   0.0f,       "GATE|DRONE" },
+    { ParamIDs::attack,       1,   "Attack",     1.0f,   10000.0f, 100.0f,   0.0f, 10.0f,   "ms", 0.0f },
+    { ParamIDs::release,      1,   "Release",    10.0f,  30000.0f, 500.0f,   0.0f, 200.0f,  "ms", 0.0f },
+    { ParamIDs::osc2Freq,     1,   "Osc 2 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 147.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc3Freq,     1,   "Osc 3 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 196.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc4Freq,     1,   "Osc 4 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 262.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc5Freq,     1,   "Osc 5 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 330.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc6Freq,     1,   "Osc 6 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 220.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::oscRange,     1,   "Osc Range",  0.0f,   1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       "LO|HI" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
 {
     return paramTable[static_cast<std::size_t> (p)];
+}
+
+// Kuuden oskillaattorin taajuusparametrit järjestyksessä 1–6.
+inline constexpr int numOscillators = 6;
+inline constexpr std::array<Param, numOscillators> oscFreqParams {
+    Param::frequency, Param::osc2Freq, Param::osc3Freq,
+    Param::osc4Freq,  Param::osc5Freq, Param::osc6Freq
+};
+
+// Taulukkorivi, jota käytetään muunnokseen: LO-alueella vaihtoehtoinen alue,
+// jos parametrilla sellainen on.
+constexpr const ParamSpec& activeSpec (const ParamSpec& s, bool lowRangeSelected)
+{
+    return (lowRangeSelected && s.lowRange != nullptr) ? *s.lowRange : s;
 }
 
 // Vaihtoehtojen määrä merkkijonosta "A|B|C" (= erotinmerkkien määrä + 1).
@@ -98,19 +143,27 @@ constexpr int countChoices (const char* choices)
 
 // Tarkistus käännösaikana: virheellinen taulukkorivi on käännösvirhe,
 // ei yllätys ajon aikana. (Vrt. Pythonin assert, mutta jo ennen ajoa.)
+constexpr bool isSpecValid (const ParamSpec& s)
+{
+    if (! (s.minValue < s.centreValue && s.centreValue < s.maxValue)) return false;
+    if (! (s.minValue <= s.defaultValue && s.defaultValue <= s.maxValue)) return false;
+    if (s.step < 0.0f || s.smoothingSeconds < 0.0f) return false;
+
+    // Valintaparametri: 0 .. (vaihtoehtoja - 1), askel 1.
+    if (s.choices != nullptr
+        && (s.minValue != 0.0f || s.step != 1.0f
+            || s.maxValue != static_cast<float> (countChoices (s.choices) - 1)))
+        return false;
+
+    return true;
+}
+
 constexpr bool isTableValid()
 {
     for (const auto& s : paramTable)
     {
-        if (! (s.minValue < s.centreValue && s.centreValue < s.maxValue)) return false;
-        if (! (s.minValue <= s.defaultValue && s.defaultValue <= s.maxValue)) return false;
-        if (s.step < 0.0f || s.smoothingSeconds < 0.0f) return false;
-
-        // Valintaparametri: 0 .. (vaihtoehtoja - 1), askel 1.
-        if (s.choices != nullptr
-            && (s.minValue != 0.0f || s.step != 1.0f
-                || s.maxValue != static_cast<float> (countChoices (s.choices) - 1)))
-            return false;
+        if (! isSpecValid (s)) return false;
+        if (s.lowRange != nullptr && ! isSpecValid (*s.lowRange)) return false;
     }
     return true;
 }
