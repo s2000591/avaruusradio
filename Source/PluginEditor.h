@@ -31,6 +31,9 @@ public:
 private:
     void timerCallback() override;
     void showTab (bool showMain);
+    void savePresetFile();
+    void loadPresetFile();
+    static juce::File getPresetFolder();
     void layoutContent();
 
     AvaruusradioProcessor& processorRef;
@@ -44,6 +47,9 @@ private:
     juce::Label limitLabel;
     Led limitLed;
     float limitBrightness = 0.0f;
+    juce::TextButton saveButton { "SAVE" };
+    juce::TextButton loadButton { "LOAD" };
+    std::unique_ptr<juce::FileChooser> fileChooser;   // pidettävä elossa dialogin ajan
     juce::TextButton mainTabButton { "MAIN" };
     juce::TextButton allTabButton { "ALL" };
 

@@ -30,6 +30,14 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     };
     content.addAndMakeVisible (presetBox);
 
+    // Presetin tallennus ja lataus tiedostoon (I-032).
+    saveButton.onClick = [this] { savePresetFile(); };
+    loadButton.onClick = [this] { loadPresetFile(); };
+    saveButton.setTooltip ("Save the current sound to a file");
+    loadButton.setTooltip ("Load a sound from a file");
+    content.addAndMakeVisible (saveButton);
+    content.addAndMakeVisible (loadButton);
+
     limitLabel.setText ("LIMIT", juce::dontSendNotification);
     limitLabel.setFont (juce::FontOptions (11.0f).withKerningFactor (0.12f));
     limitLabel.setJustificationType (juce::Justification::centredRight);
@@ -94,6 +102,10 @@ void AvaruusradioEditor::layoutContent()
     titleLabel.setBounds (header.removeFromLeft (220));
     header.removeFromLeft (gap);
     presetBox.setBounds (header.removeFromLeft (260).reduced (0, 3));
+    header.removeFromLeft (8);
+    saveButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    header.removeFromLeft (4);
+    loadButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
 
     allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
@@ -106,6 +118,56 @@ void AvaruusradioEditor::layoutContent()
 
     mainPanel.setBounds (area);
     genericEditor.setBounds (area);
+}
+
+juce::File AvaruusradioEditor::getPresetFolder()
+{
+   #if JUCE_DEBUG
+    // Kehitysvaiheessa repon presets/-kansio (tämän lähdetiedoston sijainnista
+    // laskettuna): kehittäjän esimerkit päätyvät suoraan versionhallintaan.
+    auto folder = juce::File (__FILE__).getParentDirectory().getParentDirectory().getChildFile ("presets");
+   #else
+    auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+                      .getChildFile ("Avaruusradio").getChildFile ("Presets");
+   #endif
+    folder.createDirectory();
+    return folder;
+}
+
+void AvaruusradioEditor::savePresetFile()
+{
+    // Dialogi on asynkroninen: tulos tulee lambdaan, kun käyttäjä on valinnut.
+    fileChooser = std::make_unique<juce::FileChooser> ("Save sound", getPresetFolder().getChildFile ("my_sound.avr"), "*.avr");
+    fileChooser->launchAsync (juce::FileBrowserComponent::saveMode
+                                  | juce::FileBrowserComponent::canSelectFiles
+                                  | juce::FileBrowserComponent::warnAboutOverwriting,
+                              [this] (const juce::FileChooser& chooser)
+    {
+        auto file = chooser.getResult();
+        if (file == juce::File())
+            return;   // peruttu
+
+        file = file.withFileExtension ("avr");
+        if (auto xml = processorRef.createStateXml())
+            xml->writeTo (file);   // tavallista XML-tekstiä
+    });
+}
+
+void AvaruusradioEditor::loadPresetFile()
+{
+    fileChooser = std::make_unique<juce::FileChooser> ("Load sound", getPresetFolder(), "*.avr");
+    fileChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                              [this] (const juce::FileChooser& chooser)
+    {
+        const auto file = chooser.getResult();
+        if (! file.existsAsFile())
+            return;
+
+        if (auto xml = juce::XmlDocument::parse (file))
+            if (! processorRef.applyStateXml (*xml))
+                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Load sound",
+                                                        "This file is not an Avaruusradio sound.");
+    });
 }
 
 void AvaruusradioEditor::showTab (bool showMain)

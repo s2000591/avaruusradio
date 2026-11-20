@@ -333,9 +333,8 @@ juce::AudioProcessorEditor* AvaruusradioProcessor::createEditor()
     return new AvaruusradioEditor (*this);
 }
 
-void AvaruusradioProcessor::getStateInformation (juce::MemoryBlock& destData)
+std::unique_ptr<juce::XmlElement> AvaruusradioProcessor::createStateXml()
 {
-    // Parametrit -> XML -> binääridata, joka tallentuu DAW-projektiin.
     // Mukaan tilan versionumero, jotta tulevat versiot osaavat lukea vanhan tilan.
     auto state = apvts.copyState();
     state.setProperty ("stateVersion", stateVersion, nullptr);
@@ -352,31 +351,41 @@ void AvaruusradioProcessor::getStateInformation (juce::MemoryBlock& destData)
             child.setProperty ("value", normalisedValues[i]->load(), nullptr);
     }
 
-    if (auto xml = state.createXml())
+    return state.createXml();
+}
+
+bool AvaruusradioProcessor::applyStateXml (const juce::XmlElement& xml)
+{
+    if (! xml.hasTagName (apvts.state.getType()))
+        return false;
+
+    auto state = juce::ValueTree::fromXml (xml);
+
+    // Versio 0 = vanha tila ilman versionumeroa. Tähän tulevat
+    // muunnokset, jos tilan rakenne joskus muuttuu. Puuttuvat
+    // parametrit saavat JUCEssa automaattisesti oletusarvonsa.
+    [[maybe_unused]] const int loadedVersion = state.getProperty ("stateVersion", 0);
+
+    currentProgram = juce::jlimit (0, getNumPrograms() - 1,
+                                   static_cast<int> (state.getProperty ("program", 0)));
+    apvts.replaceState (state);
+
+    // Tilan lataus = presetin vaihto (esim. FL:n oma preset-selain): fade-in.
+    presetFadeRequested = true;
+    return true;
+}
+
+void AvaruusradioProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    // Parametrit -> XML -> binääridata, joka tallentuu DAW-projektiin.
+    if (auto xml = createStateXml())
         copyXmlToBinary (*xml, destData);
 }
 
 void AvaruusradioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
-    {
-        if (xml->hasTagName (apvts.state.getType()))
-        {
-            auto state = juce::ValueTree::fromXml (*xml);
-
-            // Versio 0 = vanha tila ilman versionumeroa. Tähän tulevat
-            // muunnokset, jos tilan rakenne joskus muuttuu. Puuttuvat
-            // parametrit saavat JUCEssa automaattisesti oletusarvonsa.
-            [[maybe_unused]] const int loadedVersion = state.getProperty ("stateVersion", 0);
-
-            currentProgram = juce::jlimit (0, getNumPrograms() - 1,
-                                           static_cast<int> (state.getProperty ("program", 0)));
-            apvts.replaceState (state);
-
-            // Tilan lataus = presetin vaihto (esim. FL:n oma preset-selain): fade-in.
-            presetFadeRequested = true;
-        }
-    }
+        applyStateXml (*xml);
 }
 
 // =============================================================================

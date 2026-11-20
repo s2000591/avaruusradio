@@ -54,6 +54,10 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
+    // Tila XML-muodossa: samaa käyttävät DAW-projekti ja SAVE/LOAD-tiedostot.
+    std::unique_ptr<juce::XmlElement> createStateXml();
+    bool applyStateXml (const juce::XmlElement& xml);   // false = ei Avaruusradion tila
+
     // Kaikki parametrit; geneerinen editori rakentaa käyttöliittymän tästä.
     juce::AudioProcessorValueTreeState apvts;
 
