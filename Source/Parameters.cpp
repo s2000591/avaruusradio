@@ -108,12 +108,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         // Valintaparametrin vaihtoehtojen nimet, esim. "GATE|DRONE" -> ["GATE", "DRONE"].
         // (Tämä varaa muistia, mutta vain kerran pluginin luonnissa, ei äänisäikeessä.)
         const auto choiceNames = juce::StringArray::fromTokens (s.choices != nullptr ? s.choices : "", "|", "");
+        const auto scanNames   = juce::StringArray::fromTokens (s.scanNames != nullptr ? s.scanNames : "", "|", "");
 
         // Huom: lambda kaappaa viittauksen taulukkoriviin (&s). Se on turvallista,
         // koska taulukko elää koko ohjelman ajan. choiceNames kopioidaan lambdaan.
         auto attributes = juce::AudioParameterFloatAttributes()
                               .withLabel (s.unit)
-                              .withStringFromValueFunction ([&s, choiceNames, isLowRangeSelected] (float normalised, int)
+                              .withStringFromValueFunction ([&s, choiceNames, scanNames, isLowRangeSelected] (float normalised, int)
                               {
                                   // DAW antaa 0–1-arvon; näytetään todellinen arvo
                                   // (taajuusnupeilla LO- tai HI-alueen mukaan).
@@ -121,6 +122,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
                                   if (! choiceNames.isEmpty())
                                       return choiceNames[juce::roundToInt (value)];
+
+                                  // Skannausnuppi: kahden vierekkäisen kohdan nimet ja
+                                  // osuus jälkimmäisestä, esim. "OSC 5 > OSC 6 40%".
+                                  if (scanNames.size() > 1)
+                                  {
+                                      const float position = value / 100.0f * static_cast<float> (scanNames.size() - 1);
+                                      const int index = juce::jlimit (0, scanNames.size() - 2, static_cast<int> (position));
+                                      const int percent = juce::roundToInt ((position - static_cast<float> (index)) * 100.0f);
+
+                                      if (percent <= 0)   return scanNames[index];
+                                      if (percent >= 100) return scanNames[index + 1];
+                                      return scanNames[index] + " > " + scanNames[index + 1] + " " + juce::String (percent) + "%";
+                                  }
 
                                   // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
                                   return juce::String (value, std::abs (value) < 100.0f ? 2 : 1);

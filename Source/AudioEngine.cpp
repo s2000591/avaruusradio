@@ -16,6 +16,13 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
     smoothedOscLevel.reset (sampleRate, levelSmoothingSeconds);
     smoothedLogicLevel.reset (sampleRate, levelSmoothingSeconds);
     smoothedDacLevel.reset (sampleRate, levelSmoothingSeconds);
+
+    for (auto& fb : smoothedFeedback)
+    {
+        fb.source.reset (sampleRate, depthSmoothingSeconds);
+        fb.dest.reset (sampleRate, depthSmoothingSeconds);
+        fb.amount.reset (sampleRate, depthSmoothingSeconds);
+    }
 }
 
 void AudioEngine::reset (const EngineParams& params) noexcept
@@ -32,6 +39,16 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     smoothedOscLevel.setCurrentAndTargetValue (params.oscLevel);
     smoothedLogicLevel.setCurrentAndTargetValue (params.logicLevel);
     smoothedDacLevel.setCurrentAndTargetValue (params.dacLevel);
+
+    for (std::size_t k = 0; k < smoothedFeedback.size(); ++k)
+    {
+        smoothedFeedback[k].source.setCurrentAndTargetValue (params.feedback[k].sourcePosition);
+        smoothedFeedback[k].dest.setCurrentAndTargetValue (params.feedback[k].destPosition);
+        smoothedFeedback[k].amount.setCurrentAndTargetValue (params.feedback[k].amountOctaves);
+    }
+
+    previousOutputs.fill (0.0f);
+    previousGateOutputs.fill (0.0f);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
     registerBits = 0;
@@ -67,6 +84,14 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
     smoothedOscLevel.setTargetValue (params.oscLevel);
     smoothedLogicLevel.setTargetValue (params.logicLevel);
     smoothedDacLevel.setTargetValue (params.dacLevel);
+
+    for (std::size_t k = 0; k < smoothedFeedback.size(); ++k)
+    {
+        smoothedFeedback[k].source.setTargetValue (params.feedback[k].sourcePosition);
+        smoothedFeedback[k].dest.setTargetValue (params.feedback[k].destPosition);
+        smoothedFeedback[k].amount.setTargetValue (params.feedback[k].amountOctaves);
+    }
+
     applyDiscreteParams (params);
 }
 
@@ -84,8 +109,52 @@ bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
     return false;
 }
 
+float AudioEngine::scan (const float* values, int count, float position) noexcept
+{
+    // Esim. 9 arvoa: paikka 0..1 -> 0..8; kokonaisosa = vasen arvo,
+    // desimaaliosa = kuinka paljon oikeaa arvoa sekoitetaan mukaan.
+    const float scaled = juce::jlimit (0.0f, 1.0f, position) * static_cast<float> (count - 1);
+    const int index = juce::jlimit (0, count - 2, static_cast<int> (scaled));
+    const float fraction = scaled - static_cast<float> (index);
+
+    return values[index] * (1.0f - fraction) + values[index + 1] * fraction;
+}
+
 float AudioEngine::renderSample() noexcept
 {
+    // --- Takaisinkytkennät A ja B (Trace -> Path) --------------------------
+    // Lähteet edelliseltä näytteeltä: OSC 1–6, GATE A, GATE B, DAC.
+    // Source-nuppi ristihäivyttää lähteiden välillä; Dest-nuppi jakaa
+    // signaalin kahden vierekkäisen oskillaattorin FM-tuloon.
+    // Tulos: FM-siirtymä oktaaveina jokaiselle oskillaattorille.
+    const std::array<float, numFeedbackSources> sources {
+        previousOutputs[0], previousOutputs[1], previousOutputs[2],
+        previousOutputs[3], previousOutputs[4], previousOutputs[5],
+        previousGateOutputs[0], previousGateOutputs[1], dacOutput
+    };
+
+    std::array<float, numOscillators> feedbackOctaves {};
+
+    for (auto& fb : smoothedFeedback)
+    {
+        // Pehmentimiä edistetään joka näytteellä, myös Amountin ollessa 0.
+        const float sourcePosition = fb.source.getNextValue();
+        const float destPosition = fb.dest.getNextValue();
+        const float amount = fb.amount.getNextValue();
+
+        if (amount <= 0.0f)
+            continue;
+
+        const float signal = amount * scan (sources.data(), numFeedbackSources, sourcePosition);
+
+        const float scaled = juce::jlimit (0.0f, 1.0f, destPosition) * static_cast<float> (numFeedbackDests - 1);
+        const int index = juce::jlimit (0, numFeedbackDests - 2, static_cast<int> (scaled));
+        const float fraction = scaled - static_cast<float> (index);
+
+        feedbackOctaves[static_cast<std::size_t> (index)]     += signal * (1.0f - fraction);
+        feedbackOctaves[static_cast<std::size_t> (index + 1)] += signal * fraction;
+    }
+
     // --- FM-ketju 1→2→3→4→5→6 --------------------------------------------
     // Oskillaattorit lasketaan järjestyksessä, joten oskillaattori i näkee
     // edellisen lähdön jo tältä näytteeltä.
@@ -99,15 +168,21 @@ float AudioEngine::renderSample() noexcept
 
     for (std::size_t i = 0; i < oscillators.size(); ++i)
     {
-        double frequency = smoothedFrequencies[i].getNextValue();
+        const double baseFrequency = smoothedFrequencies[i].getNextValue();
+
+        // FM-siirtymä oktaaveina: ketjun edellinen oskillaattori + takaisinkytkennät.
+        float fmOctaves = feedbackOctaves[i];
 
         if (i > 0)
         {
             const float depth = smoothedDepths[i - 1].getNextValue();
-            frequency *= std::exp2 (static_cast<double> (depth * outputs[i - 1]));
+            fmOctaves += depth * outputs[i - 1];
         }
 
-        oscillators[i].setFrequency (frequency, sampleRate);
+        // Rajaus: takaisinkytkentä ei voi viedä taajuutta järjettömyyksiin.
+        fmOctaves = juce::jlimit (-maxFmOctaves, maxFmOctaves, fmOctaves);
+
+        oscillators[i].setFrequency (baseFrequency * std::exp2 (static_cast<double> (fmOctaves)), sampleRate);
         outputs[i] = oscillators[i].nextSample();
     }
 
@@ -118,11 +193,15 @@ float AudioEngine::renderSample() noexcept
     // laskostumista ("raaka" logiikkasointi). CLEAN/RAW-kytkin myöhemmin.
     float logicSum = 0.0f;
 
-    for (const auto& gate : gates)
+    for (std::size_t g = 0; g < gates.size(); ++g)
     {
+        const auto& gate = gates[g];
         const bool a = outputs[static_cast<std::size_t> (gate.input1)] > 0.0f;
         const bool b = outputs[static_cast<std::size_t> (gate.input2)] > 0.0f;
-        logicSum += evaluateGate (gate.type, a, b) ? 1.0f : -1.0f;
+        const float gateOutput = evaluateGate (gate.type, a, b) ? 1.0f : -1.0f;
+
+        previousGateOutputs[g] = gateOutput;   // takaisinkytkennälle seuraavalla näytteellä
+        logicSum += gateOutput;
     }
 
     // --- Siirtorekisteri ----------------------------------------------------
@@ -159,6 +238,8 @@ float AudioEngine::renderSample() noexcept
 
     // --- Lähtömiksaus (tavallinen summa; difference rectifier vaiheessa 9) --
     const float oscSignal = outputs[static_cast<std::size_t> (tapOscillator)];
+
+    previousOutputs = outputs;   // takaisinkytkennälle seuraavalla näytteellä
 
     return oscSignal * smoothedOscLevel.getNextValue()
          + logicSignal * smoothedLogicLevel.getNextValue()

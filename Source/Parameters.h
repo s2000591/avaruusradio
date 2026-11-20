@@ -49,6 +49,12 @@ namespace ParamIDs
     inline constexpr const char* osc4Range = "osc4Range";
     inline constexpr const char* osc5Range = "osc5Range";
     inline constexpr const char* osc6Range = "osc6Range";
+    inline constexpr const char* fbASource = "fbASource";
+    inline constexpr const char* fbADest   = "fbADest";
+    inline constexpr const char* fbAAmount = "fbAAmount";
+    inline constexpr const char* fbBSource = "fbBSource";
+    inline constexpr const char* fbBDest   = "fbBDest";
+    inline constexpr const char* fbBAmount = "fbBAmount";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -92,6 +98,11 @@ struct ParamSpec
     // nullptr = parametrilla on vain yksi alue. (Nupin 0–1-asento säilyy,
     // vain sen tulkinta vaihtuu.)
     const ParamSpec* lowRange = nullptr;
+
+    // Skannausnuppi (takaisinkytkennän Source/Dest): arvo 0–100 % on paikka
+    // nimettyjen kohtien "A|B|C" välillä; teksti näyttää nimet, esim.
+    // "OSC 5 > OSC 6 40%". nullptr = tavallinen nuppi.
+    const char* scanNames = nullptr;
 };
 
 // Oskillaattorien LO-alue (LFO-alue): 0,05–50 Hz, logaritminen
@@ -105,6 +116,12 @@ inline constexpr ParamSpec oscFreqLowRange {
 inline constexpr const char* oscChoices      = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6";
 inline constexpr const char* gateTypeChoices = "XOR|XNOR|AND|NAND|OR|NOR";   // järjestys = GateType
 inline constexpr const char* rangeChoices    = "LO|HI";                      // 0 = LO, 1 = HI
+
+// Takaisinkytkennän lähteet (Trace) ja kohteet (Path) skannausjärjestyksessä.
+inline constexpr const char* fbSourceNames   = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC";
+inline constexpr const char* fbDestNames     = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6";
+inline constexpr int numFeedbackSources = 9;
+inline constexpr int numFeedbackDests = 6;
 
 // Indeksi paramTable-taulukkoon. Järjestyksen PITÄÄ vastata taulukkoa.
 // Uudet parametrit lisätään loppuun (jotkin hostit nojaavat järjestykseen).
@@ -146,6 +163,12 @@ enum class Param : std::size_t
     osc4Range,
     osc5Range,
     osc6Range,
+    fbASource,
+    fbADest,
+    fbAAmount,
+    fbBSource,
+    fbBDest,
+    fbBAmount,
     count
 };
 
@@ -219,6 +242,21 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::osc4Range,    1,   "Osc 4 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
     { ParamIDs::osc5Range,    1,   "Osc 5 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
     { ParamIDs::osc6Range,    1,   "Osc 6 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
+
+    // Takaisinkytkennät A ja B (Trace/Path).
+    // Source: skannauspaikka 0–100 % lähteiden OSC 1–6, GATE A, GATE B, DAC yli
+    //   (kaikki 9 mukana: OSC 6 = 62,5 %, DAC = 100 %).
+    // Dest: skannauspaikka 0–100 % oskillaattorien 1–6 FM-tulojen yli
+    //   (OSC 1 = 0 %, OSC 6 = 100 %).
+    // Amount: syvyys oktaaveina kuten FM-ketjussa; Chaos-makro kertoo tämänkin.
+    // Amount-oletus 0 -> vanhat soundit eivät muutu.
+    //  id                    ver  name             min   max    centre step  default unit  smoothing choices  lowRange scanNames
+    { ParamIDs::fbASource,    1,   "FB A Source",   0.0f, 100.0f, 50.0f, 0.0f, 62.5f,  "",   0.05f,    nullptr, nullptr, fbSourceNames },
+    { ParamIDs::fbADest,      1,   "FB A Dest",     0.0f, 100.0f, 50.0f, 0.0f, 0.0f,   "",   0.05f,    nullptr, nullptr, fbDestNames },
+    { ParamIDs::fbAAmount,    1,   "FB A Amount",   0.0f, 4.0f,   1.0f,  0.0f, 0.0f,   "oct", 0.05f },
+    { ParamIDs::fbBSource,    1,   "FB B Source",   0.0f, 100.0f, 50.0f, 0.0f, 100.0f, "",   0.05f,    nullptr, nullptr, fbSourceNames },
+    { ParamIDs::fbBDest,      1,   "FB B Dest",     0.0f, 100.0f, 50.0f, 0.0f, 100.0f, "",   0.05f,    nullptr, nullptr, fbDestNames },
+    { ParamIDs::fbBAmount,    1,   "FB B Amount",   0.0f, 4.0f,   1.0f,  0.0f, 0.0f,   "oct", 0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -289,14 +327,19 @@ namespace GroupData
     inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew };
 
     inline constexpr Param output[] { Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume };
+
+    inline constexpr Param feedbackA[] { Param::fbASource, Param::fbADest, Param::fbAAmount };
+    inline constexpr Param feedbackB[] { Param::fbBSource, Param::fbBDest, Param::fbBAmount };
 }
 
-inline constexpr std::array<ParamGroup, 6> paramGroups {{
+inline constexpr std::array<ParamGroup, 8> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "fm",          "FM Chain / Chaos",    GroupData::fm },
     { "logic",       "Logic Gates",         GroupData::logic },
     { "register",    "Register / DAC",      GroupData::registerDac },
+    { "feedbackA",   "Feedback A",          GroupData::feedbackA },
+    { "feedbackB",   "Feedback B",          GroupData::feedbackB },
     { "output",      "Output",              GroupData::output },
 }};
 

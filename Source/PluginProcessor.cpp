@@ -78,6 +78,15 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     for (std::size_t i = 0; i < fmDepthParams.size(); ++i)
         params.fmDepthOctaves[i] = paramValue (fmDepthParams[i]) * chaosMultiplier;
 
+    // Takaisinkytkennät A ja B: paikat prosentteina -> 0..1, Amount kerrotaan
+    // kaaos-makrolla (suunnitelma: kaaos kertoo myös takaisinkytkentöjen määrät).
+    params.feedback[0] = { paramValue (Param::fbASource) / 100.0f,
+                           paramValue (Param::fbADest) / 100.0f,
+                           paramValue (Param::fbAAmount) * chaosMultiplier };
+    params.feedback[1] = { paramValue (Param::fbBSource) / 100.0f,
+                           paramValue (Param::fbBDest) / 100.0f,
+                           paramValue (Param::fbBAmount) * chaosMultiplier };
+
     // Logiikkaportit: valinnat ovat indeksejä (0–5). jlimit varmistaa, ettei
     // indeksi koskaan osoita taulukon ulkopuolelle.
     auto choiceIndex = [this] (Param p)

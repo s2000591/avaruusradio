@@ -48,6 +48,15 @@ struct EngineParams
     float oscLevel = 1.0f;     // 0..1
     float logicLevel = 0.0f;   // 0..1 (portit A ja B)
     float dacLevel = 0.0f;     // 0..1
+
+    // Takaisinkytkennät A ja B (Trace/Path).
+    struct Feedback
+    {
+        float sourcePosition = 0.0f;  // 0..1 lähteiden OSC 1–6, GATE A, GATE B, DAC yli
+        float destPosition = 0.0f;    // 0..1 oskillaattorien 1–6 FM-tulojen yli
+        float amountOctaves = 0.0f;   // syvyys oktaaveina (Chaos jo kerrottu)
+    };
+    std::array<Feedback, 2> feedback {};
 };
 
 class AudioEngine
@@ -72,6 +81,26 @@ private:
 
     // Logiikkaportti kahdelle bitille (true = 1).
     static bool evaluateGate (GateType type, bool a, bool b) noexcept;
+
+    // Skannaus: paikka 0..1 n arvon yli, ristihäivytys kahden vierekkäisen välillä.
+    static float scan (const float* values, int count, float position) noexcept;
+
+    // Suurin FM-siirtymä oktaaveina (ketju + takaisinkytkennät yhteensä).
+    // Rajaa taajuudet järkeviksi, vaikka takaisinkytkentä villiintyisi.
+    static constexpr float maxFmOctaves = 8.0f;
+
+    // Takaisinkytkentöjen pehmentimet (paikat ja syvyys).
+    struct FeedbackSmoothers
+    {
+        juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> source, dest, amount;
+    };
+    std::array<FeedbackSmoothers, 2> smoothedFeedback;
+
+    // Edellisen näytteen lähdöt: takaisinkytkentä lukee nämä (yhden näytteen
+    // viive on väistämätön, koska oskillaattorit tarvitsevat FM:n ennen kuin
+    // tämän näytteen lähdöt on laskettu).
+    std::array<float, numOscillators> previousOutputs {};
+    std::array<float, 2> previousGateOutputs {};
 
     double sampleRate = 44100.0;
 

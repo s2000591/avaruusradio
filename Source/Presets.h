@@ -155,13 +155,25 @@ namespace PresetData
         { Param::oscLevel, 23.89f }, { Param::logicLevel, 63.89f }, { Param::dacLevel, 31.67f },
     };
 
+    // Takaisinkytkennän demo (vaihe 6a): hitaasti kellotettu rekisteri soittaa
+    // DAC:n kautta porrastettua melodiaa osc 6:lla. Kello OSC 1 LO 4 Hz,
+    // data OSC 2, Loop 100 % (kuvio lukittuu -> 8 nuotin toistuva sekvenssi).
+    // FB B: Source = DAC (100 %), Dest = OSC 6 (100 %), Amount 1 oktaavi.
+    inline constexpr PresetValue dacSequencer[] {
+        { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
+        { Param::oscRange, 0.0f }, { Param::frequency, 4.0f },
+        { Param::osc6Freq, 220.0f },
+        { Param::regClock, 0.0f }, { Param::regData, 1.0f }, { Param::regLoop, 100.0f },
+        { Param::fbBSource, 100.0f }, { Param::fbBDest, 100.0f }, { Param::fbBAmount, 1.0f },
+    };
+
     // INIT: kaikki oletusarvoissa (turvallinen perustila: matala taso, GATE).
     inline constexpr std::array<PresetValue, 0> init {};
 }
 
 // Uudet presetit lisätään loppuun, jotta vanhojen numerot (tallentuvat
 // projektiin) eivät muutu.
-inline constexpr std::array<Preset, 10> factoryPresets {{
+inline constexpr std::array<Preset, 11> factoryPresets {{
     { "INIT",                       PresetData::init },
     { "Radio Squeal",               PresetData::radioSqueal },
     { "Deep Space Static",          PresetData::deepSpaceStatic },
@@ -172,4 +184,5 @@ inline constexpr std::array<Preset, 10> factoryPresets {{
     { "Noise With Overtones",       PresetData::noiseWithOvertones },
     { "Bubbling Robot",             PresetData::bubblingRobot },
     { "PWM Noise",                  PresetData::pwmNoise },
+    { "Test: DAC Sequencer (FB)",   PresetData::dacSequencer },
 }};
