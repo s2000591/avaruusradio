@@ -7,7 +7,7 @@ Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, 
 **Laajuus:** v1 on lukittu. Toteuta vain v1:ksi määriteltyjä ominaisuuksia, ellei käyttäjä toisin sano.
 
 **Ideakirjanpito (huolellisesti):**
-- **Uusi idea kirjataan aina ensin idealistaan `docs/IDEAT.md`** – ei suoraan mihinkään versioon eikä koodiin. Merkintä: tunniste I-nnn, nimi, päivämäärä, lähde (kehittäjä / selain-Claude / Claude Code), kuvaus, liittyy-viittaus, tila (*uusi / harkinnassa / siirretty vX / toteutettu / hylätty*, perustelu aina mukaan).
+- **Uusi idea kirjataan aina ensin idealistaan `docs/IDEAT.md`** – ei suoraan mihinkään versioon eikä koodiin. Merkintä: tunniste I-nnn, nimi, päivämäärä, lähde (kehittäjä / selain-Claude / Claude Code), kuvaus, liittyy-viittaus, tila (*uusi / harkinnassa / siirretty vX / toteutettu / hylätty / linjaus*, perustelu aina mukaan). Osiot ovat tiloja: kun tila muuttuu, merkintä siirretään oikeaan osioon; osion sisällä tunnisteen mukaan. Tiedoston alussa on "seuraava vapaa tunniste" – päivitä se.
 - Idea siirretään versioon vasta, kun kehittäjä päättää: tila "siirretty vX (pvm, perustelu)" idealistaan + kirjaus suunnitelmaan.
 - **Jokainen poikkeama alkuperäisestä suunnitelmasta kirjataan suunnitelman Muutoslokiin** (M-nn): mitä muuttui → miksi → vaikutus. Yksityiskohdat Päätökset-osioon.
 - Kuunteluhavainnot kuuluvat suunnitelman Viritysmuistiinpanoihin, eivät idealistaan.
