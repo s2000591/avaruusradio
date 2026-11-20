@@ -2,7 +2,12 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <vector>
+
+#include "Parameters.h"
 #include "UiTheme.h"
+
+using APVTS = juce::AudioProcessorValueTreeState;
 
 // -----------------------------------------------------------------------------
 // Käyttöliittymän palikat (v3-mockupin tyyli).
@@ -60,3 +65,77 @@ public:
 private:
     float brightness = 0.0f;
 };
+
+// -----------------------------------------------------------------------------
+// Knob: nuppi + arvo (meripihka) + nimi, kytkettynä parametriin.
+// Tuplaklikkaus palauttaa oletusarvon. Testikorostettu nuppi (DevTestFocus.h)
+// saa meripihkaisen kehyksen.
+// -----------------------------------------------------------------------------
+class Knob final : public juce::Component
+{
+public:
+    // showUnit = false: arvo ilman yksikköä (ahtaisiin paikkoihin, esim. "1.22").
+    Knob (APVTS& state, Param param, juce::String displayName, int diameter, bool showUnit = true);
+
+    void resized() override;
+    void paint (juce::Graphics&) override;
+
+    // Päivittää arvotekstin (kutsutaan ajastimesta: teksti voi riippua muista
+    // parametreista, esim. taajuusnupin LO/HI-alueesta).
+    void refreshValueText();
+
+    int getPreferredWidth() const  { return juce::jmax (knobSize + 8, 58); }
+    int getPreferredHeight() const { return knobSize + 30; }
+
+private:
+    juce::RangedAudioParameter& parameter;
+    juce::Slider slider;
+    juce::Label valueLabel, nameLabel;
+    std::unique_ptr<APVTS::SliderAttachment> attachment;
+    int knobSize;
+    bool isFocused;
+    bool showUnit;
+};
+
+// -----------------------------------------------------------------------------
+// ChoiceSwitch: painikerivi valintaparametrille (esim. GATE | DRONE).
+// Valittu painike on tumma. Painikkeiden nimet tulevat annettuna listana.
+// -----------------------------------------------------------------------------
+class ChoiceSwitch final : public juce::Component
+{
+public:
+    ChoiceSwitch (APVTS& state, Param param, juce::StringArray optionNames);
+
+    void resized() override;
+
+private:
+    void update (float normalisedValue);
+
+    juce::OwnedArray<juce::TextButton> buttons;
+    std::unique_ptr<juce::ParameterAttachment> attachment;
+    int numOptions;
+};
+
+// -----------------------------------------------------------------------------
+// LedToggle: klikattava LED + pieni nimi alla (skannausjoukon valinta).
+// ON = oranssi reuna, täyttö kirkkauden mukaan (skannauskohta);
+// OFF = ontto harmaa rengas (mockupin mukaan).
+// -----------------------------------------------------------------------------
+class LedToggle final : public juce::Button
+{
+public:
+    LedToggle (APVTS& state, Param param, juce::String shortName);
+
+    void setScanBrightness (float newBrightness);
+    void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
+
+private:
+    std::unique_ptr<APVTS::ButtonAttachment> attachment;
+    float scanBrightness = 0.0f;
+};
+
+// -----------------------------------------------------------------------------
+// Skannauksen painot käyttöliittymää varten (sama sääntö kuin moottorissa):
+// paikka 0..1 valittujen kohtien yli -> paino jokaiselle kohdalle.
+// -----------------------------------------------------------------------------
+std::vector<float> computeScanWeights (float position, const std::vector<bool>& selected);

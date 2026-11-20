@@ -1,13 +1,109 @@
 #include "MainPanel.h"
 #include "PluginProcessor.h"
 
+namespace
+{
+    // Pieni tarra (esim. LEDin nimi "X").
+    void setupSmallLabel (juce::Label& label, const juce::String& text)
+    {
+        label.setText (text, juce::dontSendNotification);
+        label.setJustificationType (juce::Justification::centred);
+        label.setColour (juce::Label::textColourId, UiTheme::muted);
+        label.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
+    }
+}
+
 MainPanel::MainPanel (AvaruusradioProcessor& p)
-    : processorRef (p)
+    : processorRef (p),
+      state (p.apvts)
 {
     for (auto* panel : { &drift, &control, &oscillators, &midi, &output,
                          &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB })
         addAndMakeVisible (panel);
+
+    // --- DRIFT ------------------------------------------------------------------
+    setupSmallLabel (driftLedXLabel, "X");
+    setupSmallLabel (driftLedYLabel, "Y");
+    for (auto* c : std::initializer_list<juce::Component*> { &driftLedX, &driftLedY, &driftLedXLabel, &driftLedYLabel })
+        drift.addAndMakeVisible (c);
+    driftAmount = &addKnob (drift, Param::driftAmount, "Amount", 30);
+    driftCycle  = &addKnob (drift, Param::driftRate, "Cycle", 30);
+
+    // --- CONTROL ----------------------------------------------------------------
+    tune     = &addKnob (control, Param::tune, "Tune", 44);
+    chaos    = &addKnob (control, Param::chaos, "Chaos", 44);
+    cleanRaw = &addSwitch (control, Param::aliasMode, { "CLEAN", "RAW" });
+
+    // --- OSCILLATORS: 6 taajuusnuppia, väleissä FM-syvyydet ----------------------
+    for (int i = 0; i < numOscillators; ++i)
+    {
+        const auto index = static_cast<std::size_t> (i);
+        oscKnobs[index] = &addKnob (oscillators, oscFreqParams[index], "Osc " + juce::String (i + 1), 40);
+        rangeSwitches[index] = &addSwitch (oscillators, oscRangeParams[index], { "LO", "HI" });
+
+        // Syvyys oktaaveina ilman yksikköä, jotta arvo mahtuu kapeaan väliin.
+        if (i < numOscillators - 1)
+        {
+            depthKnobs[index] = knobs.add (new Knob (state, fmDepthParams[index],
+                                                     juce::String (i + 1) + ">" + juce::String (i + 2), 24, false));
+            oscillators.addAndMakeVisible (depthKnobs[index]);
+        }
+    }
+
+    // --- MIDI -------------------------------------------------------------------
+    gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
+    attack   = &addKnob (midi, Param::attack, "Attack", 30);
+    release  = &addKnob (midi, Param::release, "Release", 30);
+    setupSmallLabel (noteLabel, "NOTE");
+    midi.addAndMakeVisible (noteLabel);
+    midi.addAndMakeVisible (noteLed);
+
+    // --- OUTPUT -----------------------------------------------------------------
+    tap = &addKnob (output, Param::tap, "Tap", 34);
+    const juce::StringArray tapNames { "1", "2", "3", "4", "5", "6", "ALL" };
+    for (std::size_t i = 0; i < tapLeds.size(); ++i)
+    {
+        tapLeds[i] = ledToggles.add (new LedToggle (state, tapSelectParams[i], tapNames[static_cast<int> (i)]));
+        output.addAndMakeVisible (tapLeds[i]);
+    }
+    oscLevel   = &addKnob (output, Param::oscLevel, "Osc", 28);
+    logicLevel = &addKnob (output, Param::logicLevel, "Logic", 28);
+    dacLevel   = &addKnob (output, Param::dacLevel, "DAC", 28);
+    volume     = &addKnob (output, Param::volume, "Volume", 40);
+
+    startTimerHz (15);
 }
+
+Knob& MainPanel::addKnob (Panel& panel, Param param, const juce::String& name, int diameter)
+{
+    auto* knob = knobs.add (new Knob (state, param, name, diameter));
+    panel.addAndMakeVisible (knob);
+    return *knob;
+}
+
+ChoiceSwitch& MainPanel::addSwitch (Panel& panel, Param param, const juce::StringArray& names)
+{
+    auto* sw = switches.add (new ChoiceSwitch (state, param, names));
+    panel.addAndMakeVisible (sw);
+    return *sw;
+}
+
+void MainPanel::layoutRow (juce::Rectangle<int> area, std::initializer_list<Knob*> rowKnobs)
+{
+    // Jaetaan alue tasan nuppien kesken; jokainen nuppi keskelle omaa osaansa.
+    const int count = static_cast<int> (rowKnobs.size());
+    const int slot = area.getWidth() / juce::jmax (1, count);
+    for (auto* knob : rowKnobs)
+    {
+        auto cell = area.removeFromLeft (slot);
+        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot, knob->getPreferredWidth()),
+                                                     knob->getPreferredHeight()));
+    }
+}
+
+// =============================================================================
+// Asettelu
+// =============================================================================
 
 void MainPanel::resized()
 {
@@ -15,8 +111,7 @@ void MainPanel::resized()
 
     auto area = getLocalBounds();
 
-    // --- Ylärivi --------------------------------------------------------------
-    // Leveydet mockupin mukaan; Oscillators saa loput tilasta.
+    // --- Ylärivi: leveydet mockupin mukaan; Oscillators saa loput tilasta. ------
     auto top = area.removeFromTop (topRowHeight);
     drift.setBounds (top.removeFromLeft (100));
     top.removeFromLeft (gap);
@@ -30,7 +125,7 @@ void MainPanel::resized()
 
     area.removeFromTop (gap);
 
-    // --- Logiikkarivi -----------------------------------------------------------
+    // --- Logiikkarivi -------------------------------------------------------------
     auto logic = area.removeFromTop (logicRowHeight);
     gateA.setBounds (logic.removeFromLeft (300));
     logic.removeFromLeft (gap);
@@ -40,9 +135,127 @@ void MainPanel::resized()
 
     area.removeFromTop (gap);
 
-    // --- Alarivi: takaisinkytkennät jakavat leveyden ------------------------------
+    // --- Alarivi: takaisinkytkennät jakavat leveyden --------------------------------
     const int half = (area.getWidth() - gap) / 2;
     feedbackA.setBounds (area.removeFromLeft (half));
     area.removeFromLeft (gap);
     feedbackB.setBounds (area);
+
+    layoutDrift();
+    layoutControl();
+    layoutOscillators();
+    layoutMidi();
+    layoutOutput();
+}
+
+void MainPanel::layoutDrift()
+{
+    auto area = drift.getContentArea();
+
+    // X/Y-LEDit rivissä ylhäällä, nupit allekkain.
+    auto leds = area.removeFromTop (28);
+    auto left = leds.removeFromLeft (leds.getWidth() / 2);
+    driftLedX.setBounds (left.removeFromTop (12).withSizeKeepingCentre (11, 11));
+    driftLedXLabel.setBounds (left);
+    driftLedY.setBounds (leds.removeFromTop (12).withSizeKeepingCentre (11, 11));
+    driftLedYLabel.setBounds (leds);
+
+    const int h = area.getHeight() / 2;
+    layoutRow (area.removeFromTop (h), { driftAmount });
+    layoutRow (area, { driftCycle });
+}
+
+void MainPanel::layoutControl()
+{
+    auto area = control.getContentArea();
+    cleanRaw->setBounds (area.removeFromBottom (22).reduced (6, 0));
+    area.removeFromBottom (6);
+    layoutRow (area, { tune, chaos });
+}
+
+void MainPanel::layoutOscillators()
+{
+    // Sarakkeet: Osc 1 | 1>2 | Osc 2 | 2>3 | ... | Osc 6.
+    // Syvyysnupit ovat pienempiä ja hieman alempana (kuten mockupissa),
+    // jolloin ketju 1 -> 6 näkyy suoraan.
+    auto area = oscillators.getContentArea().withTrimmedTop (6);
+
+    constexpr int oscColumn = 64;
+    constexpr int depthColumn = 34;
+    const int totalWidth = numOscillators * oscColumn + (numOscillators - 1) * depthColumn;
+    auto row = area.withSizeKeepingCentre (totalWidth, area.getHeight());
+
+    for (int i = 0; i < numOscillators; ++i)
+    {
+        const auto index = static_cast<std::size_t> (i);
+        auto column = row.removeFromLeft (oscColumn);
+
+        auto* knob = oscKnobs[index];
+        knob->setBounds (column.removeFromTop (knob->getPreferredHeight())
+                               .withSizeKeepingCentre (oscColumn, knob->getPreferredHeight()));
+        column.removeFromTop (6);
+        rangeSwitches[index]->setBounds (column.removeFromTop (20).reduced (6, 0));
+
+        if (i < numOscillators - 1)
+        {
+            auto depthArea = row.removeFromLeft (depthColumn);
+            auto* depth = depthKnobs[index];
+            depth->setBounds (depthArea.withTrimmedTop (34).removeFromTop (depth->getPreferredHeight())
+                                       .withSizeKeepingCentre (depthColumn + 8, depth->getPreferredHeight()));
+        }
+    }
+}
+
+void MainPanel::layoutMidi()
+{
+    auto area = midi.getContentArea();
+
+    // NOTE-LED otsikkorivin oikeaan reunaan.
+    auto titleRow = midi.getLocalBounds().reduced (Panel::innerPadding, 0).withTrimmedTop (10).withHeight (Panel::titleHeight);
+    noteLed.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
+    noteLabel.setBounds (titleRow.removeFromRight (40));
+
+    gateMode->setBounds (area.removeFromTop (24));
+    area.removeFromTop (10);
+    layoutRow (area.removeFromTop (attack->getPreferredHeight()), { attack, release });
+}
+
+void MainPanel::layoutOutput()
+{
+    auto area = output.getContentArea();
+
+    // Ylhäällä Tap ja sen valinta-LEDit, alhaalla tasot ja Volume.
+    auto tapRow = area.removeFromTop (tap->getPreferredHeight());
+    tap->setBounds (tapRow.removeFromLeft (tap->getPreferredWidth()));
+    tapRow.removeFromLeft (4);
+    auto ledRow = tapRow.withSizeKeepingCentre (tapRow.getWidth(), 28);
+    const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size());
+    for (auto* led : tapLeds)
+        led->setBounds (ledRow.removeFromLeft (ledWidth));
+
+    area.removeFromTop (6);
+    layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
+}
+
+// =============================================================================
+// Päivitys (UI-säie, 15 kertaa sekunnissa)
+// =============================================================================
+
+void MainPanel::timerCallback()
+{
+    // Arvotekstit voivat riippua muista parametreista (esim. LO/HI, skannaus-
+    // joukot), joten ne päivitetään säännöllisesti.
+    for (auto* knob : knobs)
+        knob->refreshValueText();
+
+    // Tap-LEDien kirkkaus = skannauskohdan paino (kuten moottorissa).
+    std::vector<bool> selected;
+    for (auto p : tapSelectParams)
+        selected.push_back (state.getRawParameterValue (spec (p).id)->load() >= 0.5f);
+
+    const float position = state.getRawParameterValue (spec (Param::tap).id)->load();
+    const auto weights = computeScanWeights (toRealValue (spec (Param::tap), position) / 100.0f, selected);
+
+    for (std::size_t i = 0; i < tapLeds.size(); ++i)
+        tapLeds[i]->setScanBrightness (weights[i]);
 }

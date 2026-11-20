@@ -1,4 +1,5 @@
 #include "UiComponents.h"
+#include "DevTestFocus.h"
 
 // =============================================================================
 // AvaruusLookAndFeel
@@ -140,4 +141,182 @@ void Led::paint (juce::Graphics& g)
     // Mockupissa sammunut LED on 18 % kirkkaudella, palava 100 %.
     g.setColour (UiTheme::led.withAlpha (0.18f + 0.82f * brightness));
     g.fillEllipse (circle);
+}
+
+// =============================================================================
+// Knob
+// =============================================================================
+
+Knob::Knob (APVTS& state, Param param, juce::String displayName, int diameter, bool shouldShowUnit)
+    : parameter (*state.getParameter (spec (param).id)),
+      knobSize (diameter),
+      isFocused (isTestFocus (param)),
+      showUnit (shouldShowUnit)
+{
+    slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    slider.setPopupDisplayEnabled (false, false, nullptr);
+    addAndMakeVisible (slider);
+
+    // Kytkentä parametriin: nuppi liikuttaa parametria ja päinvastoin
+    // (esim. DAW-automaatio liikuttaa nuppia).
+    attachment = std::make_unique<APVTS::SliderAttachment> (state, spec (param).id, slider);
+    slider.setDoubleClickReturnValue (true, parameter.getDefaultValue());
+    slider.onValueChange = [this] { refreshValueText(); };
+
+    valueLabel.setJustificationType (juce::Justification::centred);
+    valueLabel.setColour (juce::Label::textColourId, UiTheme::value);
+    valueLabel.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
+    valueLabel.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (valueLabel);
+
+    nameLabel.setText (displayName.toUpperCase(), juce::dontSendNotification);
+    nameLabel.setJustificationType (juce::Justification::centred);
+    nameLabel.setColour (juce::Label::textColourId, UiTheme::text);
+    nameLabel.setFont (juce::FontOptions (11.0f).withKerningFactor (0.06f));
+    nameLabel.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (nameLabel);
+
+    refreshValueText();
+}
+
+void Knob::refreshValueText()
+{
+    juce::String text = parameter.getCurrentValueAsText();
+    if (showUnit && parameter.getLabel().isNotEmpty())
+        text << " " << parameter.getLabel();
+
+    if (valueLabel.getText() != text)
+        valueLabel.setText (text, juce::dontSendNotification);
+}
+
+void Knob::resized()
+{
+    auto area = getLocalBounds();
+    slider.setBounds (area.removeFromTop (knobSize + 6).withSizeKeepingCentre (knobSize + 6, knobSize + 6));
+    valueLabel.setBounds (area.removeFromTop (12).expanded (8, 0));
+    nameLabel.setBounds (area.removeFromTop (14).expanded (8, 0));
+}
+
+void Knob::paint (juce::Graphics& g)
+{
+    // Testikorostus: meripihkainen kehys nupin ympärillä.
+    if (isFocused)
+    {
+        g.setColour (UiTheme::accent);
+        g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (1.0f), 4.0f, 1.5f);
+    }
+}
+
+// =============================================================================
+// ChoiceSwitch
+// =============================================================================
+
+ChoiceSwitch::ChoiceSwitch (APVTS& state, Param param, juce::StringArray optionNames)
+    : numOptions (optionNames.size())
+{
+    auto& parameter = *state.getParameter (spec (param).id);
+
+    for (int i = 0; i < numOptions; ++i)
+    {
+        auto* button = buttons.add (new juce::TextButton (optionNames[i]));
+        button->setClickingTogglesState (false);
+        button->onClick = [this, i]
+        {
+            // Valinta i -> 0–1-arvo (esim. 2 vaihtoehtoa: 0 tai 1).
+            const float normalised = numOptions > 1 ? static_cast<float> (i) / static_cast<float> (numOptions - 1) : 0.0f;
+            attachment->setValueAsCompleteGesture (normalised);
+        };
+        addAndMakeVisible (button);
+    }
+
+    // ParameterAttachment kutsuu update-funktiota aina, kun parametri muuttuu.
+    attachment = std::make_unique<juce::ParameterAttachment> (parameter, [this] (float v) { update (v); });
+    attachment->sendInitialUpdate();
+}
+
+void ChoiceSwitch::update (float normalisedValue)
+{
+    const int selected = juce::roundToInt (normalisedValue * static_cast<float> (numOptions - 1));
+    for (int i = 0; i < buttons.size(); ++i)
+        buttons[i]->setToggleState (i == selected, juce::dontSendNotification);
+}
+
+void ChoiceSwitch::resized()
+{
+    auto area = getLocalBounds();
+    const int width = area.getWidth() / juce::jmax (1, numOptions);
+    for (auto* button : buttons)
+        button->setBounds (area.removeFromLeft (width));
+}
+
+// =============================================================================
+// LedToggle
+// =============================================================================
+
+LedToggle::LedToggle (APVTS& state, Param param, juce::String shortName)
+    : juce::Button (shortName)
+{
+    setClickingTogglesState (true);
+    attachment = std::make_unique<APVTS::ButtonAttachment> (state, spec (param).id, *this);
+}
+
+void LedToggle::setScanBrightness (float newBrightness)
+{
+    newBrightness = juce::jlimit (0.0f, 1.0f, newBrightness);
+    if (std::abs (newBrightness - scanBrightness) > 0.01f)
+    {
+        scanBrightness = newBrightness;
+        repaint();
+    }
+}
+
+void LedToggle::paintButton (juce::Graphics& g, bool isMouseOver, bool)
+{
+    using namespace UiTheme;
+
+    auto area = getLocalBounds();
+    const auto ledArea = area.removeFromTop (12).toFloat().withSizeKeepingCentre (10.0f, 10.0f);
+    const bool on = getToggleState();
+
+    if (on)
+    {
+        g.setColour (led.withAlpha (0.18f + 0.82f * scanBrightness));
+        g.fillEllipse (ledArea);
+    }
+    g.setColour (on ? accent : (isMouseOver ? muted : ledOffBorder));
+    g.drawEllipse (ledArea.reduced (0.5f), 1.0f);
+
+    g.setColour (on ? title : muted);
+    g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
+    g.drawText (getButtonText(), area, juce::Justification::centredTop, false);
+}
+
+// =============================================================================
+// Skannauksen painot (sama sääntö kuin AudioEngine::scanWeights)
+// =============================================================================
+
+std::vector<float> computeScanWeights (float position, const std::vector<bool>& selected)
+{
+    std::vector<float> weights (selected.size(), 0.0f);
+    std::vector<int> chosen;
+    for (int i = 0; i < static_cast<int> (selected.size()); ++i)
+        if (selected[static_cast<size_t> (i)])
+            chosen.push_back (i);
+
+    if (chosen.empty())
+        return weights;
+    if (chosen.size() == 1)
+    {
+        weights[static_cast<size_t> (chosen[0])] = 1.0f;
+        return weights;
+    }
+
+    const float scaled = juce::jlimit (0.0f, 1.0f, position) * static_cast<float> (chosen.size() - 1);
+    const int index = juce::jlimit (0, static_cast<int> (chosen.size()) - 2, static_cast<int> (scaled));
+    const float fraction = scaled - static_cast<float> (index);
+
+    weights[static_cast<size_t> (chosen[static_cast<size_t> (index)])]     = 1.0f - fraction;
+    weights[static_cast<size_t> (chosen[static_cast<size_t> (index + 1)])] = fraction;
+    return weights;
 }
