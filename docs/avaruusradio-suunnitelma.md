@@ -1,0 +1,557 @@
+# Avaruusradio VSTi – suunnitelma
+
+Tila: suunnitteluvaihe (päivitetty 19.11.2026: versio 3, MIDI-gate, laukaisuoktaavi, TUNE-työkalu ja merkintöjen analyysi, reitityksen korostus-UI, valittavat feedback-skannausjoukot, oskilloskooppi (leijuva, monikanavainen, X/Y), X/Y-lähtöjen sääntö, vuokaavio, jakelu ja lisenssit). Toteutus alkaa, kun kotistudio on hankittu ja pystyssä.
+
+**Tavoite: ilmainen plugin, jonka voi jakaa muille** (valinnainen "maksa mitä haluat" -tuki, ks. Jakelu).
+
+UI-mockupit ja vuokaavio (Design-kangas): https://claude.ai/artifact/Mq1DNfkWQGCeTSd6D9tYCA – v1 tumma, v2 vaalea, **v3 tiivis 1280×820** (viisi modulaattoria, MIDI-osio, reitityksen korostus, feedbackin valittavat skannausjoukot; kaikki kokeiltavissa Play-tilassa) ja **signaalivirran vuokaavio** (modulaatio → parametrikerros → äänipolku → feedback/laukaisut/MIDI/skooppi).
+
+Versio 4 / "jos jaksaa" -ideat (Dichotomy Paradox -jakajat, kaksoisheiluri, S&H, 4-askelinen sekvensseri, triggerigeneraattori: komparaattori/soluautomaatti ym., PLL): ks. avaruusradio-v4-ideat.md.
+
+**Paneeleja ei lisätä enempää** (v3 on jo täynnä; tiivistys todennäköisesti tarpeen).
+
+## Idea
+Kokeellinen avaruusambient-drone/kohinainstrumentti. Esikuvat: Hexinverter Jupiter Storm / Paratek Космический шум (kanttiaaltoydin, XOR/rengasmodulaatio, "singularity"-ristimodulaatio), Paratek Шумы Сатурна (OR-logiikka, pitkät epälineaariset sekvenssit), Sovage Oxymoron (6 kaskadimodulaattoria). Inspiraatiota myös Nonlinear Circuits -moduuleista, DivKid Trace/Path -skannereista ja Mutable Instruments Branchesista. v3:ssa lisäksi ADDAC507 Random Bézier Waves, ADDAC508 Swell Physics ja Ladik B-160 Bouncer.
+
+**Suunnitteluperiaate:** kiinteät moduulit, joista osan sisältöä voi vaihtaa (Mode-valitsin) – kompromissi, jolla ei rakenneta modulaarisyntikkaa uudelleen eikä käytetä mod-matriisia. Reititys tehdään "osoita ja klikkaa" -tavalla (ks. Käyttöliittymä → Reititys).
+
+Ei MIDI-viritystä aluksi (sävelkorkeus ei viritä oskillaattoreita; kokonaisviritys gate-nuoteista myöhempi idea). **v1:ssä MIDI-gate:** instrumentti soi vain kun nuotti on pohjassa (GATE-tila), valinnaisesti jatkuvasti (DRONE-tila). **Alin oktaavi on varattu laukaisunuoteille**, jotka eivät avaa gatea (v2: envelopet, oskillaattorien reset) → rytmiä kaaokseen. **DAW-automaatio on erittäin tärkeä** → kaikki soitettavat parametrit automatisoitavia (asetukset eivät, ks. Automaatiojako), nupit kytkimien sijaan kun mahdollista, parametrien pehmennys (smoothing), pysyvät parametri-ID:t lukitaan aikaisin.
+
+## Turvallisuus (kuulon suojaus) – mukana ensimmäisestä äänestä lähtien
+Takaisinkytkennät ja kaaos voivat räjähtää hetkessä täysille, joten lähtöketjun viimeiset vaiheet ovat pakollisia alusta asti:
+1. **NaN/inf-vahti:** jos laskenta tuottaa virheellisen luvun, tila nollataan ja lähtö vaimennetaan (muuten kaikki hajoaa kerralla).
+2. **DC-esto:** loiva ylipäästö (~5–10 Hz) poistaa takaisinkytkennän synnyttämän tasajännitteen, joka syö headroomia ja voi rasittaa kaiuttimia.
+3. **Limitteri:** nopea brickwall-limitteri n. −1 dBFS:ään (esim. juce::dsp::Limiter) + sen perään kova leikkuri ±1.0 viimeisenä varmistuksena. Limitteri aina päällä eikä sitä voi ohittaa (vähintään kehitysvaiheessa).
+4. **Turvalliset oletukset:** äänenvoimakkuuden oletusarvo matala, lyhyt fade-in pluginin käynnistyessä ja presettiä vaihdettaessa, kaaos-makron oletus maltillinen, filtterin resonanssin oletus maltillinen. Oletustila GATE → plugin on hiljaa, kunnes nuotti soitetaan.
+5. **Kehityskäytännöt:** FL:n masteriin oma limitteri varmuuden vuoksi, kuuntelu kaiuttimilla matalalla tasolla, kuulokkeita vasta kun soundi on todettu vakaaksi.
+
+## Teknologia ja työnjako
+- **C++ + JUCE** (päätetty). Ei Python-prototyyppiä. Rust/nih-plug ehkä joskus myöhemmin kokeiluna.
+- **Käyttöjärjestelmä: Windows**, DAW: FL Studio.
+- **Työnjako: AI kirjoittaa koodin pääasiassa**, käyttäjä oppii ja ymmärtää siinä sivussa → koodiin selittävät kommentit, pienet askeleet, jokainen askel käännetään ja kuunnellaan. Koodaus mieluiten Claude Codella omalla koneella.
+- JUCE Starter -lisenssi (ilmainen; ks. Jakelu ja lisenssit). Vaihtoehto: avoin lähdekoodi AGPLv3-lisenssillä.
+- VST3 SDK on MIT-lisenssillä (versiosta 3.8 alkaen) → ei erillistä sopimusta Steinbergin kanssa.
+- Parametrit: AudioProcessorValueTreeState (pysyvät ID:t, DAW-automaatio, tilan tallennus); pehmennys: SmoothedValue.
+- **Parametrialueet omassa taulukossa:** DAW näkee parametrit kiinteinä 0–1-arvoina; muunnos todellisiksi arvoiksi (Hz, s, %) tehdään omassa koodissa yhden parametritaulukon perusteella (nimi, min, max, keskiarvo/käyrä, askel, oletus, yksikkö, pehmennysaika). Taulukkoa voi muuttaa lennossa TUNE-välilehdeltä (ks. Kehitystyökalu) **ilman uudelleenkääntämistä** ja ilman että DAW sekoaa. Alueet lukitaan ennen julkaisua, koska automaatio ja presetit tallentuvat 0–1-asentoina.
+- **Parametriketju suunnitellaan alusta asti kerroksiksi:** nupin perusarvo → (morph, myöhemmin) → (mod-paikat + envelopet, myöhemmin) → drift → kaaos-makro → (stereo-offset L/R) → äänimoottori. Silloin morph-, mod- ja stereo-ominaisuudet voi lisätä myöhemmin rikkomatta mitään.
+- **Lähtöketju:** äänimoottori → miksaus → filtteri → voimakkuus → **MIDI-gate (VCA)** → NaN-vahti → DC-esto → limitteri → leikkuri → ulos.
+- **Filtterin toteutus:** JUCEn valmis juce::dsp::StateVariableTPTFilter (LP/BP/HP). Filtterin ei tarvitse olla erityisen sävykäs – perus-SVF riittää. (juce::dsp::LadderFilter mahdollinen myöhemmin.)
+- **DAW-tahdistus (v2):** JUCEn AudioPlayHead antaa tempon (BPM), soittopaikan (PPQ) ja transportin tilan → LFO:n tahdistus ja envelopejen laukaisu iskuista.
+- **MIDI-tulo (v1 alkaen):** plugin on instrumentti, joten MIDI-tulo on käytössä joka tapauksessa (JUCE: NEEDS_MIDI_INPUT); nuotit luetaan processBlockin MidiBufferista näytetarkasti (gate ja laukaisut osuvat tarkalleen oikeaan näytteeseen, ei vain puskurin alkuun). Nuotit käsitellään MIDI-numeroina (0–127), koska DAWit nimeävät oktaavit eri tavoin.
+- **Skoopin data:** äänisäikeestä käyttöliittymään lukituksettomalla jonolla (lock-free FIFO), yksi jono per käyrä (enintään 4), piirto n. 30–60 fps → ei häiritse äänenkäsittelyä.
+- Build: CMake + Visual Studio Community. Kohteet: VST3 + Standalone.
+- Aluksi geneerinen editori (GenericAudioProcessorEditor), oma GUI myöhemmin (JUCE LookAndFeel tai WebView/HTML-käyttöliittymä).
+- Versionhallinta: Git (+ GitHub, jos julkaistaan avoimena).
+- Testaus ennen jakelua: **pluginval** (ilmainen pluginien validointityökalu: kaatumiset, automaatio, tilan tallennus).
+
+## Toteutusjärjestys ja karkea arvio (iltoina, AI kirjoittaa koodin)
+1. Työkalut (JUCE, CMake, Visual Studio Community, Git) + JUCEn esimerkkiplugin kääntyy ja aukeaa FL Studiossa – 1–2 iltaa
+   - **Aloitus onnistuu ilman DAWia/studiota:** Standalone-versio toimii omana ohjelmanaan koneen äänikortilla, ja JUCEn mukana tuleva ilmainen **AudioPluginHost** lataa VST3:n ja syöttää sille MIDIä (myös näppäimistöltä). FL-testaus vasta kun studio on valmis. Kuuntelu matalalla äänenvoimakkuudella kaiuttimista, kuulokkeet vasta turvaketjun jälkeen.
+2. **Turvallinen lähtöketju (NaN-vahti, DC-esto, limitteri, leikkuri)** + yksi kanttioskillaattori + 2 parametria (taajuus, voimakkuus) + **parametritaulukko** (alueet yhdessä paikassa) – 1–2 iltaa
+3. **MIDI-gate:** GATE/DRONE-tila, Attack + Release, nuottien laskenta (useampi nuotti pohjassa → gate auki kunnes viimeinen vapautuu), laukaisuoktaavin nuotit ohitetaan gatessa – 1 ilta
+4. 6 oskillaattoria + FM-ketju + kaaos-makro – 1–2 iltaa
+5. Logiikkalohko (portit A/B, rekisteri + DAC) – 2 iltaa
+6. Trace/Path-takaisinkytkennät – 2 iltaa
+7. Drift (Sloth) – 1–2 iltaa
+8. **TUNE-kehitystyökalu** (ks. oma osio) + yksinkertainen skooppi (yksi käyrä; auttaa virityksessä) – 2–3 iltaa
+9. Filtteri (SVF) + lähtömiksaus (difference rectifier), aliasointi (CLEAN/RAW-kytkin), Feedbackin valittavat skannausjoukot, mahdollisesti Spread + Coupling (stereo), soundin ja arvoalueiden hionta TUNE-työkalulla – useita iltoja (suurin epävarmuus; tämä instrumentti vaatii todennäköisesti keskimääräistä enemmän säätöä → TUNE-työkalu tärkeä)
+10. Oma käyttöliittymä (mukaan lukien täysi skooppi: monikanava, X/Y, jälkihehku) – noin yhtä paljon kuin äänimoottori yhteensä
+11. Julkaisukunto: alueiden lukitus, presetit (mm. globaaleista sweet spoteista), **ohjeet pluginin sisään** (tooltipit, help-tila, FLOW- ja GUIDE-välilehdet), testaus muissa DAWeissa + pluginval, jakelu – muutama ilta (+ ohjetekstien kirjoitus)
+
+Kokonaisuus: äänimoottori ~1–2 kk iltoja, GUI + julkaisu toinen samanmoinen. Arvio karkea. (v2 ja v3 tämän jälkeen.)
+
+## Kehitystyökalu: TUNE-välilehti (vain kehitysversiossa)
+Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelleenkääntämistä jokaisen alueen muutoksen jälkeen. Näkyy vain kehitysbuildissa (kääntäjäasetus), julkaisussa piilotettu. Toimii Standalonessa ja FL:n sisällä.
+
+**Parametrilista**
+- Jokaisella rivillä: parametrin nimi, nykyinen todellinen arvo yksikköineen, muokattavat min / max / keskiarvo (käyrä) / oletus.
+- Alueen palkki, jossa merkinnät näkyvät: **vihreät = sweet**, **punaiset = bad**.
+- **"Set min here" / "Set max here":** nuppia kierretään, kuunnellaan, ja raja asetetaan nykyiseen kohtaan.
+- Muutokset kuuluvat heti (alueet omassa taulukossa, DAW näkee vain 0–1).
+
+**Merkinnät – parametrikohtaiset ja globaalit (haarukointi)**
+- **Parametrikohtainen Mark sweet / Mark bad:** tallentaa valitun parametrin arvon hyväksi tai huonoksi. Tallentaa samalla taustalle koko pluginin tilan (snapshot), koska kaaoksessa parametrin hyvä alue riippuu muista asetuksista.
+- **Globaali Mark sweet / Mark bad:** tallentaa koko tilan (kaikki parametrit) hyväksi tai huonoksi kokonaisuudeksi + vapaaehtoinen lyhyt nimi/muistiinpano.
+- **Haarukointi:** "Suggest range" ehdottaa parametrille aluetta: min/max sweet-merkintöjen ympärille ilman että raja ulottuu bad-merkintöihin; keskiarvo (käyrän keskikohta) sweet-merkintöjen mediaaniin → nupin keskialue osuu hyvään kohtaan.
+- **Recall:** tallennetun tilan voi palauttaa → A/B-vertailu ja paluu hyvään kohtaan.
+- Merkintä myös **pikanäppäimillä** (esim. S = sweet, B = bad, Shift = globaali), jotta merkitseminen onnistuu kesken soiton.
+
+**Tallennus ja analyysi (Claude analysoi JSON-datan)**
+- Kaikki tallentuu JSON-tiedostoon (alueet + merkinnät + snapshotit).
+- Claude (Claude Code tai chat) analysoi merkinnät:
+  - **Parametrikohtaiset alueet:** min/max sweet-merkintöjen ympäriltä bad-alueita välttäen, keskikohta sweet-mediaaniin, oletus tihentymään, käyrä merkintöjen jakauman mukaan.
+  - **Ratkaisevat parametrit:** sweet- vs bad-tilojen vertailu parametreittain (esim. päätöspuu / logistinen regressio) → sääntöjä kuten "kaaos > 70 % JA syvyys 3→4 > 50 % → aina bad".
+  - **Riippuvuudet:** parametrien yhteisvaikutukset globaaleista merkinnöistä → ehdotukset sisäisiksi turvarajoiksi (esim. syvyyden maksimin rajaus korkealla kaaoksella).
+  - **Tuotos:** valmis parametritaulukko + luottamusarvio per rivi + lista parametreista, jotka tarvitsevat lisää merkintöjä. Claude kirjoittaa arvot koodin parametritaulukkoon.
+- Käytäntö: muutama kymmenen globaalia merkintää riittää hyvään alkuun; bad-merkinnät yhtä arvokkaita kuin sweet. Iteroidaan: ehdotus → uusi kuuntelukierros → tarkennus (2–3 kierrosta).
+- Globaalit sweet-tilat → **presettiehdokkaita**.
+- Opitut hyvät alueet → **Randomize-painikkeen** (v2) "järkevät alueet" (arpoo vain sweet-alueilla, välttää bad-alueet).
+- Julkaisua varten taulukko jäädytetään ja TUNE-välilehti jätetään pois.
+
+## Arkkitehtuuri (signaalivirta)
+(Vuokaavio Design-kankaalla.)
+1. **Drift** (Sloth-tyyppinen hidas kaaos) → liikuttaa viritystä, Trace/Path-skannausnuppeja ja filtterin taajuutta
+2. **6 kanttioskillaattoria** kiinteässä ketjussa 1→2→3→4→5→6 (FM)
+3. **Logiikkalohko**: portti A, portti B, 8-bittinen siirtorekisteri → DAC
+4. **Lähtömiksaus** (osc + logiikka, difference rectifier -tyyppinen epälineaarinen miksaus) → **filtteri** → voimakkuus → **MIDI-gate** → turvaketju (NaN-vahti, DC-esto, limitteri, leikkuri) → ääni ulos
+5. **Trace A / B** (lähde-skannaus, 9 asentoa: osc 1–6, A, B, DAC) → **Path A / B** (kohde-skannaus: osc 1–6 FM-tulot) → takaisinkytkentä oskillaattoreihin. Skannaus interpoloi vain **valittujen** lähteiden/kohteiden välillä (ks. alla).
+6. Oskillaattorit syöttävät myös Tracea ja lähtömiksausta **TAP-skannauksen** kautta (ks. alla).
+
+**TAP – mistä ketjua kuunnellaan (päätetty 19.11.2026):**
+- Yksi skannausnuppi Output-osiossa (oskillaattoritason vieressä): asennot osc 1 … osc 6 + ALL (kaikki summattuna); asentojen välillä pehmeä interpolointi → kuuntelukohdan liikuttaminen on soittamista.
+- Oletus osc 6 (ketjun loppu = klassinen FM-asetelma: osc 1–5 modulaattoreina).
+- Kuten Trace/Path: LEDeistä voi valita, mitkä oskillaattorit kuuluvat skannaukseen.
+- ALL-asennossa oskillaattorien MUTE ratkaisee, mitkä summataan.
+- Mod-kohde (TAP-asentoa voi moduloida).
+- Logiikan lähtö tulee miksaukseen aina erikseen (Logic-taso).
+
+Modulaatiotyyppi: vain FM (PWM ja sync jätetty pois).
+
+## Automaatiojako – mitä automatisoidaan (päätetty 19.11.2026, käyttäjän huomio)
+Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä haluaisi muuttaa kesken kappaleen.** Muut ovat asetuksia, jotka tallennetaan pluginin tilaan (projekti + preset) mutta eivät näy DAWin automaatiolistassa → lista pysyy lyhyempänä ja selkeämpänä.
+- **Automatisoitavat (soitettavat):** kaikki äänen nupit (oskillaattorit, syvyydet, kaaos, feedback, logiikan Morph, Tuner, TAP, tasot), modulaattorien nupit ja Amountit, mod-paikkojen Amount ja Smooth, Mode-valitsimet (ristiinhäivytyksellä), feedbackin skannaus-LEDit, MUTE/FREEZE, Morph X/Y, GATE/DRONE, Attack/Release.
+- **Asetukset (tila, ei automaatiota):** laukaisualueen paikka, velocity on/off -valinnat, Bounce Retrig-tila, Trig width, Arc shape, Limit/Fold/Wrap, siemen, skoopin asetukset, tooltipit/help, käyttöliittymän skaalaus ja teema, CLEAN/RAW (mahdollisesti), reset-ryhmien valinnat.
+- **Rajatapaukset, päätetään toteutuksessa:** mod-paikkojen From/To-valinnat ja porttien tulo-/tyyppivalinnat (porrastettuja; automaatio voi olla kiinnostavaa mutta tuottaa hyppyjä).
+- Toteutus: asetukset tallennetaan omana osanaan pluginin tilaan (ei JUCE-parametreina) → eivät näy DAWin listassa lainkaan. Yhteensopivuussääntö koskee myös niitä (tilan versionumero).
+
+## Takaisinkytkentä A/B – valittavat skannausjoukot (käyttäjän idea)
+- Trace- ja Path-rivien LEDejä klikkaamalla valitaan, mitkä lähteet (osc 1–6, A, B, DAC) ja kohteet (osc 1–6) kuuluvat skannaukseen. Source/Dest-nuppi interpoloi **vain valittujen** välillä järjestyksessä.
+- Visuaalisesti: mukana oleva LED = meripihkareunus + täyttö skannauksen mukaan; ohitettu LED = ontto harmaa rengas. (Mockupissa kokeiltavissa: Feedback B:ssä valmiina osajoukko.)
+- Vähintään yksi lähde ja yksi kohde pysyy aina valittuna; yhdellä valinnalla nuppi ei liikuta mitään (kiinteä reititys).
+- Tallennus ja automaatio: jokainen LED on oma on/off-parametri (automatisoitava, tallentuu presettiin). Valintoja vaihdettaessa skannauskohta siirtyy pehmeästi (ei hyppyä).
+- Tämä tekee Trace/Pathista käytännössä "valitse omat pysäkit ja liu'u niiden välillä" -reitittimen ilman matriisia. **Päätetty: v1** (toteutus on kevyt).
+
+## MIDI-gate ja nuottien jako (v1)
+**Nuottien jako (päätetty; päivitetty: kaksi laukaisuoktaavia – resetit ovat käyttäjälle äärimmäisen tärkeitä):**
+- **Laukaisuoktaavit = kaksi alinta oktaavia** (MIDI-nuotit 0–23, FL Studiossa C0–B1). Nämä nuotit **eivät avaa gatea**; v1:ssä ne eivät vielä tee mitään (paitsi mahdollisesti osc reset), v2:sta alkaen kartta alla.
+- **Kaikki muut nuotit (MIDI 24 →) avaavat gaten.** Sävelkorkeus ei aluksi vaikuta ääneen.
+
+**Laukaisunuottien kartta (ehdotus, kiinteä; "learn" mahdollisesti myöhemmin)**
+- **Oktaavi 0 (C0–B0) – laukaisut:** C0 = Env 1 · D0 = Env 2 · E0 = FLEX · F0 = osc reset kaikki · F#0 = osc reset 1–3 · G0 = osc reset 4–6 · G#0 = rekisterin reset (tunnettu bittikuvio) · A0 = feedbackin tilan reset · B0 = **täysi reset** (oskillaattorit + rekisteri + LFOt + siemen → täsmälleen toistettava isku)
+- **Oktaavi 1 (C1–B1) – modulaattorien resetit:** C1 = LFO 1 reset · C#1 = LFO 2 reset · D1 = FLEX reset · D#1 = drift reset · E1 = kaikki modulaattorit reset · F1–B1 varalla (esim. myöhemmin snapshotin valinta A–D: F1, G1, A1, B1)
+- Mustat ja valkoiset koskettimet käytössä loogisesti: valkoiset = pääasiat, mustat = muunnelmat.
+- GUIDE-välilehdellä kuva koskettimistosta, jossa kartta näkyy; LED välähtää paneelissa, kun nuotti osuu.
+- Myöhemmin (ei heti): gate-nuottien korkeus voi siirtää **kokonaisviritystä** (vrt. yleisviritys-nuppi), esim. suhteessa johonkin perusnuottiin; päälle/pois-kytkin.
+- **Laukaisualueen paikka käyttäjän valittavissa (päätetty 19.11.2026, käyttäjän toive; v2, kun laukaisut tulevat käyttöön):** SETUP-välilehdellä valitaan, mistä oktaavista kahden oktaavin laukaisualue alkaa (oletus C0; esim. C2 tai C3, jotta laukaisut ovat mukavasti tavallisen koskettimiston keskellä soittajan vasemman käden alla). Kartta siirtyy mukana (C = Env 1 jne. suhteessa alueen alkuun).
+  - Kaikki laukaisualueen ulkopuoliset nuotit (sekä ala- että yläpuolella) avaavat gaten.
+  - Asetus tallentuu projektiin ja presettiin; ei automatisoitava (ettei alue siirry kesken soiton).
+  - Koskettimistokuva GUIDE-välilehdellä ja pieni merkintä MIDI-osiossa näyttävät valitun alueen (esim. "TRIG C2–B3").
+
+**Gate:**
+- **GATE** (oletus): ääni kuuluu vain gate-nuotin ollessa pohjassa.
+- **DRONE:** ääni soi jatkuvasti (vanha käytös); laukaisuoktaavi toimii silti.
+- Nupit: **Attack** (esim. 1 ms … 10 s) ja **Release** (esim. 10 ms … 30 s) → pitkä release antaa avaruusdronen häipyä luonnollisesti.
+- Kaaosmoottori pyörii taustalla myös gaten ollessa kiinni → jokainen nuotti "virittyy" siihen kohtaan, missä kaaos sillä hetkellä on (kuin radion äänenvoimakkuus nostettaisiin). v2:ssa laukaisunuotilla voi lisäksi resetoida oskillaattorit → toistettava alku.
+- Velocity → taso (päälle/pois, toiselle välilehdelle).
+- Useampi nuotti pohjassa: gate pysyy auki kunnes viimeinen vapautuu (ei uudelleenlaukaisua legatossa).
+- LED "NOTE" näyttää gaten tilan.
+
+## Stereo (suunnittelussa, käyttäjä haluaa stereon)
+**Perusajatus:** kaksi rinnakkaista äänimoottoria (L ja R), jotka jakavat kaikki parametrit; kanavien välinen ero syntyy pienistä L/R-offseteista. Moottori on kevyt, joten kaksinkertainen CPU-kuorma ei ole ongelma.
+
+**Ongelma:** kaaos on herkkä pienille eroille ("perhosvaikutus") → kaksi lähes samanlaista kaaosmoottoria ajautuu ajan myötä täysin erilaisiksi → kanavat voivat kuulostaa kahdelta eri soittimelta, ja monosummassa voi tulla vaiheongelmia.
+
+**Ratkaisuehdotus – "Coupling" (kytkentä):**
+- Nuppi, joka vetää R-moottorin tilaa jatkuvasti kohti L:ää (esim. oskillaattorien vaiheet ja rekisterin tila sekoittuvat osittain). 100 % = käytännössä mono, 0 % = täysin vapaat kanavat. Keskiarvoilla kanavat pysyvät "saman soittimen" kahtena puolena mutta hengittävät eri tavoin.
+- Sopii projektin henkeen (vrt. Paratekin "singularity", jossa yksikkö moduloi toista).
+- MIDI-reset (v2) nollaa molemmat kanavat samaan tilaan → kanavat "synkronoituvat" joka resetissä.
+
+**Stereo-panneri modulaatiolle (käyttäjän idea):**
+- Yksi "stereo-panneri", joka ei pannaa ääntä vaan **modulaation määrää**: valittu parametri (esim. ketjun syvyys 3→4) saa L- ja R-kanavalla vastakkaiset offsetit: L = arvo × (1 + p × w), R = arvo × (1 − p × w).
+- **p** = pannerin asento, lähteenä esim. LFO, drift, envelope tai DAC (valitsin) → modulaation painopiste liikkuu kanavalta toiselle. Modulaattorien **Y-lähdöt** (ks. X/Y-sääntö) ovat luontevia L/R-pareja: Bézier L/R, Swell-poijupari, Drift X/Y, heilurin kulmat.
+- **w** = Width-nuppi, joka rajaa kuinka paljon kanavat saavat erota → pitää äänen "samana" kummallakin puolella (vastaa huoleen, ettei ääni mene liian erilaiseksi).
+- Kohteen valinta: esim. ketjun syvyydet, takaisinkytkennän määrät, filtterin taajuus.
+- Toimiiko käytännössä: todennäköisesti kyllä, kun Width pidetään maltillisena ja Coupling on päällä; parhaiten toimii parametreilla, jotka eivät kerrytä eroa takaisinkytkennän kautta (esim. filtterin taajuus, lähtömiksaus). Takaisinkytkentäsilmukan sisällä olevat kohteet (ketjun syvyydet) erkaannuttavat kanavia enemmän → Coupling tärkeä. Kokeillaan.
+- Lisäksi tarkistettava monosumma (L+R) – kuuluuko vaiheiden kumoutumista (skoopin X/Y-tila L vs. R auttaa).
+
+**Stereo-nupit (luonnos):** Spread (L/R-virityksen ja driftin pieni ero), Coupling, Pan-lähde, Pan-kohde, Width.
+
+## Nuppikartta (luonnos, ~41 parametria + stereo)
+**Oskillaattorit**
+- 6 × taajuus
+- Yleisviritys
+- Alue (matala/LFO – korkea/audio)
+- 5 × ketjun syvyys (1→2, 2→3, 3→4, 4→5, 5→6)
+- Kaaos-makro (kerroin kaikille modulaatiosyvyyksille ja takaisinkytkentämäärille)
+
+**Takaisinkytkentä A ja B** (kumpikin)
+- Lähde (Trace-skannaus, jatkuva, interpoloi valittujen lähteiden välillä)
+- Kohde (Path-skannaus, jatkuva, interpoloi valittujen kohteiden välillä)
+- Määrä
+- (9 + 6 on/off-valintaa skannausjoukoille, LEDeistä)
+
+**Logiikka**
+- Portti A: tulo 1 (osc 1–6), tulo 2 (osc 1–6), tyyppi (XOR, XNOR, AND, NAND, OR, NOR); (v2: Type 2 + Morph; v4: **Div** ÷1…÷16 tulolle 2)
+- Portti B: sama
+- Rekisteri (kiinteä 8 bittiä): kello (osc 1–6), data (osc 1–6), silmukka (oman viimeisen bitin XOR-takaisinkierrätys), slew (DAC-lähdön liukuma)
+
+**Drift**
+- Määrä
+- Nopeus
+
+**Filtteri** ("Tuner" – radion viritin) – ensimmäisessä versiossa
+- Taajuus (iso nuppi, viritysasteikko)
+- Resonanssi (oletus maltillinen)
+- Tila: LP → BP → HP jatkuvana morphina (SVF)
+- Drift-määrä filtterille (kuinka paljon drift vaeltaa viritystä)
+
+**MIDI** (v1)
+- Tila: GATE / DRONE
+- Attack, Release
+- (SETUP: velocity → taso, laukaisuoktaavin paikka)
+
+**Stereo** (ks. oma osio)
+- Spread, Coupling, Pan-lähde, Pan-kohde, Width
+
+**Lähtö**
+- **TAP** (kuuntelukohta ketjussa: osc 1–6 / ALL; valittavat LEDit)
+- Oskillaattoritaso
+- Logiikkataso
+- Äänenvoimakkuus (oletus matala)
+- (Limitteri ei ole säädettävä parametri; mahdollisesti LED, joka syttyy kun limitteri tekee töitä)
+
+## Käyttöliittymä
+**Tavoite: kaikki oleellinen yhdellä näytöllä.** Pikkuasiat voi siirtää toiselle välilehdelle (esim. "Setup"/"Advanced"). Kehitysversiossa lisäksi TUNE-välilehti. Paneeleja ei lisätä; v3 todennäköisesti tiivistettävä.
+- Ikkunan koko: oletuskoko mahtuu 1080p-näytölle DAWin sisällä (n. 1280×800 tai pienempi); käyttöliittymä skaalattava (esim. 75 / 100 / 125 / 150 %). v2-mockup (1360×1100) oli liian korkea; **v3-mockup 1280×820** mahduttaa kaiken (myös 5 modulaattoria) kun skooppi ja morphin osiolukitukset eivät vie pääpaneelin tilaa.
+- SETUP-välilehdelle: skoopin iso näkymä (ks. Oskilloskooppi), morphin osiolukitukset, LFO:n muodon hienosäätö, envelopejen laukaisun hienosäätö (laukaisunuottien kartta, velocity, käyrä), oskillaattorien reset-asetukset, limitteri-/turva-asetukset, satunnaisuuden siemen, presettien hallinta, käyttöliittymän skaalaus, v3: Limit/Fold/Wrap, Bounce-retrig, laukaisuketjujen asetukset, MIDI velocity ja laukaisuoktaavin paikka.
+
+**Oskilloskooppi (tärkeä tälle syntikalle; päätetty)**
+- **Näyttötilat:** FLOAT (leijuva ikkuna pääpaneelin päällä; siirrettävä, koon muutettava, hieman läpikuultava; sijainti ja koko muistetaan projektissa) · SETUP (iso näkymä SETUP-välilehdellä) · OFF.
+- **Monikanava (käyttäjän toive):** 2–4 käyrää yhtä aikaa, kukin omalla värillään (esim. meripihka, vihreä, sininen, valkoinen); jokaiselle oma lähde, valitaan samalla "osoita ja klikkaa" -korostuksella kuin reititys. Laukaisu (trigger) käyrästä 1 → kuva pysyy paikallaan; käyrän voi piilottaa klikkaamalla sen värinappia.
+- **X/Y-tila (käyttäjän toive):** valitaan lähde vaaka-akselille ja toinen pystyakselille. Esimerkkejä:
+  - kaksi oskillaattoria vastakkain → Lissajous-kuviot, jotka elävät FM:n ja kaaoksen mukana
+  - Drift X/Y, LFO X/Y, Swell-poijut tai (v4) heilurin kulmat → kaaosattraktorin / liikkeen "muoto" näkyviin
+  - lähtö L vs. R → stereokuva ja nopea monotarkistus (vaiheen kumoutuminen näkyy).
+- **Jälkihehku (phosphor):** vanhat viivat haalistuvat hitaasti kuten analogisessa fosforinäytössä → sopii teemaan ja tekee X/Y-kuvioista kauniita. Hehkun pituus säädettävissä.
+- Lähteet: OUT L/R, oskillaattorit 1–6, portit A/B, DAC, drift X/Y, modulaattorit (X ja Y-lähdöt), envelopet.
+- Toteutus pluginin ikkunan **sisäisenä kerroksena**, ei erillisenä Windows-ikkunana (erilliset ikkunat käyttäytyvät DAWeissa usein oudosti: jäävät taakse, katoavat).
+- Skoopin asetukset eivät ole automatisoitavia parametreja (ei sotke DAWia); tallentuvat kuitenkin projektiin. Pikanäppäin avaa/sulkee.
+- Data äänisäikeestä lukituksettomilla jonoilla (yksi per käyrä), piirto 30–60 fps.
+- Yksinkertainen versio (yksi käyrä) jo TUNE-vaiheessa; monikanava, X/Y ja jälkihehku oman käyttöliittymän vaiheessa.
+
+**Ohjeet pluginin sisällä (päätetty, käyttäjän idea) – ihmiset eivät lue readmeja eivätkä manuaaleja**
+- **Pop-up-vihjeet (tooltipit):** hiiri nupin tai paneelin päällä → 1–2 rivin selitys + arvoalue. Kirjoitetaan vain ei-itsestäänselville parametreille (esim. Trace, Coupling, Chaos, Flex) ja jokaiselle paneelille. Kytkettävissä pois (yläpalkin "?"-nappi päälle/pois; tila muistetaan).
+- **Help-tila:** "?"-napin pitkä painallus tai Shift → jokaisen paneelin päälle hillitty selitysruutu (miten paneeli toimii, mihin se vaikuttaa). Sama hillitty tyyli kuin reitityksen korostuksessa.
+- **Ensimmäisen käynnistyksen pikaopas (valinnainen):** 3–4 askelta ("soita nuotti → kierrä Chaos → kokeile Feedbackia → tallenna snapshot"), "älä näytä uudelleen".
+- **FLOW-välilehti:** signaalivirran kuva (Design-kankaan vuokaavion pohjalta). Myöhemmin mahdollisesti elävä: LEDit/viivat hehkuvat aktiivisten reittien mukaan ja laatikon klikkaus korostaa vastaavan paneelin pääsivulla.
+- **GUIDE-välilehti:** lyhyt käyttöohje: pikaopas, paneelit yksi kerrallaan, MIDI-laukaisuoktaavin kartta, "reseptit" (esim. rytmiset iskut resetillä, stereoleveys Couplingilla, Bounce oskillaattorien resetiin), turvaketjun ja limitterin selitys.
+- Välilehtien määrä pidetään pienenä: MAIN · SETUP · FLOW · GUIDE (+ TUNE kehitysversiossa). Vaihtoehto: FLOW ja GUIDE yhdeksi HELP-välilehdeksi alasivuineen.
+- **Tekstit yhdessä tiedostossa** (esim. JSON): tooltipit, paneeliselitykset ja ohjeet → helppo muokata, ja samasta lähteestä voi tehdä itch.io-sivun ja mahdollisen PDF-ohjeen. **Ei suomennosta** (päätetty: kaikki tekstit englanniksi).
+- Toteutus: tooltipit JUCEn valmiilla tooltip-tuella (kevyt); help-tila ja välilehdet oman käyttöliittymän vaiheessa.
+
+**Nimi:** AVARUUSRADIO + pienellä perässä "(space radio)" – logossa ja itch.io-sivulla.
+
+**Leikillisyys ja avaruusteema (selkeys ensin; ei teeskenteleviä tarroja, kaikki tarrat pysyvät selkeinä)** – ideoita, joista valitaan:
+- **Käynnistys "signaalin haku":** fade-in-turvaominaisuus naamioituna radion virittymiseksi – Tuner-asteikon valo pyyhkäisee, pieni teksti "ACQUIRING SIGNAL…" → "LOCKED".
+- **Konekilpi kuin vanhassa laitteessa:** "MODEL AR-1 · S/N 0001 · MADE IN FINLAND" pienellä nurkassa; versionumero kilvessä.
+- **Tilarivi alalaidassa (teletype-tyyliin):** esim. "RX OK · 48.0 kHz · CHAOS 62 % · LIMIT 0.0 dB" – oikeaa tietoa, vain radiohenkisesti esitettynä.
+- **Joutokäynti:** kun nuotteja ei ole soitettu hetkeen, skooppi piirtää himmeän tähtikentän tai hitaan kiertoradan; heti nuotin tullessa takaisin normaaliksi.
+- **Presettien nimet:** avaruus/radio-aiheiset (esim. "Pulsar", "Ionosphere", "Dead Satellite", "Numbers at Dawn").
+- **Tooltipien kuiva huumori säästeliäästi**, esim. limitterin LED: "Re-entry heat. The limiter is working; your ears are fine."
+- **Harvinaiset "lähetykset"** (jo myöhemmissä ideoissa): satunnainen hiljainen piippaus tai numerosarja (päälle/pois).
+
+**Easter egg julkaisuversioon (turhamaisuuden vuoksi ☺) – ehdokkaat:**
+- **Salainen taajuus:** kun Tuner Freq säädetään tiettyyn arvoon ja Chaos nollaan, kuuluu hetkeksi "radioasema" (kohinaa + morse- tai piippauskuvio, esim. Sputnikin tyylinen piip-piip) ja tilarivi näyttää kutsumerkin.
+- **Laukaisuoktaavin salakoodi:** tietty nuottisarja laukaisuoktaavissa (esim. SOS-rytmi) → piilotettu preset tai visuaalinen tervehdys skoopissa.
+- **Skoopin X/Y-yllätys:** tietyillä oskillaattorisuhteilla X/Y-näkymään piirtyy pieni kuva (esim. satelliitti tai raketti) tai tekijän nimikirjaimet.
+- **Logo klikattuna 7 kertaa:** About-ruutu teletype-tekstinä (tekijä, kiitokset, versio), ehkä pieni henkilökohtainen tervehdys.
+- Ehdot: easter egg ei koskaan ohita turvaketjua (limitteri pysyy), ei häiritse normaalia käyttöä, eikä sitä voi laukaista vahingossa.
+
+**Reititys: "osoita ja klikkaa" -korostus (päätetty, käyttäjän idea; mockupissa kokeiltavissa)**
+- Klikataan mod-paikan (MOD 1/2) From- tai To-kenttää tai modulaattorin To-riviä → kenttä tummuu ja yläpalkkiin tulee ohje (esim. "MOD 1 · select source").
+- **Lähdettä valitessa:** kelpaavat lähdemoduulit (Drift, Register/DAC, LFO 1–2, Env 1–3) saavat hillityn lämpimän sävyn, ohuen meripihkareunan ja pienen SELECT-napin; oskillaattoreista korostuvat taajuusnupit yksitellen. Modulaattoreilla, joilla on Y-lähtö, valittavana X tai Y (pieni merkintä, esim. "LFO 2 · Y").
+- **Kohdetta valitessa:** kelpaavat nupit saavat himmeän meripihkarenkaan (Tuner Freq/Reso, ketjun syvyydet, feedbackin nupit, porttien Morph, rekisterin Loop/Mutate/Slew, Osc/Logic-tasot, Morph X/Y). Voimakkuus ja turva-asetukset eivät ole kohteita.
+- Nykyinen valinta näkyy vahvempana renkaana/reunana; kelpaamattomat osat himmenevät hieman (ei räikeitä värejä).
+- Klikkaus korostettuun tekee valinnan ja korostus poistuu; saman kentän uusi klikkaus tai Cancel peruu.
+- Oikeassa pluginissa myös nupilla: From/To-nuppia kierrettäessä korostus siirtyy ehdokkaasta toiseen.
+- Sama mekanismi skoopin lähteiden valintaan.
+- Kun mitään ei valita, paneeli on täysin rauhallinen.
+- Vastaavaa käytetään joissain plugineissa ja DAWeissa (esim. FabFilterin drag-and-drop-modulaatio himmentää käyttöliittymän ja korostaa kohteet; Abletonin MIDI Map -tila korostaa mapattavat säätimet). Klikkausvalinta ilman raahausta ja ilman matriisia on Avaruusradion oma muunnelma.
+
+**Tyyli:** minimalistinen ja visuaalisesti selkeä. Teema: 70–80-luvun analoginen tietokone, radiohenkeä ja avaruusteemaa yksityiskohdissa. Ei teeskenteleviä tai tarkoituksella epäselviä merkintöjä.
+- Tarrat **englanniksi** (ei kyrillisiä), selkeä mutta retrohenkinen fontti. Ehdokkaita (ilmaisia): Michroma (Microgramma-tyylinen, otsikoihin säästeliäästi), IBM Plex Sans / Plex Mono, Space Mono, Share Tech Mono. Ehdotus: Michroma otsikoihin + Plex Sans muuhun.
+- LEDit ja muut toiminnalliset visualisoinnit. Periaate: kaikki mikä liikkuu itsestään, näkyy. Stereo: esim. L/R-LED-pari tai pieni "tasapaino"-mittari, joka näyttää pannerin asennon. MIDI: NOTE-LED sekä laukaisu-/reset-LEDit välähtävät.
+- v3: jokaisella modulaattorilla pieni vihreä "skooppinäyttö", joka piirtää muodon (Bezier-käyrät L/R, Swell-aalto ja neljä poijua, Bounce-kaaret). Y-lähtö näkyy himmeämpänä toisena käyränä.
+- Kaksi värivarianttia mockupeissa: tumma (grafiitti + meripihka-LEDit) ja vaalea (luonnonvalkoinen + mustat nupit + punaoranssit LEDit). Mahdollisesti molemmat teemoina.
+- Porrastetuilla nupeilla oranssi/meripihkainen arvonäyttö (esim. "XOR", "OSC 3", "1/4", "2 BARS", "MIDI", "C0", v3: "BEZIER", "SWELL", "BOUNCE").
+- v2: morph-/mod-vaikutus näytetään nupin ympärillä kaarena (todellinen arvo), nuppi ei itse liiku. Bipolaariset määrät (mod-määrät, envelopejen Amount): keskiasento = 0; v3-mockupissa pieni bipolaarinen palkki Target-rivillä.
+
+**Asettelu (v3-mockup, 1280×820):**
+- Ylärivi: Drift · Control · Oscillators · Tuner · MIDI (GATE/DRONE, Attack, Release, NOTE-LED) · Output
+- Logiikkarivi: Gate A · Gate B · Register
+- Modulaatiorivi: LFO 1 · LFO 2 (Mode) · Env 1 · Env 2 · Env 3 (Mode) – kussakin näyttö, 4 nuppia, Target + Amount
+- Alarivi: Feedback A · Feedback B (klikattavat skannaus-LEDit) · Mod 1 · Mod 2 · Morph (XY + X/Y-kohteet + snapshotit + Drift→XY, Glide)
+- Skooppi: leijuvana päällä tai SETUP-välilehdellä (ei vie paneelitilaa).
+- Stereo-osio: paikka avoin. (Mahdollinen v4-triggerigeneraattori tarvitsee myös paikan → tiivistys.)
+- Kokohierarkia: isot nupit kaaokselle, yleisviritykselle, filtterin taajuudelle ja voimakkuudelle, pienet hienosäädölle.
+
+## Jakelu ja lisenssit
+**Malli:** ilmainen lataus + vapaaehtoinen maksu **"maksa mitä haluat" -myyntinä (minimihinta 0 €)**, ei "lahjoituksena".
+- Syy: Suomen rahankeräyslain mukaan vastikkeeton rahan kerääminen yleisöltä on rahankeräystä, eikä yksityishenkilö voi saada rahankeräyslupaa. "Maksa mitä haluat" -osto on myyntiä, ei keräystä. (Ei juristin tarkistama; tarvittaessa varmistus Verohallinnolta/poliisilta.)
+- Tulot ovat verotettavaa tuloa → ilmoitetaan veroilmoituksella; kulut (ohjelmistot tms.) voi vähentää.
+
+**Alusta:**
+- **itch.io (ensisijainen):** maksa mitä haluat -hinta (min 0 €), oma palvelumaksuosuus säädettävissä (myös 0 %). "Collected by itch" -tilassa itch lisää ja tilittää EU:n arvonlisäverot → ei omaa ALV-rekisteröintiä (OSS). Yhdysvaltain verolomake (W-8BEN) täytettävä.
+- Gumroad toimii myös (merchant of record 1.1.2025 alkaen, hoitaa verot), mutta maksu 10 % + 0,50 $ per osto syö pienistä summista paljon.
+- Ko-fi-tyyppiset lahjoituspalvelut eivät sovi (rahankeräyslaki).
+- **Näkyvyys:** KVR Audio -ilmoitus + linkki itch.io-sivulle; GitHub (jos avoin lähdekoodi) samalla linkillä.
+
+**Lisenssit (sopivat maksulliseen/maksa mitä haluat -jakeluun):**
+- **JUCE 8 Starter:** ilmainen, kun JUCE-tuotteiden tulot (myös lahjoitukset, sponsorointi ym.) ovat alle 20 000 $ / 12 kk. Henkilön palkkatulot eivät lasketa. Ei splash-ruutua JUCE 8:ssa. Suljettu lähdekoodi sallittu.
+- **VST3 SDK:** MIT (3.8 alkaen).
+- **Fontit** (Michroma, IBM Plex): OFL → saa upottaa, lisenssiteksti mukaan.
+- **Moduuli-inspiraatiot:** omaa koodia, ei valmistajien nimiä tarroissa.
+
+**Muuta:**
+- Windows: allekirjoittamaton asennusohjelma laukaisee SmartScreen-varoituksen; zip-paketti, jossa .vst3-tiedosto, on yksinkertaisin. Koodin allekirjoitus maksaa, ei pakollinen.
+- Ennen julkaisua: testaus muissakin DAWeissa (esim. Reaper, Bitwig demo) + pluginval, oletuspresetit, lyhyt ohje.
+- Mac-versio vaatisi Macin (tai CI-palvelun) + notarisoinnin – myöhemmin, jos koskaan.
+
+## Päätökset
+- **v1:n laajuus lukittu (19.11.2026):** v1 sisältää vain tähän mennessä v1:ksi määritellyt ominaisuudet, ellei esiinny välttämätöntä tarvetta. Uudet ideat kirjataan v2–v4:ään.
+- **Julkaisu:** v1:tä ei välttämättä julkaista; jos siitä tulee tosi hyvä, se voidaan laittaa jakoon merkinnällä "early access / keskeneräinen, käytä omalla vastuulla" (itch.io:ssa tila "In development"). Turvaketju ja limitteri pysyvät silti aina päällä.
+- **Automaatiojako:** vain soitettavat parametrit automatisoitavia; asetukset tallennetaan tilaan ilman automaatiota (ks. oma osio).
+- **Projektien yhteensopivuus (tekninen sääntö, AI hoitaa):** pluginin tilaan tallennetaan versionumero; parametri-ID:tä ei koskaan muuteta eikä poisteta, uudet parametrit saavat oletusarvon vanhaa projektia ladattaessa → v1:llä tehdyt FL-projektit aukeavat ja kuulostavat samalta v2:ssa–v4:ssä.
+- **Presetit (v1):** **INIT-perustila** (turvalliset oletukset: matala voimakkuus, maltillinen kaaos, GATE-tila) + INIT-painike (varmistuksella); tallennus hoidetaan DAWin omilla keinoilla (FL tallentaa tilan projektiin ja omaan preset-selaimeensa). Julkaisuun mahdollisesti 5–10 tehdaspresettiä JUCEn ohjelmalistana (näkyy FL:n preset-valikossa), TUNE-työkalun globaaleista sweet spoteista. Oma preset-selain kategorioineen myöhemmin, jos tarvetta.
+- **Fyysiset ohjaimet (v1):** luotetaan DAWin mappaukseen (FL: säädä nuppia → Tools › Last tweaked › Link to controller → liikuta ohjaimen nuppia). Toimii kaikille automatisoitaville parametreille, joten selkeä parametrilista riittää. Pluginin oma MIDI learn harkitaan myöhemmin; modulaatiopyörä ja aftertouch ovat mod-lähteinä v2:ssa.
+- Undo/redo pluginin sisällä: ei tärkeä (myöhemmin, jos tarvetta).
+- C++ + JUCE, Windows; AI kirjoittaa koodin pääasiassa
+- Tavoite: ilmainen, jaettava plugin; vapaaehtoinen tuki "maksa mitä haluat" -myyntinä itch.io:ssa
+- Turvallinen lähtöketju (NaN-vahti, DC-esto, limitteri, leikkuri) ensimmäisestä äänestä lähtien
+- **v1: MIDI-gate** – instrumentti ei soi koko ajan, vaan nuotti avaa äänen (GATE, oletus) Attack/Release-käyrällä; DRONE-tila jatkuvalle soitolle
+- **Kaksi alinta oktaavia (C0–B1) = laukaisu- ja reset-nuotit**, jotka eivät avaa gatea; muut nuotit avaavat gaten. Kartta MIDI-osiossa.
+- **CLASSIC-LFO:** Rate + Sync, Shape (perusmuodot), Delay (fade-in), Reset (sisäinen/ulkoinen), bipolaarinen Amount
+- Gate-nuottien vaikutus kokonaisviritykseen myöhemmin (ei heti).
+- **Parametrialueet yhdessä taulukossa** (DAW näkee 0–1); **TUNE-kehitystyökalu** alueiden virittämiseen korvalla ilman uudelleenkääntämistä: parametrikohtaiset ja globaalit Mark sweet / Mark bad -merkinnät, haarukointi, JSON-tallennus, **Claude analysoi datan** ja ehdottaa alueet. Alueet lukitaan ennen julkaisua.
+- **Oskilloskooppi:** FLOAT (leijuva paneelin päällä) / SETUP-välilehti / OFF; **2–4 käyrää yhtä aikaa**, **X/Y-tila**, jälkihehku
+- **Ohjeet pluginin sisällä:** pois kytkettävät tooltipit, help-tila paneeleille, FLOW-välilehti (signaalivirta) ja GUIDE-välilehti (käyttöohje); tekstit yhdessä tiedostossa
+- **Kiinteät moduulit + vaihdettavat sisällöt** (Mode) – ei modulaarisyntikkaa, ei mod-matriisia; paneeleja ei lisätä
+- **Reititys "osoita ja klikkaa" -korostuksella** (kelpaavat lähteet/kohteet korostuvat hillitysti valinnan ajaksi)
+- **TAP-skannaus lähtöön:** kuuntelukohta ketjussa osc 1 … 6 / ALL (oletus osc 6), valittavat LEDit, mod-kohde
+- **Feedback A/B: valittavat skannausjoukot** (LEDit klikkaamalla; skannaus interpoloi vain valittujen välillä)
+- **X/Y-lähtöjen sääntö** (ks. v3 → Yhteiset periaatteet): Y vain kun se syntyy algoritmista luonnostaan, ei omia nuppeja, To-rivi käyttää X:ää, Y vain mod-paikoissa ja stereo-pannerissa (sekä skoopin lähteenä), envelopeilla ei Y:tä
+- 5 ketjun syvyysnuppia (rengaslenkki 6→1 mahdollinen myöhemmin)
+- Kaaos-makro = kerroin modulaatiosyvyyksille
+- Drift = Sloth-tyyppinen kaaosmoottori, oma osio paneelissa
+- 6 porttityyppiä
+- Siirtorekisteri kiinteä 8 bittiä
+- Vain FM-modulaatio
+- Filtteri ensimmäiseen versioon: perus-SVF (LP/BP/HP), ei tarvitse olla erityisen sävykäs
+- Käyttöliittymä: minimalistinen analogitietokonetyyli, englanninkieliset tarrat, selkeä retrofontti, asettelu signaalivirran mukaan; kaikki oleellinen yhdellä näytöllä, pikkuasiat toiselle välilehdelle
+- Parametriketju kerroksina (valmius morphille, mod-paikoille ja stereolle)
+- Ei erillisiä perinteisiä LFO/envelope-osioita ensimmäisessä versiossa
+- v2: LFO tahdistettavissa DAWiin
+- v2: **kaksi envelopea** – Env 1 = Decay, Env 2 = AHD; kummallakin oma kohde + bipolaarinen Amount; laukaistavissa **eri MIDI-nuoteilla** laukaisuoktaavista (+ muut laukaisulähteet)
+- v2: **oskillaattorien resetointi MIDI-nuoteilla** (laukaisuoktaavista)
+- v3: **modulaattoreita 5, ei enempää** – rakenne 2 LFOa + 2 envelopea + 1 FLEX (ks. alla). LFO 2 ja FLEX (entinen Env 3) ovat valittavia (Mode-valitsin). LFO 2:n vaihtoehdot ADDAC507/508-pohjaisia, Env 3:n vaihtoehto Ladik B-160 Bouncer -pohjainen. Uudet modulaattori-ideat (v4) tulevat uusina moodeina, eivät uusina moduuleina.
+- **Stereo:** v1:n moottori rakennetaan stereovalmiiksi (äänimoottori omana luokkanaan → helppo ajaa kaksi rinnakkain). Spread + Coupling mahdollisesti jo v1:n loppuun, kun mono kuulostaa hyvältä; **stereo-panneri (stereomodulaatio) v2:ssa**.
+- **Aliasointi:** pois kytkettävä – kytkin CLEAN (ylinäytteistys) / RAW (aliasointi osana soundia)
+- **Limitteriä ei voi ohittaa julkaistussa versiossa** (lähtökohta; käyttäjä ei halua kenenkään vahingoittavan kuuloaan). Harkitaan vain, jos instrumentti saadaan todistetusti kesytettyä.
+- **Modulaattorit (alustava): 5 kpl, rakenne 2 + 2 + 1:** 2 LFO-paikkaa (pyörivät itsekseen, X/Y-lähdöt; myös fysiikka- ja kaaossimulaatiot), 2 envelope-paikkaa (laukeavat triggeristä/gatesta, 1D) ja 1 FLEX (koko kirjo + vain FLEXissä triggerigeneraattorin moodit). Kaikilla oma Target + Amount.
+- **Mod-paikat (MOD 1, MOD 2):** From · To · Amount · Smooth; lähteinä kaikki signaalia tuottavat (myös oskillaattorit, portit, DAC, velocity, modulaatiopyörä, aftertouch), kohteina kaikki jatkuvat nupit paitsi turvaan liittyvät, myös modulaattorien parametrit ja toisen paikan Amount. **Useampi lähde samaan kohteeseen sallittu (summataan + rajataan).**
+- **Parametrit moodikohtaisia:** perusmoodit (CLASSIC, DECAY, AHD) monistettavissa numeroituina instansseina (DECAY1, DECAY2…), erikoismoodit uniikkeja (yksi kerrallaan).
+
+## Muistutukset (ennen julkaisua)
+- **Nimen tarkistus:** onko "Avaruusradio" jo käytössä jonkin tuotteen/pluginin/yrityksen nimenä (haku: KVR, itch.io, Google, tavaramerkkirekisteri).
+- Prosessorikuorma CLEAN-tilassa (ylinäytteistys × 2 moottoria stereossa) – mitattava.
+- Demoäänet ja lyhyt video itch.io-/KVR-sivulle.
+- Automaattinen "kaaostesti": tuhansia satunnaisia asetuksia → ei NaN-arvoja, ei räjähdyksiä, turvaketju pitää aina.
+
+## Avoimet kysymykset
+**Päätetään myöhemmin (käyttäjän päätös 19.11.2026):**
+- Suljettu vai avoin lähdekoodi (JUCE Starter vs. AGPLv3)
+- Toistettava satunnaisuus: driftille, mutaatiolle ja Bézier-LFO:lle "siemen" (seed), jotta sama projekti renderöityy aina samoin? (vai joka kerta erilainen). MIDI-reset voi nollata myös siemenen → toistettavat "iskut". Auttaa myös TUNE-merkintöjen palauttamisessa (recall).
+
+**Ratkeaa kuuntelemalla toteutuksen aikana:**
+- Lähtömiksauksen tarkka sisältö (difference rectifier)
+- Näytetaajuuden vaikutus: kaaos ja takaisinkytkennät voivat käyttäytyä eri tavoin 44,1 / 48 / 96 kHz:llä → sama preset voi kuulostaa erilaiselta (ratkaisuna esim. sisäinen kiinteä näytetaajuus tai ylinäytteistys)
+- Stereo: Coupling-mekanismin tarkka toteutus; mitkä parametrit stereo-pannerin kohteiksi (v2)
+
+**Käyttöliittymä:**
+- Fontin lopullinen valinta
+- GUI-toteutustapa (LookAndFeel vs. WebView)
+- Skooppi: 2 vai 4 käyrää; FLOAT-tilassa monikanavanäkymä ja X/Y vierekkäin vai vaihtokytkimellä
+- Paneelin tiivistys: miten v3 + mahdollinen triggerigeneraattori + stereo-osio mahtuvat (mockup myöhemmin)
+
+**MIDI:**
+- Laukaisunuottien kartta: ehdotus kirjattu (MIDI-osio); kiinteä vai myöhemmin "learn"-painikkeella muokattava?
+- Myöhemmin: miten gate-nuottien korkeus siirtää kokonaisviritystä (perusnuotti, puolisävelaskeleet vai vapaampi skaala, glide?)
+
+**Logiikka:**
+- FUZZY-tilan tulot: etumerkki vai raakasignaali (kokeillaan)
+- (Ratkaistu: Dichotomy Paradox -jakaja = näkyvä Div-nuppi kumpaankin porttiin, toteutus v4:ssä – ks. v4-ideat.)
+
+**Modulaattorit:**
+- Mitkä envelope-moodiehdokkaista (ADSR, SPRING, BURST, RANDOM, FOLLOW) otetaan mukaan ja mihin versioon?
+
+## Versio 2 – vaihtoehdot kokeiltavaksi
+Kaikki alla olevat ovat vaihtoehtoja, joita kokeillaan; ei vielä päätetty mitkä jäävät (paitsi erikseen merkityt).
+
+**Mod-paikat (MOD 1 ja MOD 2)** – kevyt modulaatioreititys ilman matriisia (valinta "osoita ja klikkaa" -korostuksella)
+- **Nupit per paikka:** From · To · Amount (bipolaarinen ±) · **Smooth** (liukuma/pehmennys – kesyttää nopeat ja portaittaiset lähteet).
+- **Lähteet ("kaikki mikä tuottaa signaalin"):**
+  - Modulaattorit: LFO-paikat (X/Y), envelope-paikat, FLEX (X/Y, envelope-arvo tai triggerimoodin arvo)
+  - Moottorin sisäiset: drift X/Y, oskillaattorit 1–6, portit A/B, rekisterin DAC (myös yksittäiset bitit myöhemmin)
+  - MIDI: velocity, modulaatiopyörä (CC1), aftertouch → soittimen elävä ohjaus koskettimistolta
+  - Audiotaajuiset lähteet (nopeat oskillaattorit) luetaan kontrollinopeudella ja Smooth pehmentää → ei hallitsematonta rätinää.
+- **Kohteet ("kaikki jatkuvat nupit paitsi turvaan liittyvät"):**
+  - Oskillaattorien taajuudet, ketjun syvyydet, kaaos-makro
+  - Feedback A/B: Source, Dest, Amount
+  - Porttien Morph, rekisterin Loop / Mutate / Slew
+  - Tuner: Freq, Reso, Mode; drift: Amount, Rate; lähtötasot (Osc, Logic); TAP
+  - Morph X / Y
+  - **Modulaattorien parametrit** (esim. LFO-nopeus, DECAY-aika) → "modulaation modulaatio"
+  - **Toisen mod-paikan Amount** (esim. MOD 2 → MOD 1 Amount) → modulaatiosyvyyden ohjaus (VCA-tyyppinen kertova vaikutus) ilman erillistä moodia
+  - (v2) stereo Width
+  - **Ei kohteina:** äänenvoimakkuus, limitteri/turva-asetukset, gate. Porrastetut valinnat (porttityypit, oskillaattorivalinnat) eivät aluksi kohteina (mahdollisesti myöhemmin kvantisoituna).
+- **Useampi lähde samaan kohteeseen: sallittu.** Kaikki samaan kohteeseen osuvat modulaatiot (mod-paikat + modulaattorien omat Target-rivit) **summataan** ja tulos rajataan parametrin alueelle (0–1). Nupin rengas näyttää yhteisvaikutuksen; tooltip/help listaa kaikki kohdetta moduloivat lähteet.
+- **Silmukkasuoja:** paikka ei voi moduloida omaa Amountiaan, eikä kahden paikan välille saa kehää (MOD 1 → MOD 2 Amount ja MOD 2 → MOD 1 Amount yhtä aikaa estetään).
+
+**LFO** (yksi)
+- **Tahdistus DAWiin** (päätetty): Sync-kytkin FREE / SYNC.
+  - FREE: nopeus hertseinä, hyvin hitaista (esim. 0,01 Hz, ~100 s jakso) audioalueen alapuolelle.
+  - SYNC: nopeus tahtijakoina, myös pitkät jaksot ambientia varten: 1/16 … 1/1 … 2, 4, 8, 16, 32 tahtia; lisäksi pisteelliset ja trioliarvot.
+  - Vaihe lukittu DAWin soittopaikkaan (PPQ) → LFO on samassa kohdassa joka kerta kun kappale soitetaan samasta kohdasta (toistettavuus renderöidessä). Mahdollinen vaihe-offset-nuppi.
+  - Transportin ollessa pysähdyksissä: LFO jatkaa viimeisellä tempolla (ei pysähdy kesken dronen).
+  - Mahdollisesti LFO:n vaiheen reset MIDI-nuotista (sama reset-mekanismi kuin oskillaattoreilla).
+- Muoto: perusmuodot – sini, kolmio, saha ylös/alas, kantti, sample & hold (+ mahdollisesti liukuva S&H).
+- **CLASSIC-moodin nupit (käyttäjän toive):** Rate (FREE/SYNC-kytkin otsikkorivillä) · Shape · **Delay** (aika, jossa LFO:n taso nousee nollasta täyteen resetin/laukaisun jälkeen) · **Reset** (lähde: sisäinen tai ulkoinen – laukaisuoktaavin nuotti, gate-nuotti, DAW-tahti, portti, FLEXin trigger) + Target-rivillä **bipolaarinen Amount**. (Mockupissa päivitetty.)
+- Resetissä vaihe nollautuu ja Delay alkaa alusta → toistettava, pehmeästi nouseva modulaatio jokaisen iskun jälkeen.
+- **Y-lähtö:** sama aalto 90° jäljessä (kvadratuuri). X → Morph X ja Y → Morph Y saa morph-pisteen kiertämään ympyrää snapshotien välillä.
+- Toimii myös stereo-pannerin lähteenä.
+
+**Envelopet – kaksi kappaletta** (päätetty)
+- **DECAY:** nupit Attack (pieni) · Decay (ms … ~20 s) · **Shape** (jatkuva: logaritminen ↔ lineaarinen ↔ eksponentiaalinen) · **Random** (käyttäjän idea: jokainen laukaisu arpoo decay-ajalle vaihtelun ±0…100 % → elävä, ei-koneellinen isku; siemen toistettavuutta varten). Velocity SETUP-välilehdellä. Nopeat "iskut" ja pudotukset.
+  - Huom: Random-nuppi kattaa osan RANDOM-envelope-moodiehdokkaasta → RANDOM-moodi mahdollisesti tarpeeton (tai keskittyy huipun korkeuden arpomiseen).
+- **AHD (Attack–Hold–Decay):** nupit Attack · Hold · Decay · **Shape** (sama käyrä nousuun ja laskuun; Velocity SETUP-välilehdellä). Hold pitää kohteen ylhäällä tietyn ajan → pidemmät "aallot" ja tilasiirtymät (esim. hidas nousu toiseen morph-tilaan, pito, paluu). Hold voi olla myös tahtisidonnainen (esim. 1 tahti).
+- **Kummallakin:** oma **Target** (ei vie mod-paikkaa) + **Amount bipolaarinen** (−100 % … +100 %, keskellä 0). Positiivinen = kohde nousee ja palaa, negatiivinen = kohde putoaa ja palaa. Envelopet ovat lisäksi lähteinä mod-paikoissa. (Ei Y-lähtöä: käänteinen käyrä = negatiivinen Amount.)
+- **Laukaisulähde** (valitsin, kummallakin oma): MIDI-nuotti (laukaisuoktaavista) · rekisterin bitti tai DAC-muutos · portti A / B · tahdistettu kello DAWin tempossa (esim. 1/4, 1 tahti, 4 tahtia) · manuaalinen painike (automatisoitava "Trigger"-parametri). (v3: + Bounce-pomppu, + Bézier-uusi piste; v4: + triggerigeneraattori.) Mahdollisesti myös "gate auki" (gate-nuotin painallus laukaisee).
+- **MIDI-laukaisu eri nuoteilla** (päätetty): kummallekin envelopelle oma nuotti laukaisuoktaavissa (esim. Env 1 = C0, Env 2 = D0). Velocity voi skaalata huippua (päälle/pois). Uusi nuotti laukaisee aina uudelleen (retrigger). Nuottien valinta mahdollisesti "learn"-painikkeella (painetaan ja soitetaan nuotti).
+- Käyttöesimerkkejä: Env 1 → filtterin taajuus (negatiivinen amount, lyhyt decay) → rytmiset pudotukset, melkein sidechain-pumppaus; Env 2 → Morph X (pitkä attack + hold) → koko kone liukuu toiseen tilaan ja palaa; Env 1 → ketjun syvyys → kaaospurkaukset.
+- LED kummallekin, välähtää laukaisussa ja himmenee käyrän mukana.
+
+**Oskillaattorien mute (käyttäjän kysymys; ehdotus v2)**
+- **MUTE (oletus):** oskillaattori poistetaan vain kuuluvasta miksauksesta – se jatkaa FM-ketjussa, logiikassa ja Tracessa → rakenne säilyy, vain "ääni" katoaa (kuin mikserikanavan mykistys). Tärkeä huomio: koska ketju 1→6 on sarjassa, mykistetty osc voi silti hallita kaikkea sen jälkeen.
+- **FREEZE (valinnainen tila):** oskillaattori pysähtyy (lähtö pysyy vakiona) → katkaisee myös modulaation eteenpäin: seuraava osc soi puhtaammin, portit, joissa se on tulona, jäätyvät, ja feedback-reitit sen kautta hiljenevät. Dramaattinen esitystehokeino; turvaketju hoitaa mahdolliset tasomuutokset.
+- Käyttöliittymä: klikkaus oskillaattorin LEDiin = mute (LED himmenee); Shift+klikkaus = freeze. Jokainen on automatisoitava parametri (6 + 6).
+- Mahdollisesti laukaisuoktaavin vapaille nuoteille (F1–B1) "pidä pohjassa = mute" -toiminto myöhemmin.
+
+**Oskillaattorien resetointi MIDI-nuoteilla** (päätetty)
+- Valitulla laukaisuoktaavin nuotilla oskillaattorien vaihe nollataan → kanttiaallot alkavat samasta kohdasta → kaaos "käynnistyy uudelleen" tunnetusta tilasta. Kaoottisessa järjestelmässä tämä tarkoittaa, että sama nuotti tuottaa joka kerta saman alun → **toistettavia rytmisiä iskuja kaaoksen sisällä**.
+- Valinta, mitkä oskillaattorit resetoidaan (esim. 6 pientä kytkintä/LEDiä toisella välilehdellä, tai valmiit vaihtoehdot: kaikki / 1–3 / 4–6 / vain 1).
+- Laajennukset (kokeiltavaksi): reset myös siirtorekisterille (tunnettu bittikuvio), takaisinkytkentöjen tilalle, LFO:n vaiheelle ja satunnaisuuden siemenelle → "täysi reset" = täsmälleen toistettava isku.
+- Napsahdukset: kanttiaaltojen vaiheen nollaus on luonnostaan napsahtava (kuten kova sync) – usein haluttu efekti. Jos liian kova, valinnainen hyvin lyhyt (1–5 ms) häivytys resetin yli.
+- Stereo: reset nollaa L- ja R-kanavat samaan tilaan → kanavat synkronoituvat jokaisessa resetissä.
+- LED, joka välähtää resetissä.
+
+**Oskillaattori moduloimassa morphia** (käyttäjän idea; hyvä idea):
+- Toteutus ilman uutta UI:ta: Morph X ja Morph Y mod-paikkojen kohteiksi; oskillaattorit ovat jo lähteinä.
+- Hitaalla (LFO-alueen) oskillaattorilla: koko kone kelluu tallennettujen tilojen välillä ja liike on sidoksissa oskillaattoriverkon omaan kaaokseen.
+- Audiotaajuudella: morph-asento lasketaan kontrollinopeudella (esim. 32–64 näytteen välein) ja pehmennetään; porrastetut parametrit (porttityypit, valinnat) päivittyvät vain kontrollinopeudella, ettei synny hallitsematonta napsetta.
+- Huom: syntyy uusi takaisinkytkentäsilmukka (osc → morph → osc-parametrit → osc) → lisää kaaosta, turvaketju hoitaa tason.
+
+**Logiikan morphaus (Branches-inspiraatio)** – kolme vaihtoehtoa, kaikki kokeiluun:
+1. **Todennäköisyysmorph porttityyppien välillä (Bernoulli):** portilla kaksi tyyppiä (esim. XOR ja AND); jokaisella tilamuutoksella valitaan kumpaa käytetään nupin todennäköisyyden mukaan. 0 % = puhdas tyyppi 1, 100 % = puhdas tyyppi 2.
+2. **Sumea logiikka (fuzzy logic), jatkuva morph:** AND = min(a, b), OR = max(a, b), XOR = |a − b|; liukuminen näiden välillä portaattomasti. Sopii Trace-skannauksen tuottamiin välitason signaaleihin.
+3. **Rekisterin mutaatio (Turing Machine -tyyli):** bitti kääntyy satunnaisesti säädettävällä todennäköisyydellä → kuvio pysyy melkein samana mutta muuttuu hitaasti.
+- Mockupissa: portilla Type 1, Type 2, Morph + PROB/FUZZY-kytkin; rekisterissä Mutate-nuppi, mutatoitunut bitti näkyy eri värisenä LEDinä.
+- **Huomio FUZZY-tilasta (selvitetään kokeilemalla myöhemmin):** logiikka näkee oskillaattoreista nyt vain etumerkin (0/1). Puhtailla 0/1-tuloilla FUZZY eroaa PROBista vain tyyppien välisen sekoituksen osalta. Täysi hyöty vasta ei-binäärisillä tuloilla (Trace-skannauksen välitasot, WAVE-nupin sini/kolmio, slew). Kokeiltava: saako FUZZY-tila poikkeuksellisesti oskillaattorien raakasignaalin (−1…1 → 0…1) etumerkin sijaan.
+
+**Morph-makro:** tallennetaan 2–4 parametritilaa (snapshotia) ja liukuva morph niiden välillä.
+- Vaihtoehdot: A–B-morph yhdellä nupilla, tai 4 kulman XY-morph (kaksi automatisoitavaa parametria X ja Y). Mockupissa XY-alusta + snapshot-painikkeet A–D.
+- Morph toimii kerroksena nupin perusarvon päällä (nupit eivät liiku itsestään; todellinen arvo näytetään nupin renkaalla) → ei ristiriitaa DAW-automaation kanssa.
+- Porrastetut parametrit (porttityypit, oskillaattorivalinnat) vaihtuvat morphin puolivälissä tai rajataan pois.
+- Lukitus osioittain: valitaan mitkä osiot osallistuvat morphiin.
+- Drift voisi liikuttaa myös morph-asentoa ("Drift → XY"); Glide pehmentää XY-liikettä.
+- Snapshotit tallentuvat pluginin tilaan (DAW-projektiin ja presetteihin).
+
+**Randomize-painike:** hallittu satunnaistus, joka arpoo vain järkevät alueet ja jättää äänenvoimakkuuden, turva-asetukset ja (valinnaisesti) lukitut osiot rauhaan. "Järkevät alueet" saadaan TUNE-työkalun sweet/bad-merkinnöistä. Hyvä tapa löytää soundeja.
+
+## Versio 3 – lisämodulaattorit (suunnitelma)
+**Rakenne (päivitetty 19.11.2026, alustava): 5 modulaattoria = 2 + 2 + 1.**
+- **2 LFO-paikkaa** (pyörivät itsekseen, **kaksiulotteisia: X- ja Y-lähtö**). Molemmissa sama moodilista: CLASSIC (Y = 90°) · BEZIER (L/R) · SWELL (poijut 1/2) · (v4) PENDULUM (heilurien kulmat) · mahdollisesti myöhemmin LORENZ/Rössler-attraktori. Kaikki fysiikka- ja kaaossimulaatiot kuuluvat LFO-paikkoihin.
+- **2 envelope-paikkaa** (laukeavat triggeristä/gatesta, **yksiulotteisia**). Molemmissa sama moodilista (ks. Envelope-moodit alla); oletukset Env 1 = DECAY, Env 2 = AHD.
+- **1 FLEX** (entinen Env 3): ks. FLEX alla.
+- Määrä ei kasva tästä.
+
+**Envelope-moodit (1D, laukaistavat)** – nykyiset + ehdokkaat:
+- DECAY, AHD, LOOP (syklaava AD), BOUNCE (pomppiva pallo) – päätetyt
+- **ADSR** – Sustain pitää tason niin kauan kuin gate-nuotti on pohjassa (sopii MIDI-gateen)
+- **SPRING** – isku käynnistää vaimenevan värähtelyn (jousi/kieli): Freq, Damping → "heiluva" pudotus
+- **BURST** – yksi laukaisu → N nopeaa iskua tasaisin välein (Count, Rate, Decay) – säännöllinen sukulainen Bouncelle
+- **RANDOM** – jokainen laukaisu arpoo huipun korkeuden ja/tai keston rajoissa (Chance/Spread) → elävä, ei-toistuva isku
+- **STEPS** (v4) – 4-askelinen sekvensseri, laukaisu vaihtaa askelta (1D, laukaistava → kuuluu tänne)
+- **S&H** – laukaisu näytteistää valitun lähteen (1D, laukaistava → kuuluu tänne)
+- **FOLLOW** – envelope-seuraaja sisäiselle signaalille (esim. lähtötaso, DAC, oskillaattori) → kaaoksen "voimakkuus" modulaatioksi; Attack/Release
+
+**Moodien määrärajoitus ja parametrit (päätetty 19.11.2026)**
+- Parametrit sidotaan **moodiin (instanssiin), ei paikkaan** → parametrilista pysyy kohtuullisena (arvio ~70 modulaattoriparametria ~170:n sijaan) ja automaatio seuraa modulaattoria, jos se siirretään toiseen paikkaan.
+- **Perusmoodit saa monistaa, numeroituina instansseina:** CLASSIC 1–3, DECAY 1–3, AHD 1–3 (enintään yhtä monta kuin paikkoja, joihin moodi sopii: 2 + FLEX). Parametrilistassa aina erikseen, esim. "DECAY1 Decay", "DECAY2 Decay". Paikka saa ensimmäisen vapaan instanssin.
+- **Erikoismoodit ovat uniikkeja** (yksi kerrallaan käytössä): BEZIER, SWELL, PENDULUM, BOUNCE, LOOP, ADSR, SPRING, BURST, RANDOM, STEPS, S&H, FOLLOW sekä FLEXin triggerimoodit. Valikossa jo käytössä oleva moodi näkyy himmennettynä ("in use: FLEX").
+- Perustelu käyttäjille: jokainen erikoismodulaattori on kuin fyysinen moduuli räkissä – sinulla on yksi Bounce, ja voit kytkeä sen mihin paikkaan haluat; automaatiolista pysyy selkeänä. Lisäinstansseja voi lisätä myöhemmin, jos tarve osoittautuu todeksi.
+- Moottori on monofoninen (ei polyfoniaa) → modulaattorit ovat kevyitä; rajoitus on parametrien selkeyden, ei suorituskyvyn vuoksi.
+
+**FLEX (päätetty): koko kirjo + omat erikoisuudet**
+- Moodilistassa kaikki LFO- ja envelope-moodit (sama koodi, ei lisätyötä) → käyttäjä valitsee tarvitseeko kolmannen LFOn vai envelopen.
+- **Lisäksi vain FLEXissä olevat moodit:** triggerigeneraattorin moodit (COMPARE-komparaattori, AUTOMATA-soluautomaatti, EUCLID, CHANCE). → **v4-triggerigeneraattori ei tarvitse omaa paneelia**, vaan asuu FLEXissä (ratkaisee tilaongelman).
+- FLEXin lähdöt moodin mukaan: LFO-moodeissa X/Y, envelope-moodeissa 1D, triggerimoodeissa TRIG A/B (+ arvo, esim. elävien solujen määrä).
+- Parametrit moodikohtaisia (ks. Moodien määrärajoitus) → nimissä moodin/instanssin etuliite, esim. "BOUNCE Time", "DECAY2 Decay".
+- Alla oleva "Env 3" = FLEX-moduuli.
+
+**Yhteiset periaatteet**
+- **Automaatio ja Mode-valitsin:** jokaisella moodilla omat pysyvät parametri-ID:t taustalla; käyttöliittymä näyttää vain valitun moodin nupit. Syy: jos sama nuppi tarkoittaisi eri moodeissa eri asiaa, FL:n automaatiokäyrät vaihtaisivat merkitystään moodia vaihdettaessa. Parametreja tulee enemmän, mutta automaatio pysyy luotettavana.
+- Mode on itse automatisoitava porrastettu parametri; vaihdossa lyhyt ristiinhäivytys vanhan ja uuden moodin lähtöjen välillä → kohde ei hyppää.
+- Uudet modulaattorit ovat lähteinä mod-paikoissa ja stereo-pannerissa; Kaikilla viidellä (myös LFOilla, alustavasti päätetty) oma Target + bipolaarinen Amount.
+- Ideat toteutetaan omalla koodilla moduulien kuvausten pohjalta (Bézier-interpolointi, Gerstner-aallot ja pomppivan pallon fysiikka ovat yleisiä matemaattisia menetelmiä) – ei kopioida valmistajien firmwarea, eikä käytetä niiden tuotenimiä pluginin tarroissa.
+
+**X/Y-lähtöjen sääntö (päätetty)** – estää sen, että lähteiden määrä kasvaa salakavalasti:
+1. **Y vain, jos se syntyy algoritmista luonnostaan** – ei omia nuppeja eikä uutta paneelitilaa.
+2. **Modulaattorin oma To-rivi käyttää aina X:ää.** Y on käytössä vain mod-paikoissa ja stereo-pannerissa (sekä skoopin lähteenä).
+3. **Y näkyy reitityksen korostuksessa pienenä merkintänä** (esim. "LFO 2 · Y") ja moduulin näytössä himmeämpänä toisena käyränä.
+4. **Envelopeihin ei Y:tä** (käänteinen käyrä = negatiivinen Amount).
+- Y-lähdöt: Drift X/Y · LFO 1: 90° jäljessä (kvadratuuri → Morph XY -ympyrä) · LFO 2 BEZIER: L/R-kanavat · LFO 2 SWELL: poijut 1/2 · LFO 2 CLASSIC: 90° jäljessä · (v4) PENDULUM: heilurien kulmat. Laukaisulähteissä vastaavasti kaksi lähtöä jo valmiina: Bounce (käyrä + pomppu-trigger), triggerigeneraattori (TRIG A/B).
+
+**LFO 2 – Mode: CLASSIC / BEZIER / SWELL**
+- **CLASSIC:** sama kuin LFO 1 (sini, kolmio, S&H; FREE/SYNC; Y = 90°).
+- **BEZIER** (ADDAC507 Random Bézier Waves -inspiraatio): satunnaisia arvoja tasaisella tahdilla, ja niiden välillä interpoloidaan. Alkuperäisessä on kaksi samanlaista kanavaa, joilla Frequency, Level, Offset ja Curve + Limit/Fold/Wrap-kytkin, ja kanavien taajuus- ja tasotulot on oletuksena kytketty toisen kanavan lähtöön (itsestään paikattu, jatkuvasti muuttuva LFO).
+  - Nupit: Rate (FREE/SYNC), Curve (porras ↔ lineaarinen ↔ pehmeä S-käyrä), Level, Offset, Cross (kuinka paljon kanavat moduloivat toistensa nopeutta ja tasoa), rajakäytös Limit / Fold / Wrap (toiselle välilehdelle).
+  - Pluginissa kaksi sisäistä kanavaa = **X (L) ja Y (R)** → luonteva stereo-pannerin lähde; Cross pitää ne sukua toisilleen.
+  - Trigger jokaisen uuden satunnaispisteen kohdalla → laukaisulähteeksi envelopeille.
+  - Satunnaisuudelle siemen (seed) → toistettavat renderöinnit.
+- **SWELL** (ADDAC508 Swell Physics -inspiraatio): Gerstner-aaltosimulaatio – neljä poijua meressä, kunkin korkeus on lähtö.
+  - Nupit: Swell (aallokon korkeus = amplitudi), Agitation (tuuli + sekundaariset aallot → interferenssikuviot), Spread (poijujen etäisyys: pieni = lähdöt samankaltaisia, suuri = erilaisempia), Speed.
+  - Pluginissa: poiju 1 = X, poiju 2 = Y → L/R-pari stereo-pannerille, jolloin Spread toimii samalla luontevana stereoleveytenä. (Poijuja 3–4 ei tuoda lähteiksi – X/Y-sääntö.)
+  - Tahdistus: Speed vapaa oletuksena, mahdollisesti skaalattavissa tempoon (tarkka tahtilukitus ei ole tälle luonteva).
+- Visualisointi: Bezier = kaksi piirtyvää käyrää (X kirkas, Y himmeä); Swell = aaltoviiva ja neljä poijua.
+
+**Env 3 = FLEX – Mode: BOUNCE / LOOP (+ v4: STEPS, S&H, LFO-moodit)**
+- **BOUNCE** (Ladik B-160 Bouncer -inspiraatio): pomppivan pallon simulaattori. Laukaisu joko pudottaa pallon korkeudelta (DROP: käyrä alkaa ylhäältä) tai ampuu sen maasta (FIRE: ensimmäinen kaari 0 → huippu → 0, kestää kaksi kertaa pidempään). Jokaisessa pompussa nopeus kerrotaan kimmoisuuskertoimella → pomput lyhenevät ja madaltuvat geometrisesti, rytmi kiihtyy kunnes pallo pysähtyy. Alkuperäisessä ensimmäinen pudotus kestää n. 0,1–1,8 s, ja suurella kimmoisuudella pomppiminen voi jatkua yli 2 minuuttia.
+  - **Paneelin 4 nuppia:** **Time** (ensimmäisen kaaren kesto ≈ "pudotuskorkeus", esim. 0,1–2 s; FIRE kaksinkertaistaa) · **Flex** (kimmoisuus: matala = muutama pomppu, korkea = pomppii minuutteja) · **Stop** (korkeus, jonka alla pallo pysähtyy → pitkän hännän pituus) · **Launch** (DROP = pudotetaan ylhäältä / FIRE = ammutaan maasta) + Target-rivillä bipolaarinen Amount.
+  - **SETUP:** **Retrig**-tila – RESTART (uusi laukaisu aloittaa alusta) / KICK (uusi laukaisu "lyö" palloa ilmassa ja lisää energiaa → jongleeraus, pomppiminen ei lopu niin kauan kuin iskuja tulee) / IGNORE (pallo pomppii loppuun) · **Velocity → korkeus** (on/off) · **Trig width** (pomppu-triggerin pituus) · **Arc shape** (paraabeli = fysikaalinen / pyöristetty = pehmeämpi modulaatio).
+  - Lähdöt: pallon korkeus (jatkuva käyrä) **ja trigger jokaisessa pompussa** → kytkettävissä Env 1/2:n laukaisuun ja **oskillaattorien reset-lähteeksi** → kiihtyvä "pallo pomppii kaaoksen päällä" -rytmi. Env 3 on siis samalla rytmigeneraattori.
+  - Laukaisu kuten muilla envelopeilla (laukaisuoktaavin nuotti, kello, portti, painike…).
+  - Fysiikka on kevyt: kaaren kesto kerrotaan kertoimella joka pompussa, korkeus kertoimen neliöllä.
+  - Visualisointi: pienenevät kaaret + merkki jokaisessa pompussa.
+- **LOOP** (päätetty): itseään toistava Attack–Decay (Maths-tyylinen syklaava funktio) → hitaasti hengittävä muoto, joka voi toimia myös epäsymmetrisenä LFO:na.
+
+**Laukaisuketjut ja silmukkasuoja**
+- Uudet laukaisulähteet: Bounce-pomppu, Bézier-uusi piste (+ mahdollisesti LFO-jakson alku; v4: triggerigeneraattori).
+- Envelope ei saa laukaista itseään suoraan tai kierroksen kautta (esim. Env 3 → Env 1 → Env 3) → hallitsematon laukaisutulva. Ratkaisu: laukaisut kulkevat vain "eteenpäin" (Env 3 → Env 1/2, ei takaisin), tai silmukkatarkistus, joka estää kehän valinnan.
+
+**Käyttöliittymä v3** (mockup tehty, 1280×820)
+- Modulaatiorivi: viisi 240 px levyistä moduulia (LFO 1, LFO 2, Env 1, Env 2, Env 3): otsikko + Mode-painike (valittavissa) + laukaisun arvo + LED, pieni skooppinäyttö, 4 nuppia, Target (klikattava, korostusvalinta) + bipolaarinen Amount-palkki. Env 3 Bouncessa lisärivi "Trig out".
+- Mahtuu yhdelle näytölle, kun skooppi ja morphin osiolukitukset eivät vie pääpaneelin tilaa. Tiivistä mutta luettavaa; nupit pienempiä kuin v2:ssa.
+
+## Myöhemmät ideat
+- **Gate-nuottien korkeus → kokonaisviritys** (päälle/pois; ei heti)
+- Rengaslenkki 6→1
+- Squid Axon -tyylinen analogitila rekisteriin; rekisterin yksittäiset bitit lähdöiksi
+- Path ohjaamaan myös logiikkaa (esim. rekisterin kello)
+- Rekisterin kellotus DAWin tempoon tai MIDI-nuoteista (vaihtoehtona oskillaattorikellolle)
+- Hypster-tyyppinen hyperkaos vaihtoehtoiseksi drift-moottoriksi
+- Filtterin ladder-tila
+- Avaruusefektit: pitkä kaiku/reverb, ionosfäärihäipyminen, Doppler
+- Satunnaiset "lähetykset" (piippaukset, numeroasema-kuviot), freeze-painike
+- Snapshotin valinta MIDI-nuotilla (esim. laukaisuoktaavin nuotti hyppää / liukuu morph-tilaan A–D)
+- Presetit, tumma/vaalea teema
+- (PLL-radiovirittin, triggerigeneraattori komparaattoreineen ym. → avaruusradio-v4-ideat.md)
