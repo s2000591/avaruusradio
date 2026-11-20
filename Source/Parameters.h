@@ -259,19 +259,20 @@ enum class Param : std::size_t
     count
 };
 
-// HI-alue 20–5000 Hz, logaritminen: keskiarvo = sqrt(20 * 5000) ≈ 316 Hz.
+// HI-alue 50–5000 Hz, logaritminen: keskiarvo = sqrt(50 * 5000) = 500 Hz.
+// (20.11.2026: alaraja 20 -> 50 Hz, jotta LO 0,05–50 Hz ja HI kohtaavat; Muutosloki M-19.)
 inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> paramTable {{
     //  id                    ver  name          min     max       centre    step  default  unit  smoothing  choices       lowRange
     { ParamIDs::volume,       1,   "Volume",     0.0f,   1.0f,     0.5f,     0.0f, 0.25f,   "",   0.02f },
-    { ParamIDs::frequency,    1,   "Osc 1 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 110.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::frequency,    1,   "Osc 1 Freq", 50.0f,  5000.0f,  500.0f,   0.0f, 110.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
     { ParamIDs::gateMode,     1,   "Gate Mode",  0.0f,   1.0f,     0.5f,     1.0f, 0.0f,    "",   0.0f,       "GATE|DRONE" },
     { ParamIDs::attack,       1,   "Attack",     1.0f,   10000.0f, 100.0f,   0.0f, 10.0f,   "ms", 0.0f },
     { ParamIDs::release,      1,   "Release",    10.0f,  30000.0f, 500.0f,   0.0f, 200.0f,  "ms", 0.0f },
-    { ParamIDs::osc2Freq,     1,   "Osc 2 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 147.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
-    { ParamIDs::osc3Freq,     1,   "Osc 3 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 196.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
-    { ParamIDs::osc4Freq,     1,   "Osc 4 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 262.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
-    { ParamIDs::osc5Freq,     1,   "Osc 5 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 330.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
-    { ParamIDs::osc6Freq,     1,   "Osc 6 Freq", 20.0f,  5000.0f,  316.228f, 0.0f, 220.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc2Freq,     1,   "Osc 2 Freq", 50.0f,  5000.0f,  500.0f,   0.0f, 147.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc3Freq,     1,   "Osc 3 Freq", 50.0f,  5000.0f,  500.0f,   0.0f, 196.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc4Freq,     1,   "Osc 4 Freq", 50.0f,  5000.0f,  500.0f,   0.0f, 262.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc5Freq,     1,   "Osc 5 Freq", 50.0f,  5000.0f,  500.0f,   0.0f, 330.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
+    { ParamIDs::osc6Freq,     1,   "Osc 6 Freq", 50.0f,  5000.0f,  500.0f,   0.0f, 220.0f,  "Hz", 0.05f,      nullptr,      &oscFreqLowRange },
     // Osc 1:n alue. (ID "oscRange" on historiallinen: alun perin yhteinen
     // kaikille; 20.11.2026 alkaen jokaisella oskillaattorilla oma Range.)
     { ParamIDs::oscRange,     1,   "Osc 1 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },

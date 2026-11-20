@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: infraääni-oskillaattorit pois Tapista (I-030)
-    Param::tap, Param::oscRange, Param::frequency,
+    // Testi: HI-alue 50 Hz – 5 kHz ja 50 Hz:n alaraja (M-19), Tap (I-030)
+    Param::osc6Freq, Param::fmDepth56, Param::chaos, Param::tap,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

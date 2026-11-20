@@ -188,7 +188,10 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     int numAudible = 0;
     for (std::size_t i = 0; i < oscAudible.size(); ++i)
     {
-        oscAudible[i] = params.oscFrequencyHz[i] >= minAudibleHz;
+        // Sama alaraja kuin itse oskillaattorilla (HI >= 50 Hz, LO >= 0,05 Hz),
+        // jotta HI-oskillaattori ei koskaan jää Tapista pois (esim. Tune alaspäin).
+        const double floorHz = params.oscLowRange[i] ? loRangeMinHz : hiRangeMinHz;
+        oscAudible[i] = juce::jmax (static_cast<double> (params.oscFrequencyHz[i]), floorHz) >= minAudibleHz;
         numAudible += oscAudible[i] ? 1 : 0;
     }
     allSumScale = numAudible > 0 ? 1.0f / std::sqrt (static_cast<float> (numAudible)) : 0.0f;

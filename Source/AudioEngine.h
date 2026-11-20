@@ -219,7 +219,7 @@ private:
     // infraäänelle, jolloin sen reunat kuuluvat yksittäisinä naksuina
     // ("rätinä"). LO-alueella raja vain estää täydellisen jäätymisen.
     std::array<bool, numOscillators> oscLowRange {};
-    static constexpr double hiRangeMinHz = 20.0;
+    static constexpr double hiRangeMinHz = 50.0;   // 20.11.2026: 20 -> 50 Hz (M-19)
     static constexpr double loRangeMinHz = 0.05;
 
     // Amount 100 %:n vaikutus (alustavat arvot, viritetään myöhemmin korvalla):

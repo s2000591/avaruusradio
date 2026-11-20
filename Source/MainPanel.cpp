@@ -375,7 +375,8 @@ void MainPanel::timerCallback()
                                                state.getRawParameterValue (spec (oscRangeParams[i]).id)->load()) < 0.5f;
             const float hz = toRealValue (activeSpec (freqSpec, lowRange),
                                           state.getRawParameterValue (freqSpec.id)->load()) * tuneMultiplier;
-            const bool audible = hz >= 20.0f;
+            // Sama alaraja kuin moottorissa (HI >= 50 Hz, LO >= 0,05 Hz).
+            const bool audible = juce::jmax (hz, lowRange ? 0.05f : 50.0f) >= 20.0f;
 
             tapLeds[i]->setUnavailable (! audible,
                                         "OSC " + juce::String (static_cast<int> (i) + 1)

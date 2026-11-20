@@ -38,7 +38,7 @@ namespace PresetData
     inline constexpr PresetValue radioSqueal[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
         { Param::attack, 774.3f }, { Param::release, 154.3f },
-        { Param::osc2Freq, 39.09f }, { Param::osc3Freq, 74.12f }, { Param::osc4Freq, 520.8f },
+        { Param::osc2Freq, 39.09f }, { Param::osc2Range, 0.0f }, { Param::osc3Freq, 74.12f }, { Param::osc4Freq, 520.8f },
         { Param::osc5Freq, 100.5f }, { Param::osc6Freq, 199.6f },
         { Param::fmDepth12, 1.222f }, { Param::fmDepth23, 1.800f }, { Param::fmDepth34, 0.2736f },
         { Param::fmDepth45, 0.1528f }, { Param::fmDepth56, 4.0f },
@@ -60,7 +60,7 @@ namespace PresetData
     inline constexpr PresetValue wakingUp[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
         { Param::attack, 774.3f }, { Param::release, 154.3f },
-        { Param::osc2Freq, 161.0f }, { Param::osc3Freq, 95.60f }, { Param::osc4Freq, 29.80f },
+        { Param::osc2Freq, 161.0f }, { Param::osc3Freq, 95.60f }, { Param::osc4Freq, 29.80f }, { Param::osc4Range, 0.0f },
         { Param::osc5Freq, 769.7f }, { Param::osc6Freq, 199.6f },
         { Param::fmDepth12, 2.228f }, { Param::fmDepth23, 1.800f }, { Param::fmDepth34, 0.7956f },
         { Param::fmDepth45, 1.800f }, { Param::fmDepth56, 0.515f },
@@ -72,8 +72,8 @@ namespace PresetData
     inline constexpr PresetValue deadAir[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
         { Param::attack, 774.3f }, { Param::release, 154.3f },
-        { Param::osc2Freq, 24.75f }, { Param::osc3Freq, 2051.0f }, { Param::osc4Freq, 1467.0f },
-        { Param::osc5Freq, 23.29f }, { Param::osc6Freq, 71.89f },
+        { Param::osc2Freq, 24.75f }, { Param::osc2Range, 0.0f }, { Param::osc3Freq, 2051.0f }, { Param::osc4Freq, 1467.0f },
+        { Param::osc5Freq, 23.29f }, { Param::osc5Range, 0.0f }, { Param::osc6Freq, 71.89f },
         { Param::fmDepth12, 1.222f }, { Param::fmDepth23, 1.800f }, { Param::fmDepth34, 0.2736f },
         { Param::fmDepth45, 1.977f }, { Param::fmDepth56, 4.0f },
         { Param::chaos, 0.0f },
@@ -92,6 +92,8 @@ namespace PresetData
     // --- Logiikkaporttien testipresetit (vaihe 5a) -------------------------
     // Yhteistä: Logic Level n. 66 %, Osc Level n. 37 %, pitkä release (6 s),
     // Gate B = OSC 3 NAND OSC 5, Tune alaspäin (sweet spot n. -7 st).
+    // Huom (20.11.2026): alle 50 Hz:n oskillaattorit ovat LO-alueella, koska HI-alue
+    // alkaa 50 Hz:stä (Muutosloki M-19).
     // Valintojen arvot ovat indeksejä: OSC 1 = 0 ... OSC 6 = 5;
     // tyypit XOR = 0, XNOR = 1, AND = 2, NAND = 3, OR = 4, NOR = 5.
 
@@ -175,7 +177,7 @@ namespace PresetData
     inline constexpr PresetValue driftingSqueal[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
         { Param::attack, 774.3f }, { Param::release, 154.3f },
-        { Param::osc2Freq, 39.09f }, { Param::osc3Freq, 74.12f }, { Param::osc4Freq, 520.8f },
+        { Param::osc2Freq, 39.09f }, { Param::osc2Range, 0.0f }, { Param::osc3Freq, 74.12f }, { Param::osc4Freq, 520.8f },
         { Param::osc5Freq, 100.5f }, { Param::osc6Freq, 199.6f },
         { Param::fmDepth12, 1.222f }, { Param::fmDepth23, 1.800f }, { Param::fmDepth34, 0.2736f },
         { Param::fmDepth45, 0.1528f }, { Param::fmDepth56, 4.0f },
