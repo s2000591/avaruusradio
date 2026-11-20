@@ -23,6 +23,14 @@ Kehittäjä on edistynyt aloittelija (Python-tausta, C++ uutta): Claude kirjoitt
 - Koodikommentit englanniksi tai suomeksi, kunhan ne ovat selkeitä.
 - Käyttöliittymän tekstit (parametrien nimet, painikkeet) **englanniksi**.
 
+## 4. Kirjanpito (docs/)
+- Kun kehittäjä sanoo **"lopetetaan"** tai **"kirjaa sessio"**:
+  1. Kysy session alku- ja loppuaika, tai tarkista nykyinen kellonaika itse (`date`) ja ehdota sitä loppuajaksi.
+  2. Lisää rivi tiedostoon `docs/TYOAIKA.md` ja päivitä sen alla oleva rivi "Yhteensä: X h". Tunnit kirjataan yhden desimaalin tarkkuudella ja desimaalipilkulla.
+  3. Kirjoita lyhyt merkintä tiedostoon `docs/devlog/DEVLOG.md`, uusin ylimpänä: päivämäärä, otsikko, 3–6 riviä selkokielellä siitä, mitä saatiin aikaan ja mitä opittiin. Viittaa mediaan (`docs/devlog/media/`), jos sellaista on.
+  4. Tee commit.
+- Kun kehittäjä mainitsee kulun, lisää se tiedostoon `docs/KULUT.md` ja päivitä yhteissumma.
+
 ## Käännös
 ```
 cmake -B build -G "Visual Studio 18 2026" -A x64
