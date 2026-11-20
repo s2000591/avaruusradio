@@ -86,6 +86,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     for (auto& bitLed : registerBitLeds)
         shiftRegister.addAndMakeVisible (bitLed);
 
+    // Tietorivi (oskillaattorin taajuus) varataan heti, jotta asettelu huomioi sen.
+    for (auto* knob : { registerKnobs[0], registerKnobs[1], gateAKnobs[0], gateAKnobs[1], gateBKnobs[0], gateBKnobs[1] })
+        knob->setInfoText ({});
+
     setupSmallLabel (clockRateLabel, "");
     clockRateLabel.setJustificationType (juce::Justification::centredRight);
     clockRateLabel.setColour (juce::Label::textColourId, UiTheme::value);
@@ -411,6 +415,20 @@ void MainPanel::timerCallback()
     updateClockMeter();
     updateRoles();
 
+    // Valitun oskillaattorin todellinen taajuus Clock/Data- ja porttien tulonuppien alle.
+    auto showOscFrequency = [this, &meters] (Knob* knob, Param choice)
+    {
+        const int osc = juce::jlimit (0, 5, juce::roundToInt (toRealValue (spec (choice),
+                                          state.getRawParameterValue (spec (choice).id)->load())));
+        knob->setInfoText (formatFrequency (meters.oscFrequency[static_cast<std::size_t> (osc)].load()));
+    };
+    showOscFrequency (registerKnobs[0], Param::regClock);
+    showOscFrequency (registerKnobs[1], Param::regData);
+    showOscFrequency (gateAKnobs[0], Param::gateAIn1);
+    showOscFrequency (gateAKnobs[1], Param::gateAIn2);
+    showOscFrequency (gateBKnobs[0], Param::gateBIn1);
+    showOscFrequency (gateBKnobs[1], Param::gateBIn2);
+
     // VU-mittarit (I-038).
     for (int m = 0; m < 3; ++m)
         sourceMeters[static_cast<std::size_t> (m)].update (meters.takeSourcePeak (m), 1.0f / 30.0f);
@@ -642,6 +660,16 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         if (i + 1 < osc.size())
             depthKnobs[i]->setInactive (! osc[i + 1],
                 "No effect: OSC " + juce::String (static_cast<int> (i) + 2) + " does not reach the output.");
+
+        // Takaisinkytkennän kohde-LED: kohteen moduloinnilla ei ole vaikutusta,
+        // jos oskillaattori ei itse vaikuta kuuluvaan ääneen.
+        for (auto& ui : feedbackUi)
+        {
+            ui.destLeds[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
+            ui.destLeds[i]->setStatusText (osc[i] ? juce::String()
+                : "OSC " + juce::String (static_cast<int> (i) + 1)
+                  + " does not reach the output - feeding it has no effect on the sound.");
+        }
     }
 }
 
@@ -758,6 +786,14 @@ void MainPanel::updateRoles()
                 targets.push_back (feedbackUi[k].sourceLeds[i]);
                 targets.push_back (feedbackUi[k].source);
             }
+
+            // Saapuva: tämä oskillaattori on takaisinkytkennän kohteena.
+            std::vector<bool> destSelected;
+            for (auto p : fbDestSelectParams[k])
+                destSelected.push_back (value (p) >= 0.5f);
+            const auto dw = computeScanWeights (value (a ? Param::fbADest : Param::fbBDest) / 100.0f, destSelected);
+            if (dw[i] > tiny)
+                roles.add (a ? "<FBA" : "<FBB");
         }
 
         const auto text = roles.joinIntoString (" ");

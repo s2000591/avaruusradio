@@ -80,6 +80,7 @@ target_sources(Avaruusradio
         Source/Presets.h
         Source/DevTestFocus.h
         Source/Drift.h
+        Source/ParamHelp.h
 )
 
 target_compile_definitions(Avaruusradio

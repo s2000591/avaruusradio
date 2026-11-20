@@ -1,5 +1,6 @@
 #include "UiComponents.h"
 #include "DevTestFocus.h"
+#include "ParamHelp.h"
 
 // =============================================================================
 // AvaruusLookAndFeel
@@ -166,6 +167,8 @@ Knob::Knob (APVTS& state, Param param, juce::String displayName, int diameter, b
     // (esim. DAW-automaatio liikuttaa nuppia).
     attachment = std::make_unique<APVTS::SliderAttachment> (state, spec (param).id, slider);
     slider.setDoubleClickReturnValue (true, parameter.getDefaultValue());
+    helpText = paramHelp (param);
+    slider.setTooltip (helpText);
     slider.onValueChange = [this] { refreshValueText(); };
 
     valueLabel.setJustificationType (juce::Justification::centred);
@@ -200,6 +203,7 @@ void Knob::resized()
     slider.setBounds (area.removeFromTop (knobSize + 6).withSizeKeepingCentre (knobSize + 6, knobSize + 6));
     valueLabel.setBounds (area.removeFromTop (12).expanded (8, 0));
     nameLabel.setBounds (area.removeFromTop (14).expanded (8, 0));
+    infoLabel.setBounds (area.removeFromTop (12).expanded (8, 0));
 }
 
 void Knob::paint (juce::Graphics& g)
@@ -225,6 +229,7 @@ ChoiceSwitch::ChoiceSwitch (APVTS& state, Param param, juce::StringArray optionN
     {
         auto* button = buttons.add (new juce::TextButton (optionNames[i]));
         button->setClickingTogglesState (false);
+        button->setTooltip (paramHelp (param));
         button->onClick = [this, i]
         {
             // Valinta i -> 0–1-arvo (esim. 2 vaihtoehtoa: 0 tai 1).
@@ -263,6 +268,8 @@ LedToggle::LedToggle (APVTS& state, Param param, juce::String shortName)
 {
     setClickingTogglesState (true);
     attachment = std::make_unique<APVTS::ButtonAttachment> (state, spec (param).id, *this);
+    helpText = paramHelp (param);
+    setTooltip (helpText);
 }
 
 void LedToggle::setScanBrightness (float newBrightness)
@@ -282,7 +289,14 @@ void LedToggle::setUnavailable (bool shouldBeUnavailable, const juce::String& re
         unavailable = shouldBeUnavailable;
         repaint();
     }
-    setTooltip (shouldBeUnavailable ? reason : juce::String());
+    setStatusText (shouldBeUnavailable ? reason : juce::String());
+}
+
+void LedToggle::setStatusText (const juce::String& status)
+{
+    const auto tooltipText = status.isNotEmpty() ? status + "\n\n" + helpText : helpText;
+    if (getTooltip() != tooltipText)
+        setTooltip (tooltipText);
 }
 
 void LedToggle::paintButton (juce::Graphics& g, bool isMouseOver, bool)
@@ -367,7 +381,8 @@ void Panel::setInactive (bool shouldBeInactive, const juce::String& reason)
 void Knob::setInactive (bool shouldBeInactive, const juce::String& reason)
 {
     setAlpha (shouldBeInactive ? inactiveAlpha : 1.0f);
-    slider.setTooltip (shouldBeInactive ? reason : juce::String());
+    // Himmennettynä ensin syy, sitten selitys.
+    slider.setTooltip (shouldBeInactive && reason.isNotEmpty() ? reason + "\n\n" + helpText : helpText);
 }
 
 // =============================================================================
@@ -492,4 +507,21 @@ void LevelMeter::paint (juce::Graphics& g)
         g.setColour (title);
         g.fillRect (juce::Rectangle<float> (toX (holdDb) - 1.0f, bounds.getY(), 2.0f, bounds.getHeight()));
     }
+}
+
+void Knob::setInfoText (const juce::String& text)
+{
+    if (! hasInfo)
+    {
+        hasInfo = true;
+        infoLabel.setJustificationType (juce::Justification::centred);
+        infoLabel.setColour (juce::Label::textColourId, UiTheme::muted);
+        infoLabel.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.0f, juce::Font::plain));
+        infoLabel.setMinimumHorizontalScale (0.7f);
+        infoLabel.setInterceptsMouseClicks (false, false);
+        addAndMakeVisible (infoLabel);
+        resized();
+    }
+    if (infoLabel.getText() != text)
+        infoLabel.setText (text, juce::dontSendNotification);
 }

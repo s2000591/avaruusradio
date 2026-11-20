@@ -1,0 +1,107 @@
+#pragma once
+
+#include <juce_core/juce_core.h>
+
+#include "Parameters.h"
+
+// -----------------------------------------------------------------------------
+// Parametrien vihjetekstit (tooltipit) – englanniksi, kuten muukin käyttöliittymä.
+// Kaikki tekstit yhdessä paikassa (suunnitelma: "tekstit yhdessä tiedostossa"),
+// jotta niitä voi myöhemmin käyttää myös ohjeessa (GUIDE, HOW-IT-WORKS).
+// -----------------------------------------------------------------------------
+inline juce::String paramHelp (Param p)
+{
+    // Oskillaattorin numero taajuus-, alue- ja syvyysparametreille.
+    for (int i = 0; i < numOscillators; ++i)
+    {
+        const juce::String n (i + 1);
+        if (p == oscFreqParams[static_cast<std::size_t> (i)])
+            return "OSC " + n + " base frequency. LO = slow modulator range (0.05-50 Hz), "
+                   "HI = audio range (50 Hz - 5 kHz). FM, feedback and Drift move it from here.";
+        if (p == oscRangeParams[static_cast<std::size_t> (i)])
+            return "OSC " + n + " range. LO: slow LFO range (0.05-50 Hz, blue ring). "
+                   "HI: audio range (50 Hz - 5 kHz).";
+        if (i < numOscillators - 1 && p == fmDepthParams[static_cast<std::size_t> (i)])
+            return "FM depth " + n + " > " + juce::String (i + 2) + ": how many octaves OSC " + n
+                   + " pushes OSC " + juce::String (i + 2) + " up and down. 0 = no modulation. "
+                   "Multiplied by Chaos.";
+    }
+
+    // Skannausjoukkojen kytkimet.
+    for (std::size_t k = 0; k < 2; ++k)
+    {
+        const juce::String fb = (k == 0) ? "A" : "B";
+        for (auto sp : fbSourceSelectParams[k])
+            if (p == sp)
+                return "Include this source in the Feedback " + fb + " scan (click to toggle).";
+        for (auto dp : fbDestSelectParams[k])
+            if (p == dp)
+                return "Include this oscillator's FM input in the Feedback " + fb + " scan (click to toggle).";
+    }
+    for (auto tp : tapSelectParams)
+        if (p == tp)
+            return "Include this point in the Tap scan (click to toggle).";
+
+    switch (p)
+    {
+        case Param::volume:
+            return "Output volume. The safety limiter always keeps the output below -1 dBFS.";
+        case Param::gateMode:
+            return "GATE: sound only while a note is held. DRONE: always sounding. "
+                   "The two lowest octaves (MIDI notes 0-23) never open the gate - they are reserved for triggers.";
+        case Param::attack:
+            return "Gate attack: how long the sound takes to rise when a note starts (or DRONE is switched on).";
+        case Param::release:
+            return "Gate release: how long the sound takes to fade after the last note is released.";
+        case Param::chaos:
+            return "Master amount for all FM depths and feedback amounts. "
+                   "100 % = knobs as set, 0 % = no modulation, 200 % = double. The quickest way from calm to wild.";
+        case Param::tune:
+            return "Transposes all six oscillators together (+/- 24 semitones), keeping their ratios.";
+        case Param::gateAIn1: case Param::gateAIn2:
+            return "Gate A input: the gate reads only the sign of this oscillator (above zero = 1).";
+        case Param::gateBIn1: case Param::gateBIn2:
+            return "Gate B input: the gate reads only the sign of this oscillator (above zero = 1).";
+        case Param::gateAType: case Param::gateBType:
+            return "Logic function of the gate: XOR, XNOR, AND, NAND, OR or NOR. The output is a +/-1 square.";
+        case Param::oscLevel:
+            return "Level of the oscillator sound chosen by Tap.";
+        case Param::logicLevel:
+            return "Level of the logic gates (average of Gate A and Gate B).";
+        case Param::dacLevel:
+            return "Level of the register DAC (the 8 register bits as a stepped wave).";
+        case Param::regClock:
+            return "Register clock: every rising edge of this oscillator shifts the register by one step. "
+                   "The real clock rate is shown in the Register title row.";
+        case Param::regData:
+            return "Register data: the sign of this oscillator becomes the new bit at each clock step.";
+        case Param::regLoop:
+            return "Loop: chance that the register repeats its own pattern instead of reading new Data. "
+                   "0 % = always changing, 100 % = locked loop, in between = slowly mutating.";
+        case Param::regSlew:
+            return "Slew: smooths the DAC steps (ms). Useful with a slow clock or when the DAC modulates "
+                   "something via feedback; with a fast clock it smooths the sound away.";
+        case Param::fbASource: case Param::fbBSource:
+            return "Feedback source: scans the selected sources (OSC 1-6, GATE A/B, DAC) and crossfades "
+                   "between neighbours. Click the SRC LEDs to choose which are scanned.";
+        case Param::fbADest: case Param::fbBDest:
+            return "Feedback destination: scans the selected oscillators' FM inputs and splits the signal "
+                   "between neighbours. Click the DST LEDs to choose which are scanned.";
+        case Param::fbAAmount: case Param::fbBAmount:
+            return "Feedback depth in octaves (multiplied by Chaos). Feedback closes the loop - "
+                   "this is where real chaos starts.";
+        case Param::tap:
+            return "Where in the oscillator chain you listen: OSC 1-6 or ALL (sum). "
+                   "Click the LEDs to choose which points are scanned.";
+        case Param::driftAmount:
+            return "How much the slow chaotic Drift moves the tuning (+/- 6 semitones at 100 %) "
+                   "and the feedback scan knobs (+/- 25 %).";
+        case Param::driftRate:
+            return "Drift Cycle: length of one Drift orbit in seconds (1 s - 20 min). Larger = slower.";
+        case Param::aliasMode:
+            return "CLEAN: band-limited squares and smoothed FM jumps. "
+                   "RAW: naive squares and raw jumps (aliasing, harsher).";
+        default:
+            return {};
+    }
+}

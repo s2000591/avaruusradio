@@ -134,12 +134,18 @@ public:
     void setRole (juce::Colour ringColour, const juce::String& name);
 
     int getPreferredWidth() const  { return juce::jmax (knobSize + 8, 58); }
-    int getPreferredHeight() const { return knobSize + 30; }
+    int getPreferredHeight() const { return knobSize + 30 + (hasInfo ? 12 : 0); }
+
+    // Lisätietorivi nimen alla (esim. valitun oskillaattorin taajuus).
+    // Ensimmäinen kutsu varaa rivin asetteluun.
+    void setInfoText (const juce::String& text);
 
 private:
     juce::RangedAudioParameter& parameter;
     juce::Slider slider;
-    juce::Label valueLabel, nameLabel;
+    juce::Label valueLabel, nameLabel, infoLabel;
+    bool hasInfo = false;
+    juce::String helpText;   // vihjeteksti (ParamHelp.h)
     std::unique_ptr<APVTS::SliderAttachment> attachment;
     int knobSize;
     bool isFocused;
@@ -181,12 +187,16 @@ public:
     // oskillaattori Tapissa). Piirretään katkoviivaisena; tooltip kertoo syyn.
     void setUnavailable (bool shouldBeUnavailable, const juce::String& reason = {});
 
+    // Tilaviesti vihjetekstin alkuun (tyhjä = pelkkä selitys).
+    void setStatusText (const juce::String& status);
+
     void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
 
 private:
     std::unique_ptr<APVTS::ButtonAttachment> attachment;
     float scanBrightness = 0.0f;
     bool unavailable = false;
+    juce::String helpText;
 };
 
 // -----------------------------------------------------------------------------
