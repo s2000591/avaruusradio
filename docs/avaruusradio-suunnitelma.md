@@ -92,6 +92,8 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 - 20.11.2026, pikatesti vaiheen 4b jälkeen (6 osc + FM-ketju): oskillaattorien taajuusalueilla (HI 20 Hz – 5 kHz, LO 0,05–50 Hz) ja FM-syvyyksillä (0–4 oktaavia, keskiasento 1 okt) **ei havaittu suurempia käyttökelvottomia alueita**. Soundi kuulosti jo tässä vaiheessa avaruudelta ja radiokohinalta. Tarkempi haarukointi TUNE-työkalulla myöhemmin.
 - 20.11.2026, kaaos-makron jälkeen: soundi kuulostaa yllättävän **"hienostuneelta"** – todennäköisesti PolyBLEP-kanttien ansiosta (nykyinen tila = käytännössä CLEAN). **Sekä anti-aliasoitu (CLEAN) että raaka, laskostuva (RAW) soundi on syytä säilyttää** → CLEAN/RAW-kytkin (vaihe 9) tärkeä; RAW = naiivi kantti ilman PolyBLEPiä. Kokeillaan, kumpi on oletus.
 - 20.11.2026, pikatesti kaaos-makron kanssa: **paras soundi, kun Osc 6 > 200 Hz** (kuuntelukohta = osc 6). **Chaos yli 100 %** tekee soundista selvästi kohinaisemman ja paremman. Selvästi käyttökelvottomia alueita ei edelleenkään löytynyt. → Testipreseteissä Osc 6 > 200 Hz ja Chaos n. 120–180 %. Harkittava: Chaos-alueen laajennus yli 200 %:n tai keskikohdan siirto (oletus pysyy maltillisena turvallisuussyistä).
+- 20.11.2026: **Osc 6 Freq vaikuttaa soundiin eniten** (se on sekä ketjun viimeinen kantoaalto että ainoa kuuntelukohta → käytännössä soittimen viritysnuppi). Yleisviritys ja TAP (ALL) muuttavat tätä.
+- 20.11.2026: **äänentaso pysyy hallinnassa kaikilla parametreilla** (kantti on aina ±1, FM muuttaa vain taajuutta). Tilanne muuttuu, kun tulevat ALL-summaus, logiikka ja takaisinkytkennät → limitteri todella töihin. Testattu lähinnä **Range = HI**; **LO-alue on vielä suurelta osin testaamatta**.
 
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
