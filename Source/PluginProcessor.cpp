@@ -127,7 +127,7 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.registerClock  = choiceIndex (Param::regClock);
     params.registerData   = choiceIndex (Param::regData);
     params.registerLoop   = paramValue (Param::regLoop) / 100.0f;
-    params.registerSlewMs = paramValue (Param::regSlew);
+    params.registerSlew   = paramValue (Param::regSlew) / 100.0f;
 
     // Lähtötasot prosentteina -> 0..1.
     params.oscLevel   = paramValue (Param::oscLevel) / 100.0f;

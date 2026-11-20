@@ -79,8 +79,8 @@ inline juce::String paramHelp (Param p)
             return "Loop: chance that the register repeats its own pattern instead of reading new Data. "
                    "0 % = always changing, 100 % = locked loop, in between = slowly mutating.";
         case Param::regSlew:
-            return "Slew: smooths the DAC steps (ms). Useful with a slow clock or when the DAC modulates "
-                   "something via feedback; with a fast clock it smooths the sound away.";
+            return "Slew: smooths the DAC steps, relative to the clock: 0 % = sharp steps, "
+                   "100 % = each step just glides into the next. Works the same at any clock rate.";
         case Param::fbASource: case Param::fbBSource:
             return "Feedback source: scans the selected sources (OSC 1-6, GATE A/B, DAC) and crossfades "
                    "between neighbours. Click the SRC LEDs to choose which are scanned.";

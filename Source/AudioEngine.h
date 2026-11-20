@@ -44,7 +44,7 @@ struct EngineParams
     int registerClock = 0;       // oskillaattorin indeksi 0–5
     int registerData = 1;
     float registerLoop = 0.0f;   // todennäköisyys 0..1
-    float registerSlewMs = 0.0f; // DAC-liukuma millisekunteina
+    float registerSlew = 0.0f;   // DAC-liukuma 0..1 yhden askeleen pituudesta (I-044)
 
     float oscLevel = 1.0f;     // 0..1
     float logicLevel = 0.0f;   // 0..1 (portit A ja B)
@@ -182,6 +182,10 @@ private:
 
     float dacOutput = 0.0f;           // liukuva DAC-lähtö -1..+1
     float slewCoefficient = 0.0f;     // 0 = ei liukumaa
+    float registerSlew = 0.0f;        // 0..1 askeleen pituudesta
+
+    // Laskee slew-kertoimen kellon todellisesta taajuudesta (I-044).
+    void updateSlewCoefficient() noexcept;
 
     // Loopin satunnaisuus kiinteällä siemenellä: sama asetus tuottaa saman
     // kuvion joka käynnistyksen/resetin jälkeen (toistettavuus).

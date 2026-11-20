@@ -112,9 +112,29 @@ void AudioEngine::updateScanTargets (bool jumpImmediately) noexcept
         set (tapWeights[i], tapTargets[i]);
 }
 
+void AudioEngine::updateSlewCoefficient() noexcept
+{
+    // Slew yksinapaisena alipäästönä, aikavakio suhteessa yhden rekisteriaskeleen
+    // pituuteen (1 / kellon todellinen taajuus): 100 % -> aikavakio = askel / 3,
+    // jolloin DAC ehtii liukua n. 95 % matkasta ennen seuraavaa askelta.
+    // Näin Slew toimii samoin 5 Hz:n ja 5 kHz:n kellolla.
+    if (registerSlew <= 0.0f)
+    {
+        slewCoefficient = 0.0f;   // terävät portaat
+        return;
+    }
+
+    const double clockHz = juce::jmax (0.05, static_cast<double> (currentFrequencies[static_cast<std::size_t> (registerClock)]));
+    const double timeConstant = registerSlew * (1.0 / clockHz) / 3.0;
+    slewCoefficient = static_cast<float> (std::exp (-1.0 / (timeConstant * sampleRate)));
+}
+
 void AudioEngine::updateDrift() noexcept
 {
     drift.step();
+
+    // Kellon taajuus voi muuttua (FM, takaisinkytkentä, Drift) -> slew seuraa.
+    updateSlewCoefficient();
 
     // Viritys: X siirtää parittomia oskillaattoreita (1, 3, 5), Y parillisia
     // (2, 4, 6) -> oskillaattorien keskinäiset suhteet vaeltavat hitaasti.
@@ -170,11 +190,8 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     registerData = params.registerData;
     registerLoop = params.registerLoop;
 
-    // Slew yksinapaisena alipäästönä: kerroin = e^(-1 / (aika * näytetaajuus)).
-    // 0 ms -> kerroin 0 -> DAC hyppää suoraan uuteen arvoon.
-    slewCoefficient = params.registerSlewMs <= 0.0f
-                          ? 0.0f
-                          : static_cast<float> (std::exp (-1000.0 / (params.registerSlewMs * sampleRate)));
+    registerSlew = params.registerSlew;
+    updateSlewCoefficient();
 
     // Skannausnuppien asetukset talteen (Drift lisää niihin siirtymänsä).
     scanFeedback = params.feedback;

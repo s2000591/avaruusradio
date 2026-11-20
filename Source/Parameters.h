@@ -314,11 +314,13 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // reuna siirtää bittejä. Data: mistä uusi bitti luetaan.
     // Loop: todennäköisyys, että uusi bitti on rekisterin oma viimeinen bitti
     // datan sijaan (100 % = kuvio lukittuu ja toistuu).
-    // Slew: DAC-portaiden liukuma (0 = terävät portaat); keskiasento 50 ms.
+    // Slew: DAC-portaiden liukuma suhteessa yhden rekisteriaskeleen pituuteen
+    // (0 % = terävät portaat, 100 % = porras ehtii juuri liukua seuraavaan).
+    // 21.11.2026: aiemmin kiinteä aika 0–500 ms (I-044, Muutosloki M-22).
     { ParamIDs::regClock,     1,   "Register Clock", 0.0f, 5.0f,   2.5f,     1.0f, 0.0f,    "",   0.0f,       oscChoices },
     { ParamIDs::regData,      1,   "Register Data",  0.0f, 5.0f,   2.5f,     1.0f, 1.0f,    "",   0.0f,       oscChoices },
     { ParamIDs::regLoop,      1,   "Register Loop",  0.0f, 100.0f, 50.0f,    0.0f, 0.0f,    "%",  0.0f },
-    { ParamIDs::regSlew,      1,   "Register Slew",  0.0f, 500.0f, 50.0f,    0.0f, 0.0f,    "ms", 0.0f },
+    { ParamIDs::regSlew,      1,   "Register Slew",  0.0f, 100.0f, 50.0f,    0.0f, 0.0f,    "%",  0.0f },
 
     // DAC:n oma taso lähtömiksauksessa (oletus 0 % -> vanhat soundit säilyvät).
     { ParamIDs::dacLevel,     1,   "DAC Level",   0.0f,  100.0f,   50.0f,    0.0f, 0.0f,    "%",  0.02f },
