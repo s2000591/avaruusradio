@@ -95,6 +95,7 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 - 20.11.2026: **Osc 6 Freq vaikuttaa soundiin eniten** (se on sekä ketjun viimeinen kantoaalto että ainoa kuuntelukohta → käytännössä soittimen viritysnuppi). Yleisviritys ja TAP (ALL) muuttavat tätä.
 - 20.11.2026: **äänentaso pysyy hallinnassa kaikilla parametreilla** (kantti on aina ±1, FM muuttaa vain taajuutta). Tilanne muuttuu, kun tulevat ALL-summaus, logiikka ja takaisinkytkennät → limitteri todella töihin. Testattu lähinnä **Range = HI**; **LO-alue on vielä suurelta osin testaamatta**.
 - 20.11.2026, **lievä, harva rakeinen rätinä – epävarma: sweet vai bad?** (`graphs/osc6-70-500hz-lievää_rätinää...filtergraph`, Radio Squeal -pohja, Osc 6 n. 70–500 Hz, Depth 5>6 = 4 okt, Chaos 78 %). Todennäköinen syy: suurella FM-syvyydellä osc 6 hyppii n. 50 Hz ↔ 4 kHz osc 5:n tahdissa (~180 krt/s), ja matalassa tilassa reunat osuvat epäsäännöllisesti → harvaa rätinää. Ei katsota virheeksi. Limitteri ei vaikuta siihen (taso vain n. −24 dBFS; rätinä on ajoitusta, ei tasoa). Myöhemmin: vertailu CLEAN/RAW-tilassa (PolyBLEP voi jäädä vajaaksi, kun taajuus hyppää kesken korjauksen), Tuner-filtteri kesyttää tarvittaessa, TUNE-työkalulla Mark sweet / bad.
+- 20.11.2026: **Tune toimii hyvin** ja muuttaa ääntä hyvällä tavalla; **alue ±24 puolisävelaskelta alustavasti sopiva**.
 
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
