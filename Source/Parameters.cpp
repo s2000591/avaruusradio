@@ -159,7 +159,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
                                       if (percent <= 0)   return scanNames[index];
                                       if (percent >= 100) return scanNames[index + 1];
-                                      return scanNames[index] + " > " + scanNames[index + 1] + " " + juce::String (percent) + "%";
+
+                                      // Välitila lyhyesti, jotta teksti mahtuu editorin
+                                      // arvolaatikkoon (n. 10 merkkiä): "OSC 2" -> "O2",
+                                      // "GATE A" -> "GA", "DAC" pysyy. Esim. "O2>DAC 40%".
+                                      auto shortName = [] (const juce::String& name)
+                                      {
+                                          if (name.startsWith ("OSC "))  return "O" + name.fromLastOccurrenceOf (" ", false, false);
+                                          if (name.startsWith ("GATE ")) return "G" + name.fromLastOccurrenceOf (" ", false, false);
+                                          return name;
+                                      };
+
+                                      return shortName (scanNames[index]) + ">" + shortName (scanNames[index + 1])
+                                             + " " + juce::String (percent) + "%";
                                   }
 
                                   // Pienille arvoille 2 desimaalia, isoille 1 ("0.25", "440.0").
