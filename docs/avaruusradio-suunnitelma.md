@@ -378,6 +378,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 - Prosessorikuorma CLEAN-tilassa (ylinäytteistys × 2 moottoria stereossa) – mitattava.
 - Demoäänet ja lyhyt video itch.io-/KVR-sivulle.
 - Automaattinen "kaaostesti": tuhansia satunnaisia asetuksia → ei NaN-arvoja, ei räjähdyksiä, turvaketju pitää aina.
+- **"Pelkkää naksuntaa" -tilojen välttäminen (kehittäjän huomio 20.11.2026, ei kriittinen nyt):** syntikan saa tilaan, josta kuuluu vain rytmistä napsuntaa (esim. hitaasti kellotettu DAC suurella DAC Levelillä, tai FM/takaisinkytkentä painaa kello-oskillaattorin hyvin hitaaksi). Ideoita: (1) oskillaattoreille absoluuttinen alaraja (esim. 0,05 Hz), ettei FM/takaisinkytkentä jäädytä kelloa; (2) DAC:lle pieni minimislew (n. 1–2 ms) tai kellon nopeuteen sidottu automaattinen pehmennys → naksut pehmenevät tömähdyksiksi; (3) TUNE-työkalun bad-merkinnät → alueet ja sisäiset turvarajat (esim. DAC Levelin maksimi hitaalla kellolla); (4) presetit ja Randomize eivät ohjaa tällaisiin tiloihin; (5) help-tila/tooltip kertoo, että hidas DAC on ohjaussignaali (käytä Feedbackin lähteenä).
 
 ## Avoimet kysymykset
 **Päätetään myöhemmin (käyttäjän päätös 19.11.2026):**
