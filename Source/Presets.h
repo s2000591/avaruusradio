@@ -34,7 +34,7 @@ namespace PresetData
     // Yhteiset asetukset testipreseteille: DRONE, pehmeä alku.
     // (Kehittäjän graafeissa Volume 1,0 = oskillaattorin huippu -24 dBFS.)
 
-    // graphs/hyvä_radio_kiljunta
+    // graphs/good_radio_squeal
     inline constexpr PresetValue radioSqueal[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
         { Param::attack, 774.3f }, { Param::release, 154.3f },
@@ -56,7 +56,7 @@ namespace PresetData
         { Param::chaos, 148.9f },
     };
 
-    // graphs/radio(3)_tylsä..._kaaos80_alkaa_saamaan_eloa
+    // graphs/radio3_dull_no_chaos_2_same_with_chaos80_comes_alive
     inline constexpr PresetValue wakingUp[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
         { Param::attack, 774.3f }, { Param::release, 154.3f },
@@ -67,7 +67,7 @@ namespace PresetData
         { Param::chaos, 80.0f },
     };
 
-    // graphs/tylsä_preset_ilman_kaaosta_kaaosta_lisäämällä_herää_eloon
+    // graphs/dull_no_chaos_adding_chaos_brings_it_alive
     // Chaos 0 % = pelkkä osc 6. Demo: nosta Chaosia hitaasti.
     inline constexpr PresetValue deadAir[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
@@ -88,15 +88,68 @@ namespace PresetData
         { Param::fmDepth56, 1.0f },
     };
 
+    // --- Logiikkaporttien testipresetit (vaihe 5a) -------------------------
+    // Yhteistä: Logic Level n. 66 %, Osc Level n. 37 %, pitkä release (6 s),
+    // Gate B = OSC 3 NAND OSC 5, Tune alaspäin (sweet spot n. -7 st).
+    // Valintojen arvot ovat indeksejä: OSC 1 = 0 ... OSC 6 = 5;
+    // tyypit XOR = 0, XNOR = 1, AND = 2, NAND = 3, OR = 4, NOR = 5.
+
+    // graphs/sweet_modulating_lofi_noise
+    inline constexpr PresetValue lofiModulatingNoise[] {
+        { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
+        { Param::attack, 8.149f }, { Param::release, 6097.0f },
+        { Param::osc2Freq, 70.34f }, { Param::osc3Freq, 1046.0f }, { Param::osc4Freq, 55.04f },
+        { Param::osc5Freq, 336.2f }, { Param::osc6Freq, 126.0f },
+        { Param::fmDepth12, 1.944f }, { Param::fmDepth23, 0.07888f }, { Param::fmDepth34, 1.114f },
+        { Param::fmDepth45, 2.365f }, { Param::fmDepth56, 0.7956f },
+        { Param::chaos, 101.1f }, { Param::tune, -6.667f },
+        { Param::gateAIn1, 3.0f }, { Param::gateAIn2, 4.0f }, { Param::gateAType, 1.0f },   // OSC 4 XNOR OSC 5
+        { Param::gateBIn1, 2.0f }, { Param::gateBIn2, 4.0f }, { Param::gateBType, 3.0f },   // OSC 3 NAND OSC 5
+        { Param::oscLevel, 36.67f }, { Param::logicLevel, 66.11f },
+    };
+
+    // graphs/sweet_noise_with_overtones
+    inline constexpr PresetValue noiseWithOvertones[] {
+        { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
+        { Param::attack, 8.149f }, { Param::release, 6097.0f },
+        { Param::osc2Freq, 70.34f }, { Param::osc3Freq, 1046.0f }, { Param::osc4Freq, 55.04f },
+        { Param::osc5Freq, 336.2f }, { Param::osc6Freq, 2054.0f },
+        { Param::fmDepth12, 0.9112f }, { Param::fmDepth23, 0.07888f }, { Param::fmDepth34, 0.7189f },
+        { Param::fmDepth45, 2.737f }, { Param::fmDepth56, 0.6895f },
+        { Param::chaos, 88.89f }, { Param::tune, -8.0f },
+        { Param::gateAIn1, 5.0f }, { Param::gateAIn2, 4.0f }, { Param::gateAType, 3.0f },   // OSC 6 NAND OSC 5
+        { Param::gateBIn1, 2.0f }, { Param::gateBIn2, 4.0f }, { Param::gateBType, 3.0f },   // OSC 3 NAND OSC 5
+        { Param::oscLevel, 36.67f }, { Param::logicLevel, 66.11f },
+    };
+
+    // graphs/bubbling_robot_with_rhytmic_overtones
+    inline constexpr PresetValue bubblingRobot[] {
+        { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
+        { Param::attack, 8.149f }, { Param::release, 6097.0f },
+        { Param::osc2Freq, 70.34f }, { Param::osc3Freq, 1046.0f }, { Param::osc4Freq, 55.04f },
+        { Param::osc5Freq, 336.2f }, { Param::osc6Freq, 2054.0f },
+        { Param::fmDepth12, 0.9112f }, { Param::fmDepth23, 0.07888f }, { Param::fmDepth34, 1.114f },
+        { Param::fmDepth45, 2.365f }, { Param::fmDepth56, 0.7956f },
+        { Param::chaos, 101.1f }, { Param::tune, -10.4f },
+        { Param::gateAIn1, 5.0f }, { Param::gateAIn2, 4.0f }, { Param::gateAType, 1.0f },   // OSC 6 XNOR OSC 5
+        { Param::gateBIn1, 2.0f }, { Param::gateBIn2, 4.0f }, { Param::gateBType, 3.0f },   // OSC 3 NAND OSC 5
+        { Param::oscLevel, 36.67f }, { Param::logicLevel, 66.11f },
+    };
+
     // INIT: kaikki oletusarvoissa (turvallinen perustila: matala taso, GATE).
     inline constexpr std::array<PresetValue, 0> init {};
 }
 
-inline constexpr std::array<Preset, 6> factoryPresets {{
+// Uudet presetit lisätään loppuun, jotta vanhojen numerot (tallentuvat
+// projektiin) eivät muutu.
+inline constexpr std::array<Preset, 9> factoryPresets {{
     { "INIT",                       PresetData::init },
     { "Radio Squeal",               PresetData::radioSqueal },
     { "Deep Space Static",          PresetData::deepSpaceStatic },
     { "Waking Up",                  PresetData::wakingUp },
     { "Dead Air (turn up Chaos)",   PresetData::deadAir },
     { "Test: LO Range Trill",       PresetData::loRangeTrill },
+    { "Lo-Fi Modulating Noise",     PresetData::lofiModulatingNoise },
+    { "Noise With Overtones",       PresetData::noiseWithOvertones },
+    { "Bubbling Robot",             PresetData::bubblingRobot },
 }};
