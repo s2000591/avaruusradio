@@ -72,6 +72,27 @@ private:
 };
 
 // -----------------------------------------------------------------------------
+// XyScope: pieni X/Y-näyttö (mockupin vihreät näytöt). Pisteet lisätään
+// ajastimesta; vanhat pisteet haalistuvat jälkiviivaksi. Käyttö: Driftin
+// kiertorata (I-031) – näyttää, mitä "kaaos" tarkoittaa.
+// -----------------------------------------------------------------------------
+class XyScope final : public juce::Component
+{
+public:
+    XyScope();
+
+    // x, y = -1..+1. Lisää pisteen jälkiviivaan ja piirtää uudelleen.
+    void push (float x, float y);
+    void paint (juce::Graphics&) override;
+
+private:
+    static constexpr int historyLength = 180;   // n. 12 s 15 Hz:llä
+    std::array<juce::Point<float>, historyLength> history {};
+    int writeIndex = 0;
+    int count = 0;
+};
+
+// -----------------------------------------------------------------------------
 // Knob: nuppi + arvo (meripihka) + nimi, kytkettynä parametriin.
 // Tuplaklikkaus palauttaa oletusarvon. Testikorostettu nuppi (DevTestFocus.h)
 // saa meripihkaisen kehyksen.

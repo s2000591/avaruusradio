@@ -30,9 +30,12 @@ public:
     void reset() noexcept
     {
         // Kiinteä alkutila -> sama liike joka käynnistyksen jälkeen (toistettavuus).
-        x = 1.0;
-        y = 1.0;
-        z = 1.0;
+        // Piste valmiiksi attraktorin radalla: Drift liikkuu täydellä laajuudella
+        // heti (alkutilasta 1, 1, 1 spiraali kasvoi täyteen kokoon vasta n.
+        // kolmen kierroksen jälkeen).
+        x = 0.0;
+        y = -9.0;
+        z = 0.03;
     }
 
     // cycleSeconds = yhden kierroksen likimääräinen kesto sekunteina.
@@ -79,6 +82,6 @@ private:
     static constexpr double b = 0.2;
     static constexpr double c = 5.7;
 
-    double x = 1.0, y = 1.0, z = 1.0;
+    double x = 0.0, y = -9.0, z = 0.03;
     double dt = 0.001;
 };

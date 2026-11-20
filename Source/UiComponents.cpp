@@ -365,3 +365,67 @@ void Knob::setInactive (bool shouldBeInactive, const juce::String& reason)
     setAlpha (shouldBeInactive ? inactiveAlpha : 1.0f);
     slider.setTooltip (shouldBeInactive ? reason : juce::String());
 }
+
+// =============================================================================
+// XyScope (I-031)
+// =============================================================================
+
+XyScope::XyScope()
+{
+    setInterceptsMouseClicks (false, false);
+}
+
+void XyScope::push (float x, float y)
+{
+    history[static_cast<std::size_t> (writeIndex)] = { juce::jlimit (-1.0f, 1.0f, x), juce::jlimit (-1.0f, 1.0f, y) };
+    writeIndex = (writeIndex + 1) % historyLength;
+    count = juce::jmin (count + 1, historyLength);
+    repaint();
+}
+
+void XyScope::paint (juce::Graphics& g)
+{
+    // Mockupin näyttöjen värit: tummanvihreä tausta, vihreä viiva.
+    const juce::Colour screen { 0xff0e1411 }, screenEdge { 0xff23302a }, trace { 0xff7fe0a0 };
+
+    const auto bounds = getLocalBounds().toFloat();
+    g.setColour (screen);
+    g.fillRoundedRectangle (bounds, 4.0f);
+    g.setColour (screenEdge);
+    g.drawRoundedRectangle (bounds.reduced (0.5f), 4.0f, 1.0f);
+
+    // Keskiristikko himmeänä.
+    g.setColour (trace.withAlpha (0.12f));
+    g.drawHorizontalLine (juce::roundToInt (bounds.getCentreY()), bounds.getX() + 3, bounds.getRight() - 3);
+    g.drawVerticalLine (juce::roundToInt (bounds.getCentreX()), bounds.getY() + 3, bounds.getBottom() - 3);
+
+    if (count < 2)
+        return;
+
+    const auto area = bounds.reduced (6.0f);
+    auto toScreen = [&area] (juce::Point<float> p)
+    {
+        return juce::Point<float> (area.getCentreX() + p.x * area.getWidth() * 0.5f,
+                                   area.getCentreY() - p.y * area.getHeight() * 0.5f);
+    };
+
+    // Jälkiviiva vanhimmasta uusimpaan; vanhat osat haalistuvat.
+    const int oldest = (writeIndex - count + historyLength) % historyLength;
+    auto previous = toScreen (history[static_cast<std::size_t> (oldest)]);
+    for (int n = 1; n < count; ++n)
+    {
+        const auto current = toScreen (history[static_cast<std::size_t> ((oldest + n) % historyLength)]);
+        const float age = static_cast<float> (n) / static_cast<float> (count);   // 0 = vanha, 1 = uusi
+        g.setColour (trace.withAlpha (0.08f + 0.8f * age * age));
+        g.drawLine ({ previous, current }, 1.4f);
+        previous = current;
+    }
+
+    // Nykyinen kohta kirkkaana pisteenä.
+    g.setColour (trace);
+    g.fillEllipse (juce::Rectangle<float> (5.0f, 5.0f).withCentre (previous));
+
+    g.setColour (trace.withAlpha (0.45f));
+    g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.0f, juce::Font::plain));
+    g.drawText ("X/Y", bounds.reduced (5.0f, 3.0f), juce::Justification::topRight, false);
+}

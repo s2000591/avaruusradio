@@ -24,10 +24,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         addAndMakeVisible (panel);
 
     // --- DRIFT ------------------------------------------------------------------
-    setupSmallLabel (driftLedXLabel, "X");
-    setupSmallLabel (driftLedYLabel, "Y");
-    for (auto* c : std::initializer_list<juce::Component*> { &driftLedX, &driftLedY, &driftLedXLabel, &driftLedYLabel })
-        drift.addAndMakeVisible (c);
+    drift.addAndMakeVisible (driftScope);
     driftAmount = &addKnob (drift, Param::driftAmount, "Amount", 30);
     driftCycle  = &addKnob (drift, Param::driftRate, "Cycle", 30);
 
@@ -162,13 +159,13 @@ void MainPanel::resized()
 
     // --- Ylärivi: leveydet mockupin mukaan; Oscillators saa loput tilasta. ------
     auto top = area.removeFromTop (topRowHeight);
-    drift.setBounds (top.removeFromLeft (100));
+    drift.setBounds (top.removeFromLeft (150));   // leveämpi X/Y-näytön vuoksi (I-031)
     top.removeFromLeft (gap);
-    control.setBounds (top.removeFromLeft (150));
+    control.setBounds (top.removeFromLeft (140));
     top.removeFromLeft (gap);
-    output.setBounds (top.removeFromRight (250));
+    output.setBounds (top.removeFromRight (236));
     top.removeFromRight (gap);
-    midi.setBounds (top.removeFromRight (150));
+    midi.setBounds (top.removeFromRight (140));
     top.removeFromRight (gap);
     oscillators.setBounds (top);
 
@@ -251,17 +248,10 @@ void MainPanel::layoutDrift()
 {
     auto area = drift.getContentArea();
 
-    // X/Y-LEDit rivissä ylhäällä, nupit allekkain.
-    auto leds = area.removeFromTop (28);
-    auto left = leds.removeFromLeft (leds.getWidth() / 2);
-    driftLedX.setBounds (left.removeFromTop (12).withSizeKeepingCentre (11, 11));
-    driftLedXLabel.setBounds (left);
-    driftLedY.setBounds (leds.removeFromTop (12).withSizeKeepingCentre (11, 11));
-    driftLedYLabel.setBounds (leds);
-
-    const int h = area.getHeight() / 2;
-    layoutRow (area.removeFromTop (h), { driftAmount });
-    layoutRow (area, { driftCycle });
+    // Ylhäällä X/Y-näyttö (kiertorata), alla nupit vierekkäin.
+    driftScope.setBounds (area.removeFromTop (84).withSizeKeepingCentre (juce::jmin (area.getWidth(), 120), 84));
+    area.removeFromTop (6);
+    layoutRow (area.removeFromTop (driftAmount->getPreferredHeight()), { driftAmount, driftCycle });
 }
 
 void MainPanel::layoutControl()
@@ -279,8 +269,8 @@ void MainPanel::layoutOscillators()
     // jolloin ketju 1 -> 6 näkyy suoraan.
     auto area = oscillators.getContentArea().withTrimmedTop (6);
 
-    constexpr int oscColumn = 64;
-    constexpr int depthColumn = 34;
+    constexpr int oscColumn = 58;
+    constexpr int depthColumn = 32;
     const int totalWidth = numOscillators * oscColumn + (numOscillators - 1) * depthColumn;
     auto row = area.withSizeKeepingCentre (totalWidth, area.getHeight());
 
@@ -293,7 +283,7 @@ void MainPanel::layoutOscillators()
         knob->setBounds (column.removeFromTop (knob->getPreferredHeight())
                                .withSizeKeepingCentre (oscColumn, knob->getPreferredHeight()));
         column.removeFromTop (6);
-        rangeSwitches[index]->setBounds (column.removeFromTop (20).reduced (6, 0));
+        rangeSwitches[index]->setBounds (column.removeFromTop (20).reduced (1, 0));
 
         if (i < numOscillators - 1)
         {
@@ -350,8 +340,7 @@ void MainPanel::timerCallback()
     // Elävät LEDit äänisäikeen tilasta (UiMeters).
     auto& meters = processorRef.uiMeters;
     noteLed.setBrightness (meters.gate.load());
-    driftLedX.setBrightness (0.5f + 0.5f * meters.driftX.load());   // -1..+1 -> 0..1
-    driftLedY.setBrightness (0.5f + 0.5f * meters.driftY.load());
+    driftScope.push (meters.driftX.load(), meters.driftY.load());
 
     // Rekisterin bitit: vasemmalla vanhin (bitti 7), oikealla uusin (bitti 0)
     // -> uudet bitit tulevat oikealta ja liukuvat vasemmalle.

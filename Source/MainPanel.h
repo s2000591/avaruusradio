@@ -72,8 +72,7 @@ private:
     // --- Ylärivin palikat (osoittimet yllä olevien listojen sisältöön) -----
     Knob* driftAmount = nullptr;
     Knob* driftCycle = nullptr;
-    Led driftLedX, driftLedY;
-    juce::Label driftLedXLabel, driftLedYLabel;
+    XyScope driftScope;   // Driftin kiertorata (I-031)
 
     Knob* tune = nullptr;
     Knob* chaos = nullptr;
