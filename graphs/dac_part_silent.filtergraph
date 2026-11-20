@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<FILTERGRAPH>
+  <FILTER uid="1" x="0.5" y="0.1" useARA="0">
+    <PLUGIN name="Audio Input" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="246006c0"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="2" isShell="0" hasARAExtension="0" uid="246006c0"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="disabled"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="2" x="0.25" y="0.1" useARA="0">
+    <PLUGIN name="MIDI Input" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="a9e4f9eb"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="0" isShell="0" hasARAExtension="0" uid="a9e4f9eb"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="disabled"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="3" x="0.505" y="0.8971774193548387" useARA="0">
+    <PLUGIN name="Audio Output" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="724248cb"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="0" isShell="0" hasARAExtension="0" uid="724248cb"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="L R"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="4" x="0.25" y="0.9" useARA="0">
+    <PLUGIN name="MIDI Output" descriptiveName="" format="Internal" category="I/O devices"
+            manufacturer="JUCE" version="1.0" file="" uniqueId="9d5bbb00"
+            isInstrument="0" fileTime="0" infoUpdateTime="0" numInputs="0"
+            numOutputs="0" isShell="0" hasARAExtension="0" uid="9d5bbb00"/>
+    <STATE>0.</STATE>
+    <LAYOUT>
+      <INPUTS>
+        <BUS index="0" layout="disabled"/>
+      </INPUTS>
+      <OUTPUTS>
+        <BUS index="0" layout="disabled"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <FILTER uid="5" x="0.77375" y="0.3684210526315789" useARA="0" uiLastX_Normal="445"
+          uiLastY_Normal="178" uiopen_Normal="0">
+    <PLUGIN name="Avaruusradio" format="VST3" category="Instrument|Synth"
+            manufacturer="Avaruusradio" version="0.1.0" file="C:\dev\avaruusradio\build\Avaruusradio_artefacts\Debug\VST3\Avaruusradio.vst3\Contents\x86_64-win\Avaruusradio.vst3"
+            uniqueId="7d365fe6" isInstrument="1" fileTime="1a1f9cc7269" infoUpdateTime="1a1f9d692cd"
+            numInputs="0" numOutputs="2" isShell="0" hasARAExtension="0"
+            uid="6879f276"/>
+    <STATE>2019.VMjLgn8A...O+fWarAhckI2bo8la8HRLt.iHfTlai8FYo41Y8HRUTYTK3HxO9.BOVMEUy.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.</STATE>
+    <LAYOUT>
+      <INPUTS/>
+      <OUTPUTS>
+        <BUS index="0" layout="L R"/>
+      </OUTPUTS>
+    </LAYOUT>
+  </FILTER>
+  <CONNECTION srcFilter="2" srcChannel="4096" dstFilter="5" dstChannel="4096"/>
+  <CONNECTION srcFilter="5" srcChannel="0" dstFilter="3" dstChannel="0"/>
+  <CONNECTION srcFilter="5" srcChannel="1" dstFilter="3" dstChannel="1"/>
+</FILTERGRAPH>
