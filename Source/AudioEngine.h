@@ -47,7 +47,9 @@ struct EngineParams
     float registerSlew = 0.0f;   // DAC-liukuma 0..1 yhden askeleen pituudesta (I-044)
 
     float oscLevel = 1.0f;     // 0..1
-    float logicLevel = 0.0f;   // 0..1 (portit A ja B)
+    // Porttien tasot erikseen (solo vaatii): normaalisti kumpikin = Logic Level / 2,
+    // jolloin summa vastaa aiempaa (A + B) / 2 × Logic Level.
+    std::array<float, 2> gateLevels {};
     float dacLevel = 0.0f;     // 0..1
 
     // Takaisinkytkennät A ja B (Trace/Path).
@@ -164,7 +166,7 @@ private:
                numOscillators - 1> smoothedDepths;
 
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedOscLevel;
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedLogicLevel;
+    std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, 2> smoothedGateLevels;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedDacLevel;
 
     // Porttien valinnat (porrastettuja: ei pehmennystä, vaihtuvat heti).

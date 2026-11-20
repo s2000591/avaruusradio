@@ -146,6 +146,26 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     for (auto& meter : sourceMeters)
         output.addAndMakeVisible (meter);
 
+    // Solo-painikkeet: kuuntelutyökalu, ei tallennu (prosessorin liput).
+    const std::array<Panel*, 4> soloPanels { &output, &gateA, &gateB, &shiftRegister };
+    const juce::StringArray soloTips {
+        "Solo the oscillator sound (Tap). Soloed sources play at least at 50 %, others are muted. Not saved.",
+        "Solo Gate A. Soloed sources play at least at 50 %, others are muted. Not saved.",
+        "Solo Gate B. Soloed sources play at least at 50 %, others are muted. Not saved.",
+        "Solo the register DAC. Soloed sources play at least at 50 %, others are muted. Not saved." };
+    for (std::size_t i = 0; i < soloButtons.size(); ++i)
+    {
+        auto& button = soloButtons[i];
+        button.setButtonText ("S");
+        button.setClickingTogglesState (true);
+        button.setTooltip (soloTips[static_cast<int> (i)]);
+        button.onClick = [this, i]
+        {
+            processorRef.solo[i].store (soloButtons[i].getToggleState());
+        };
+        soloPanels[i]->addAndMakeVisible (button);
+    }
+
     // 30 Hz: hitaiden oskillaattorien LEDit vilkkuvat sulavasti.
     startTimerHz (30);
 }
@@ -227,6 +247,19 @@ void MainPanel::resized()
     layoutRegister();
     layoutFeedback (0);
     layoutFeedback (1);
+
+    layoutSoloButton (0, output, 0);
+    layoutSoloButton (1, gateA, 0);
+    layoutSoloButton (2, gateB, 0);
+    layoutSoloButton (3, shiftRegister, 8 * 17 + 12 + 150 + 8);   // bittien ja kellomittarin vasemmalle puolelle
+}
+
+void MainPanel::layoutSoloButton (int index, Panel& panel, int rightInset)
+{
+    auto titleRow = panel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                         .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
+    titleRow.removeFromRight (rightInset);
+    soloButtons[static_cast<std::size_t> (index)].setBounds (titleRow.removeFromRight (22));
 }
 
 void MainPanel::layoutGate (Panel& panel, std::array<Knob*, 3>& gateKnobs)
@@ -415,6 +448,10 @@ void MainPanel::timerCallback()
     updateClockMeter();
     updateRoles();
 
+    for (std::size_t i = 0; i < soloButtons.size(); ++i)
+        if (soloButtons[i].getToggleState() != processorRef.solo[i].load())
+            soloButtons[i].setToggleState (processorRef.solo[i].load(), juce::dontSendNotification);
+
     // Valitun oskillaattorin todellinen taajuus Clock/Data- ja porttien tulonuppien alle.
     auto showOscFrequency = [this, &meters] (Knob* knob, Param choice)
     {
@@ -528,14 +565,20 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
 
     // --- 1. Suoraan kuuluvat ---------------------------------------------------
     std::array<bool, numOscillators> osc {};
-    const bool oscLevelOn = value (Param::oscLevel) > tiny;
+
+    // Solo: vain soolatut kuuluvat suoraan (vähintään 50 %:n tasolla).
+    const bool anySolo = processorRef.isAnySolo();
+    auto soloed = [this] (int s) { return processorRef.solo[static_cast<std::size_t> (s)].load(); };
+
+    const bool oscLevelOn = anySolo ? soloed (AvaruusradioProcessor::soloTap) : value (Param::oscLevel) > tiny;
     const bool allTapped = tapWeights[static_cast<std::size_t> (numOscillators)] > tiny;
     for (std::size_t i = 0; i < osc.size(); ++i)
         osc[i] = oscLevelOn && (tapWeights[i] > tiny || (allTapped && oscAudible[i]));
 
     const bool logicOn = value (Param::logicLevel) > tiny;
-    std::array<bool, 2> gate { logicOn, logicOn };
-    bool dac = value (Param::dacLevel) > tiny;
+    std::array<bool, 2> gate { anySolo ? soloed (AvaruusradioProcessor::soloGateA) : logicOn,
+                               anySolo ? soloed (AvaruusradioProcessor::soloGateB) : logicOn };
+    bool dac = anySolo ? soloed (AvaruusradioProcessor::soloDac) : value (Param::dacLevel) > tiny;
 
     // Takaisinkytkentöjen painot. Jos Drift liikuttaa skannauskohtaa, otetaan
     // mukaan kaikki kohdat, jotka voivat saada painoa Driftin ulottuvilla

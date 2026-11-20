@@ -14,7 +14,8 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
         smoothed.reset (sampleRate, depthSmoothingSeconds);
 
     smoothedOscLevel.reset (sampleRate, levelSmoothingSeconds);
-    smoothedLogicLevel.reset (sampleRate, levelSmoothingSeconds);
+    for (auto& level : smoothedGateLevels)
+        level.reset (sampleRate, levelSmoothingSeconds);
     smoothedDacLevel.reset (sampleRate, levelSmoothingSeconds);
 
     for (auto& fb : smoothedFeedback)
@@ -159,7 +160,8 @@ void AudioEngine::reset (const EngineParams& params) noexcept
         smoothedDepths[i].setCurrentAndTargetValue (params.fmDepthOctaves[i]);
 
     smoothedOscLevel.setCurrentAndTargetValue (params.oscLevel);
-    smoothedLogicLevel.setCurrentAndTargetValue (params.logicLevel);
+    for (std::size_t g = 0; g < smoothedGateLevels.size(); ++g)
+        smoothedGateLevels[g].setCurrentAndTargetValue (params.gateLevels[g]);
     smoothedDacLevel.setCurrentAndTargetValue (params.dacLevel);
 
     // Drift tunnettuun alkutilaan (toistettavuus).
@@ -228,7 +230,8 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
         smoothedDepths[i].setTargetValue (params.fmDepthOctaves[i]);
 
     smoothedOscLevel.setTargetValue (params.oscLevel);
-    smoothedLogicLevel.setTargetValue (params.logicLevel);
+    for (std::size_t g = 0; g < smoothedGateLevels.size(); ++g)
+        smoothedGateLevels[g].setTargetValue (params.gateLevels[g]);
     smoothedDacLevel.setTargetValue (params.dacLevel);
     smoothedDriftAmount.setTargetValue (params.driftAmount);
 
@@ -342,7 +345,6 @@ float AudioEngine::renderSample() noexcept
     // Portin lähtö on ±1-kantti (1 -> +1, 0 -> -1).
     // Huom: porttien hypyt eivät ole PolyBLEP-pyöristettyjä, joten niissä on
     // laskostumista ("raaka" logiikkasointi). CLEAN/RAW-kytkin myöhemmin.
-    float logicSum = 0.0f;
 
     for (std::size_t g = 0; g < gates.size(); ++g)
     {
@@ -352,7 +354,6 @@ float AudioEngine::renderSample() noexcept
         const float gateOutput = evaluateGate (gate.type, a, b) ? 1.0f : -1.0f;
 
         previousGateOutputs[g] = gateOutput;   // takaisinkytkennälle seuraavalla näytteellä
-        logicSum += gateOutput;
     }
 
     // --- Siirtorekisteri ----------------------------------------------------
@@ -386,7 +387,6 @@ float AudioEngine::renderSample() noexcept
 
     // Logiikkasignaali = porttien A ja B keskiarvo. DAC:lla on oma tasonsa,
     // koska sen porrastettu ääni on omanlaisensa ja kuului 1/3-osuutena huonosti.
-    const float logicSignal = logicSum / static_cast<float> (gates.size());
 
     // --- Lähtömiksaus (tavallinen summa; difference rectifier vaiheessa 9) --
     // TAP: oskillaattoriääni valitusta kohdasta ketjua (ristihäivytys
@@ -406,7 +406,8 @@ float AudioEngine::renderSample() noexcept
 
     const std::array<float, 3> contributions {
         oscSignal * smoothedOscLevel.getNextValue(),
-        logicSignal * smoothedLogicLevel.getNextValue(),
+        previousGateOutputs[0] * smoothedGateLevels[0].getNextValue()
+            + previousGateOutputs[1] * smoothedGateLevels[1].getNextValue(),
         dacOutput * smoothedDacLevel.getNextValue()
     };
 

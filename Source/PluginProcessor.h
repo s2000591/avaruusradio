@@ -62,6 +62,18 @@ public:
     // presetti on jo valittuna (toisin kuin hostin setCurrentProgram).
     void loadFactoryPreset (int index);
 
+    // Solo (kuuntelutyökalu): ei parametri, ei tallennu, ei automaatiota.
+    // Soolattu lähde kuuluu vähintään 50 %:n tasolla, muut mykistetään.
+    enum SoloSource { soloTap = 0, soloGateA, soloGateB, soloDac, numSoloSources };
+    std::array<std::atomic<bool>, numSoloSources> solo {};
+    bool isAnySolo() const noexcept
+    {
+        for (const auto& s : solo)
+            if (s.load())
+                return true;
+        return false;
+    }
+
     // Käyttäjän soundin nimi (tallennettu/ladattu tiedosto); tyhjä = tehdaspresetti.
     // Käsitellään viestisäikeessä (UI). Tallentuu myös tilaan.
     juce::String userPresetName;

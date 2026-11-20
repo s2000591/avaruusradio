@@ -130,9 +130,26 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.registerSlew   = paramValue (Param::regSlew) / 100.0f;
 
     // Lähtötasot prosentteina -> 0..1.
-    params.oscLevel   = paramValue (Param::oscLevel) / 100.0f;
-    params.logicLevel = paramValue (Param::logicLevel) / 100.0f;
-    params.dacLevel   = paramValue (Param::dacLevel) / 100.0f;
+    const float oscLevel   = paramValue (Param::oscLevel) / 100.0f;
+    const float logicLevel = paramValue (Param::logicLevel) / 100.0f;
+    const float dacLevel   = paramValue (Param::dacLevel) / 100.0f;
+
+    if (isAnySolo())
+    {
+        // Solo: vain soolatut kuuluvat, vähintään 50 %:n tasolla (myös jos
+        // tasonuppi on 0) -> osan voi kuunnella, vaikka se ei ole miksauksessa.
+        auto soloLevel = [this] (SoloSource s, float level) { return solo[s].load() ? juce::jmax (level, 0.5f) : 0.0f; };
+        params.oscLevel      = soloLevel (soloTap, oscLevel);
+        params.gateLevels[0] = soloLevel (soloGateA, logicLevel);
+        params.gateLevels[1] = soloLevel (soloGateB, logicLevel);
+        params.dacLevel      = soloLevel (soloDac, dacLevel);
+    }
+    else
+    {
+        params.oscLevel   = oscLevel;
+        params.gateLevels = { logicLevel * 0.5f, logicLevel * 0.5f };   // = (A + B) / 2 × Logic
+        params.dacLevel   = dacLevel;
+    }
 
     return params;
 }

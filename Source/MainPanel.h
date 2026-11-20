@@ -115,6 +115,10 @@ private:
     Knob* volume = nullptr;
     std::array<LevelMeter, 3> sourceMeters;   // Osc, Logic, DAC (I-038)
 
+    // Solo-painikkeet (järjestys = AvaruusradioProcessor::SoloSource: Tap, Gate A, Gate B, DAC).
+    std::array<juce::TextButton, 4> soloButtons;
+    void layoutSoloButton (int index, Panel& panel, int rightInset);
+
     // --- Logiikkarivi ------------------------------------------------------
     std::array<Knob*, 3> gateAKnobs {};   // In 1, In 2, Type
     std::array<Knob*, 3> gateBKnobs {};
