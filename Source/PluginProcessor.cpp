@@ -88,6 +88,9 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.feedback[1].destPosition   = paramValue (Param::fbBDest) / 100.0f;
     params.feedback[1].amountOctaves  = paramValue (Param::fbBAmount) * chaosMultiplier;
 
+    // CLEAN (0) / RAW (1).
+    params.rawMode = juce::roundToInt (paramValue (Param::aliasMode)) == 1;
+
     // Drift: määrä prosentteina -> 0..1, kierroksen kesto sekunteina.
     params.driftAmount       = paramValue (Param::driftAmount) / 100.0f;
     params.driftCycleSeconds = paramValue (Param::driftRate);

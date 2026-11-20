@@ -28,6 +28,10 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
         w.reset (sampleRate, depthSmoothingSeconds);
 
     smoothedDriftAmount.reset (sampleRate, depthSmoothingSeconds);
+
+    // Yksinapaisen alipäästön kerroin: kuinka suuren osan matkasta kohti
+    // uutta arvoa liu'utaan yhden näytteen aikana.
+    fmSmoothingCoefficient = static_cast<float> (1.0 - std::exp (-1.0 / (fmSmoothingSeconds * sampleRate)));
 }
 
 template <std::size_t N>
@@ -138,6 +142,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
 
     previousOutputs.fill (0.0f);
     previousGateOutputs.fill (0.0f);
+    smoothedFmOctaves.fill (0.0f);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
     registerBits = 0;
@@ -168,6 +173,10 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     scanTapSelected = params.tapSelected;
 
     drift.setCycleSeconds (params.driftCycleSeconds, sampleRate);
+
+    rawMode = params.rawMode;
+    for (auto& osc : oscillators)
+        osc.setBandLimited (! rawMode);
 }
 
 void AudioEngine::setTargets (const EngineParams& params) noexcept
@@ -268,6 +277,16 @@ float AudioEngine::renderSample() noexcept
 
         // Rajaus: takaisinkytkentä ei voi viedä taajuutta järjettömyyksiin.
         fmOctaves = juce::jlimit (-maxFmOctaves, maxFmOctaves, fmOctaves);
+
+        // CLEAN: FM-siirtymä liukuu hyvin lyhyesti (n. 0,2 ms), jotta taajuus
+        // ei hyppää hetkessä. RAW: raaka hyppy (tila pidetään silti ajan
+        // tasalla, ettei tilan vaihto aiheuta hyppyä).
+        auto& smoothed = smoothedFmOctaves[i];
+        if (rawMode)
+            smoothed = fmOctaves;
+        else
+            smoothed += fmSmoothingCoefficient * (fmOctaves - smoothed);
+        fmOctaves = smoothed;
 
         oscillators[i].setFrequency (baseFrequency * std::exp2 (static_cast<double> (fmOctaves)), sampleRate);
         outputs[i] = oscillators[i].nextSample();

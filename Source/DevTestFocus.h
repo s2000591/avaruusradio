@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: Drift (vaihe 7)
-    Param::driftAmount, Param::driftRate, Param::fbAAmount,
+    // Testi: CLEAN / RAW ja rätinä
+    Param::aliasMode, Param::fmDepth56, Param::chaos,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

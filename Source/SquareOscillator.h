@@ -24,11 +24,18 @@ public:
         increment = std::fmin (frequencyHz / sampleRate, 0.25);
     }
 
+    // true = PolyBLEP-pyöristys (CLEAN), false = naiivi kantti (RAW: laskostuu).
+    void setBandLimited (bool shouldBeBandLimited) noexcept { bandLimited = shouldBeBandLimited; }
+
     float nextSample() noexcept
     {
         double value = phase < 0.5 ? 1.0 : -1.0;
-        value += polyBlep (phase, increment);                          // nouseva reuna vaiheessa 0
-        value -= polyBlep (std::fmod (phase + 0.5, 1.0), increment);   // laskeva reuna vaiheessa 0,5
+
+        if (bandLimited)
+        {
+            value += polyBlep (phase, increment);                          // nouseva reuna vaiheessa 0
+            value -= polyBlep (std::fmod (phase + 0.5, 1.0), increment);   // laskeva reuna vaiheessa 0,5
+        }
 
         phase += increment;
         if (phase >= 1.0)
@@ -56,4 +63,5 @@ private:
 
     double phase = 0.0;      // 0..1, yksi kokonainen jakso
     double increment = 0.0;  // jaksoja per näyte
+    bool bandLimited = true;
 };

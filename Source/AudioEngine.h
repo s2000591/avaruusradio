@@ -70,6 +70,9 @@ struct EngineParams
     // Drift: määrä 0..1 ja kierroksen kesto sekunteina.
     float driftAmount = 0.0f;
     float driftCycleSeconds = 15.0f;
+
+    // false = CLEAN (PolyBLEP + FM-hyppyjen pehmennys), true = RAW.
+    bool rawMode = false;
 };
 
 class AudioEngine
@@ -188,6 +191,15 @@ private:
     LinearSmoother smoothedDriftAmount;
     float currentDriftAmount = 0.0f;
     std::array<float, numOscillators> driftOctaves {};   // viritysten siirtymä oktaaveina
+
+    // --- CLEAN / RAW ------------------------------------------------------------
+    // CLEAN: jokaisen oskillaattorin FM-siirtymä (ketju + takaisinkytkentä)
+    // liukuu hyvin lyhyesti (yksinapainen alipäästö, n. 0,2 ms) -> taajuus ei
+    // hyppää hetkessä, mikä vaimentaa harvaa rätinää. RAW: hypyt raakoina.
+    bool rawMode = false;
+    std::array<float, numOscillators> smoothedFmOctaves {};
+    float fmSmoothingCoefficient = 1.0f;
+    static constexpr double fmSmoothingSeconds = 0.0002;
 
     // Amount 100 %:n vaikutus (alustavat arvot, viritetään myöhemmin korvalla):
     static constexpr float driftMaxPitchOctaves = 0.5f;   // ±6 puolisävelaskelta
