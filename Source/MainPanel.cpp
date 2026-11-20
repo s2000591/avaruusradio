@@ -195,9 +195,7 @@ void MainPanel::resized()
     top.removeFromLeft (gap);
     output.setBounds (top.removeFromRight (236));
     top.removeFromRight (gap);
-    midi.setBounds (top.removeFromRight (140));
-    top.removeFromRight (gap);
-    oscillators.setBounds (top);
+    oscillators.setBounds (top);   // 21.11.2026: MIDI siirretty alariville -> väljempi oskillaattoriosio
 
     area.removeFromTop (gap);
 
@@ -211,7 +209,9 @@ void MainPanel::resized()
 
     area.removeFromTop (gap);
 
-    // --- Alarivi: takaisinkytkennät jakavat leveyden --------------------------------
+    // --- Alarivi: takaisinkytkennät + MIDI ------------------------------------------
+    midi.setBounds (area.removeFromRight (140));
+    area.removeFromRight (gap);
     const int half = (area.getWidth() - gap) / 2;
     feedbackA.setBounds (area.removeFromLeft (half));
     area.removeFromLeft (gap);
@@ -256,10 +256,10 @@ void MainPanel::layoutFeedback (int index)
     auto area = ui.panel->getContentArea().withTrimmedTop (8);
 
     // Vasemmalla LED-rivit (SRC: 9 lähdettä, DST: 6 kohdetta), oikealla nupit.
-    auto knobsArea = area.removeFromRight (240);
+    auto knobsArea = area.removeFromRight (220);
     area.removeFromRight (16);
 
-    constexpr int ledWidth = 30;
+    constexpr int ledWidth = 26;
     constexpr int labelWidth = 36;
 
     auto sourceRow = area.removeFromTop (30);
@@ -301,8 +301,8 @@ void MainPanel::layoutOscillators()
     // jolloin ketju 1 -> 6 näkyy suoraan.
     auto area = oscillators.getContentArea().withTrimmedTop (6);
 
-    constexpr int oscColumn = 58;
-    constexpr int depthColumn = 32;
+    constexpr int oscColumn = 74;
+    constexpr int depthColumn = 40;
     const int totalWidth = numOscillators * oscColumn + (numOscillators - 1) * depthColumn;
     auto row = area.withSizeKeepingCentre (totalWidth, area.getHeight());
 

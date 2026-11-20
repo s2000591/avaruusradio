@@ -170,7 +170,7 @@ namespace PresetData
     };
 
     // Driftin demo (vaihe 7): Radio Squeal, jossa Drift vaeltaa hitaasti
-    // (Amount 40 %, kierros n. 20 s) ja pieni takaisinkytkentä, jonka
+    // (Amount 40 %, kierros 15 s) ja pieni takaisinkytkentä, jonka
     // skannauskohtaa Drift liikuttaa. FB A Dest ketjun loppupäähän (OSC 5,
     // 80 %): Radio Squealin heikot lenkit (Depth 3>4, 4>5) vaimentaisivat
     // alkupäähän syötetyn takaisinkytkennän kuulumattomiin.
@@ -183,7 +183,7 @@ namespace PresetData
         { Param::fmDepth45, 0.1528f }, { Param::fmDepth56, 4.0f },
         { Param::chaos, 78.34f },
         { Param::fbAAmount, 0.5f }, { Param::fbADest, 80.0f },
-        { Param::driftAmount, 40.0f }, { Param::driftRate, 20.0f },
+        { Param::driftAmount, 40.0f }, { Param::driftRate, 15.0f },
     };
 
     // graphs/nice_cyclic_modem_sound – rekisterin sweet spot: "90-luvun modeemi".

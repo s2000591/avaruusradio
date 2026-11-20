@@ -97,7 +97,7 @@ inline juce::String paramHelp (Param p)
             return "How much the slow chaotic Drift moves the tuning (+/- 6 semitones at 100 %) "
                    "and the feedback scan knobs (+/- 25 %).";
         case Param::driftRate:
-            return "Drift Cycle: length of one Drift orbit in seconds (1 s - 20 min). Larger = slower.";
+            return "Drift Cycle: length of one Drift orbit in seconds (1-15 s). Larger = slower.";
         case Param::aliasMode:
             return "CLEAN: band-limited squares and smoothed FM jumps. "
                    "RAW: naive squares and raw jumps (aliasing, harsher).";

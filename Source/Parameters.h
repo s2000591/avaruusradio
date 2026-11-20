@@ -395,10 +395,11 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // Drift: hidas kaaosmoottori. Amount = kuinka paljon se liikuttaa viritystä
     // ja takaisinkytkentöjen skannausnuppeja (oletus 0 -> vanhat soundit ennallaan).
     // driftRate = yhden kierroksen kesto sekunteina (suurempi = hitaampi),
-    // siksi näyttönimi "Drift Cycle". 1 s – 20 min, logaritminen
-    // (keskiarvo sqrt(1 * 1200) ≈ 34,6 s).
+    // siksi näyttönimi "Drift Cycle". 1–15 s, logaritminen
+    // (keskiarvo sqrt(1 * 15) ≈ 3,87 s). 21.11.2026: maksimi 20 min -> 15 s
+    // kehittäjän päätöksellä "tässä vaiheessa" (Muutosloki M-23).
     { ParamIDs::driftAmount,  1,   "Drift Amount", 0.0f, 100.0f,  50.0f,     0.0f, 0.0f,   "%",  0.05f },
-    { ParamIDs::driftRate,    1,   "Drift Cycle",  1.0f, 1200.0f, 34.641f,   0.0f, 15.0f,  "s",  0.0f },
+    { ParamIDs::driftRate,    1,   "Drift Cycle",  1.0f, 15.0f,   3.873f,    0.0f, 15.0f,  "s",  0.0f },
 
     // CLEAN / RAW: CLEAN = PolyBLEP-kantit + FM-hyppyjen pehmennys (vaimentaa
     // harvaa rätinää), RAW = naiivit kantit ja raa'at hypyt (laskostuu, lo-fi).
