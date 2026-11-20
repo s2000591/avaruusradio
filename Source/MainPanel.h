@@ -42,6 +42,10 @@ private:
     void layoutRegister();
     void layoutFeedback (int index);
 
+    // "Kuuluuko tämä?" -analyysi (I-023): himmentää paneelit ja nupit, joilla
+    // ei ole reittiä kuuluvaan ääneen. tapWeights = Tapin painot (OSC 1–6, ALL).
+    void updateAudibility (const std::vector<float>& tapWeights, const std::vector<bool>& oscAudible);
+
     // Päivittää skannausjoukon LEDien kirkkauden nupin paikan mukaan.
     void updateScanLeds (Param positionParam, std::span<const Param> selectParams,
                          std::span<LedToggle* const> leds);
@@ -110,6 +114,10 @@ private:
         Knob* amount = nullptr;
     };
     std::array<FeedbackUi, 2> feedbackUi;
+
+    // Rekisterin "jumissa"-tunnistus: milloin bitit viimeksi muuttuivat.
+    int lastRegisterBits = -1;
+    juce::uint32 lastRegisterChangeMs = 0;
 
     // Rivien korkeudet (100 %:n skaalauksella).
     static constexpr int topRowHeight = 200;

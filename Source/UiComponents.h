@@ -35,12 +35,17 @@ public:
 // -----------------------------------------------------------------------------
 // Paneeli: pyöristetty laatikko, otsikko vasemmassa yläkulmassa.
 // -----------------------------------------------------------------------------
-class Panel : public juce::Component
+class Panel : public juce::Component,
+              public juce::SettableTooltipClient
 {
 public:
     explicit Panel (juce::String titleText, juce::String subtitleText = {});
 
     void paint (juce::Graphics&) override;
+
+    // Himmennys, kun paneelilla ei ole reittiä kuuluvaan ääneen (I-023).
+    // Ohjaimet toimivat edelleen; reason näkyy vihjetekstinä.
+    void setInactive (bool shouldBeInactive, const juce::String& reason = {});
 
     // Alue otsikon alapuolella, johon sisältö asetellaan.
     juce::Rectangle<int> getContentArea() const;
@@ -83,6 +88,9 @@ public:
     // Päivittää arvotekstin (kutsutaan ajastimesta: teksti voi riippua muista
     // parametreista, esim. taajuusnupin LO/HI-alueesta).
     void refreshValueText();
+
+    // Himmennys, kun nupilla ei ole vaikutusta kuuluvaan ääneen (I-023).
+    void setInactive (bool shouldBeInactive, const juce::String& reason = {});
 
     int getPreferredWidth() const  { return juce::jmax (knobSize + 8, 58); }
     int getPreferredHeight() const { return knobSize + 30; }

@@ -344,3 +344,24 @@ std::vector<float> computeScanWeights (float position, const std::vector<bool>& 
     weights[static_cast<size_t> (chosen[static_cast<size_t> (index + 1)])] = fraction;
     return weights;
 }
+
+// =============================================================================
+// Himmennys (I-023): ei vaikutusta kuuluvaan ääneen
+// =============================================================================
+
+namespace
+{
+    constexpr float inactiveAlpha = 0.45f;
+}
+
+void Panel::setInactive (bool shouldBeInactive, const juce::String& reason)
+{
+    setAlpha (shouldBeInactive ? inactiveAlpha : 1.0f);
+    setTooltip (shouldBeInactive ? reason : juce::String());
+}
+
+void Knob::setInactive (bool shouldBeInactive, const juce::String& reason)
+{
+    setAlpha (shouldBeInactive ? inactiveAlpha : 1.0f);
+    slider.setTooltip (shouldBeInactive ? reason : juce::String());
+}

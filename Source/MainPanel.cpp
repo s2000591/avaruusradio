@@ -364,6 +364,7 @@ void MainPanel::timerCallback()
     const float tuneMultiplier = std::exp2 (toRealValue (spec (Param::tune),
                                             state.getRawParameterValue (spec (Param::tune).id)->load()) / 12.0f);
     std::vector<bool> tapSelected;
+    std::vector<bool> oscAudible (static_cast<std::size_t> (numOscillators), true);
     for (std::size_t i = 0; i < tapSelectParams.size(); ++i)
     {
         bool selected = state.getRawParameterValue (spec (tapSelectParams[i]).id)->load() >= 0.5f;
@@ -377,6 +378,7 @@ void MainPanel::timerCallback()
                                           state.getRawParameterValue (freqSpec.id)->load()) * tuneMultiplier;
             // Sama alaraja kuin moottorissa (HI >= 50 Hz, LO >= 0,05 Hz).
             const bool audible = juce::jmax (hz, lowRange ? 0.05f : 50.0f) >= 20.0f;
+            oscAudible[i] = audible;
 
             tapLeds[i]->setUnavailable (! audible,
                                         "OSC " + juce::String (static_cast<int> (i) + 1)
@@ -390,6 +392,8 @@ void MainPanel::timerCallback()
         tapSelected);
     for (std::size_t i = 0; i < tapLeds.size(); ++i)
         tapLeds[i]->setScanBrightness (tapWeights[i]);
+
+    updateAudibility (tapWeights, oscAudible);
 
     // Takaisinkytkentöjen LEDit: kirkkaus = skannauskohdan paino (kuten moottorissa).
 
@@ -414,4 +418,161 @@ void MainPanel::updateScanLeds (Param positionParam, std::span<const Param> sele
 
     for (std::size_t i = 0; i < leds.size(); ++i)
         leds[i]->setScanBrightness (weights[i]);
+}
+
+// =============================================================================
+// "Kuuluuko tämä?" -analyysi (I-023)
+// =============================================================================
+
+void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const std::vector<bool>& oscAudible)
+{
+    constexpr float tiny = 0.001f;
+
+    // Parametrin todellinen arvo (Hz, %, oktaavia...).
+    auto value = [this] (Param p)
+    {
+        return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
+    };
+    auto index = [&value] (Param p) { return juce::jlimit (0, 5, juce::roundToInt (value (p))); };
+
+    const float chaosAmount = value (Param::chaos) / 100.0f;
+
+    // Drift siirtää takaisinkytkentöjen skannauskohtia enintään ±25 % × Amount
+    // (AudioEngine::driftMaxScan). Tutkitaan koko tämä alue.
+    const float driftReach = 0.25f * value (Param::driftAmount) / 100.0f;
+
+    // --- 1. Suoraan kuuluvat ---------------------------------------------------
+    std::array<bool, numOscillators> osc {};
+    const bool oscLevelOn = value (Param::oscLevel) > tiny;
+    const bool allTapped = tapWeights[static_cast<std::size_t> (numOscillators)] > tiny;
+    for (std::size_t i = 0; i < osc.size(); ++i)
+        osc[i] = oscLevelOn && (tapWeights[i] > tiny || (allTapped && oscAudible[i]));
+
+    const bool logicOn = value (Param::logicLevel) > tiny;
+    std::array<bool, 2> gate { logicOn, logicOn };
+    bool dac = value (Param::dacLevel) > tiny;
+
+    // Takaisinkytkentöjen painot. Jos Drift liikuttaa skannauskohtaa, otetaan
+    // mukaan kaikki kohdat, jotka voivat saada painoa Driftin ulottuvilla
+    // (näytteet välillä paikka ± driftReach), jottei mitään himmennetä väärin.
+    struct FeedbackInfo { bool active; std::vector<float> source, dest; };
+    std::array<FeedbackInfo, 2> fb;
+    for (std::size_t k = 0; k < fb.size(); ++k)
+    {
+        const bool a = (k == 0);
+        auto weights = [&] (Param position, std::span<const Param> selectParams)
+        {
+            std::vector<bool> selected;
+            for (auto p : selectParams)
+                selected.push_back (value (p) >= 0.5f);
+
+            const float centre = value (position) / 100.0f;
+            auto w = computeScanWeights (centre, selected);
+
+            if (driftReach > tiny)
+            {
+                constexpr int samples = 16;
+                for (int n = 0; n <= samples; ++n)
+                {
+                    const float pos = centre + driftReach * (2.0f * static_cast<float> (n) / samples - 1.0f);
+                    const auto wn = computeScanWeights (pos, selected);
+                    for (std::size_t i = 0; i < w.size(); ++i)
+                        w[i] = juce::jmax (w[i], wn[i]);
+                }
+            }
+            return w;
+        };
+
+        fb[k].active = value (a ? Param::fbAAmount : Param::fbBAmount) * chaosAmount > tiny;
+        fb[k].source = weights (a ? Param::fbASource : Param::fbBSource, fbSourceSelectParams[k]);
+        fb[k].dest   = weights (a ? Param::fbADest : Param::fbBDest, fbDestSelectParams[k]);
+    }
+
+    // --- 2. Epäsuorat reitit: toistetaan, kunnes mitään uutta ei löydy ---------
+    for (int round = 0; round < 12; ++round)
+    {
+        bool changed = false;
+        auto mark = [&changed] (bool& flag) { if (! flag) { flag = true; changed = true; } };
+
+        // FM-ketju: oskillaattori i vaikuttaa, jos se moduloi kuuluvaa i+1:tä.
+        for (std::size_t i = 0; i + 1 < osc.size(); ++i)
+            if (osc[i + 1] && value (fmDepthParams[i]) * chaosAmount > tiny)
+                mark (osc[i]);
+
+        // Kuuluvien porttien tulot.
+        const std::array<std::pair<Param, Param>, 2> gateInputs {{
+            { Param::gateAIn1, Param::gateAIn2 }, { Param::gateBIn1, Param::gateBIn2 } }};
+        for (std::size_t g = 0; g < gate.size(); ++g)
+            if (gate[g])
+            {
+                mark (osc[static_cast<std::size_t> (index (gateInputs[g].first))]);
+                mark (osc[static_cast<std::size_t> (index (gateInputs[g].second))]);
+            }
+
+        // Kuuluvan DAC:n kello ja data.
+        if (dac)
+        {
+            mark (osc[static_cast<std::size_t> (index (Param::regClock))]);
+            mark (osc[static_cast<std::size_t> (index (Param::regData))]);
+        }
+
+        // Takaisinkytkentä: jos jokin kohde kuuluu, kaikki käytetyt lähteet vaikuttavat.
+        for (const auto& f : fb)
+        {
+            if (! f.active)
+                continue;
+
+            bool reachesHeard = false;
+            for (std::size_t j = 0; j < f.dest.size(); ++j)
+                reachesHeard = reachesHeard || (f.dest[j] > tiny && osc[j]);
+
+            if (reachesHeard)
+                for (std::size_t s = 0; s < f.source.size(); ++s)
+                    if (f.source[s] > tiny)
+                    {
+                        if (s < 6)       mark (osc[s]);
+                        else if (s == 6) mark (gate[0]);
+                        else if (s == 7) mark (gate[1]);
+                        else             mark (dac);
+                    }
+        }
+
+        if (! changed)
+            break;
+    }
+
+    // --- 3. Himmennys ja syyt ----------------------------------------------------
+    gateA.setInactive (! gate[0], "Gate A is not heard: Logic level is 0 and Gate A is not used by a feedback path that reaches the output.");
+    gateB.setInactive (! gate[1], "Gate B is not heard: Logic level is 0 and Gate B is not used by a feedback path that reaches the output.");
+
+    // Rekisteri "jumissa": bitit eivät ole muuttuneet kahteen sekuntiin.
+    const int bits = processorRef.uiMeters.registerBits.load();
+    const auto now = juce::Time::getMillisecondCounter();
+    if (bits != lastRegisterBits)
+    {
+        lastRegisterBits = bits;
+        lastRegisterChangeMs = now;
+    }
+    const bool registerStuck = dac && (now - lastRegisterChangeMs) > 2000;
+
+    if (! dac)
+        shiftRegister.setInactive (true, "The DAC is not heard: DAC level is 0 and the DAC is not used by a feedback path that reaches the output.");
+    else if (registerStuck)
+        shiftRegister.setInactive (true, index (Param::regClock) == index (Param::regData)
+            ? "Register bits are not changing: Clock and Data are the same oscillator (the new bit is always 1)."
+            : "Register bits are not changing: try another Clock / Data pair (Data may be too slow, or a multiple of the Clock).");
+    else
+        shiftRegister.setInactive (false);
+
+    for (std::size_t i = 0; i < osc.size(); ++i)
+    {
+        const juce::String reason = "OSC " + juce::String (static_cast<int> (i) + 1)
+            + " does not reach the output: not tapped, and no audible path through FM, gates, register or feedback.";
+        oscKnobs[i]->setInactive (! osc[i], reason);
+        rangeSwitches[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
+
+        if (i + 1 < osc.size())
+            depthKnobs[i]->setInactive (! osc[i + 1],
+                "No effect: OSC " + juce::String (static_cast<int> (i) + 2) + " does not reach the output.");
+    }
 }
