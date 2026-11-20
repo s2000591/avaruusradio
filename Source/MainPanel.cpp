@@ -126,6 +126,9 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     for (auto& led : oscLeds)
         oscillators.addAndMakeVisible (led);
 
+    for (auto& meter : sourceMeters)
+        output.addAndMakeVisible (meter);
+
     // 30 Hz: hitaiden oskillaattorien LEDit vilkkuvat sulavasti.
     startTimerHz (30);
 }
@@ -340,6 +343,14 @@ void MainPanel::layoutOutput()
 
     area.removeFromTop (6);
     layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
+
+    // VU-mittarit tasonuppien alle (I-038).
+    const std::array<Knob*, 3> levelKnobs { oscLevel, logicLevel, dacLevel };
+    for (std::size_t m = 0; m < sourceMeters.size(); ++m)
+    {
+        const auto knobBounds = levelKnobs[m]->getBounds();
+        sourceMeters[m].setBounds (knobBounds.getCentreX() - 20, knobBounds.getBottom() + 4, 40, 4);
+    }
 }
 
 // =============================================================================
@@ -370,6 +381,10 @@ void MainPanel::timerCallback()
     driftScope.push (meters.driftX.load(), meters.driftY.load());
 
     updateClockMeter();
+
+    // VU-mittarit (I-038).
+    for (int m = 0; m < 3; ++m)
+        sourceMeters[static_cast<std::size_t> (m)].update (meters.takeSourcePeak (m), 1.0f / 30.0f);
 
     // Rekisterin bitit: vasemmalla vanhin (bitti 7), oikealla uusin (bitti 0)
     // -> uudet bitit tulevat oikealta ja liukuvat vasemmalle.

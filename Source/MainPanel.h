@@ -95,6 +95,7 @@ private:
     Knob* logicLevel = nullptr;
     Knob* dacLevel = nullptr;
     Knob* volume = nullptr;
+    std::array<LevelMeter, 3> sourceMeters;   // Osc, Logic, DAC (I-038)
 
     // --- Logiikkarivi ------------------------------------------------------
     std::array<Knob*, 3> gateAKnobs {};   // In 1, In 2, Type

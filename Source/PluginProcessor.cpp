@@ -201,6 +201,15 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     uiMeters.oscHighBits.store (highBits);
     uiMeters.registerClockEdges.store (engine.getRegisterClockEdges());
 
+    // VU-mittarit: suurin huippu talteen, kunnes UI lukee sen ("ota suurempi" ilman lukkoa).
+    for (int m = 0; m < 3; ++m)
+    {
+        const float peak = engine.takeMeterPeak (m);
+        auto& slot = uiMeters.sourcePeak[static_cast<std::size_t> (m)];
+        float current = slot.load();
+        while (peak > current && ! slot.compare_exchange_weak (current, peak)) {}
+    }
+
     // Pienin limitterin vahvistus talteen, kunnes UI lukee sen (compare-exchange
     // -silmukka = "ota pienempi" ilman lukkoa).
     const float blockMin = safetyChain.getLastBlockMinLimiterGain();

@@ -93,6 +93,23 @@ private:
 };
 
 // -----------------------------------------------------------------------------
+// LevelMeter: ohut vaakapalkki (VU-mittari, I-038). Taso dB-asteikolla
+// -48…0 dB; nousee heti, laskee rauhallisesti (n. 24 dB/s) ja huipun pito.
+// -----------------------------------------------------------------------------
+class LevelMeter final : public juce::Component
+{
+public:
+    // peak = lineaarinen huippu (1.0 = täysi kantti); dt = aika edellisestä kutsusta.
+    void update (float peak, float dtSeconds);
+    void paint (juce::Graphics&) override;
+
+private:
+    float levelDb = -100.0f;
+    float holdDb = -100.0f;
+    float holdTime = 0.0f;
+};
+
+// -----------------------------------------------------------------------------
 // Knob: nuppi + arvo (meripihka) + nimi, kytkettynä parametriin.
 // Tuplaklikkaus palauttaa oletusarvon. Testikorostettu nuppi (DevTestFocus.h)
 // saa meripihkaisen kehyksen.

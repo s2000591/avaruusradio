@@ -444,3 +444,52 @@ void Knob::setRole (juce::Colour ringColour, const juce::String& name)
     if (nameLabel.getText() != name)
         nameLabel.setText (name, juce::dontSendNotification);
 }
+
+// =============================================================================
+// LevelMeter (I-038)
+// =============================================================================
+
+void LevelMeter::update (float peak, float dtSeconds)
+{
+    const float db = juce::Decibels::gainToDecibels (peak, -100.0f);
+
+    // Nousee heti, laskee rauhallisesti -> lyhyetkin piikit näkyvät.
+    levelDb = db > levelDb ? db : juce::jmax (db, levelDb - 24.0f * dtSeconds);
+
+    // Huipun pito 1 s, sitten se laskee tason mukana.
+    holdTime += dtSeconds;
+    if (db >= holdDb || holdTime > 1.0f)
+    {
+        holdDb = juce::jmax (db, levelDb);
+        if (db >= holdDb)
+            holdTime = 0.0f;
+    }
+    repaint();
+}
+
+void LevelMeter::paint (juce::Graphics& g)
+{
+    using namespace UiTheme;
+
+    constexpr float minDb = -48.0f;
+    const auto bounds = getLocalBounds().toFloat();
+    auto toX = [&bounds] (float db)
+    {
+        return bounds.getX() + bounds.getWidth() * juce::jlimit (0.0f, 1.0f, (db - minDb) / -minDb);
+    };
+
+    g.setColour (innerBorder);
+    g.fillRoundedRectangle (bounds, 2.0f);
+
+    if (levelDb > minDb)
+    {
+        g.setColour (accent);
+        g.fillRoundedRectangle (bounds.withRight (toX (levelDb)), 2.0f);
+    }
+
+    if (holdDb > minDb)
+    {
+        g.setColour (title);
+        g.fillRect (juce::Rectangle<float> (toX (holdDb) - 1.0f, bounds.getY(), 2.0f, bounds.getHeight()));
+    }
+}

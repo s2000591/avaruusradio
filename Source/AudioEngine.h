@@ -102,6 +102,9 @@ public:
     // Rekisterin kellon nousevien reunojen kokonaismäärä (kellomittari, I-039).
     std::uint32_t getRegisterClockEdges() const noexcept { return registerClockEdges; }
 
+    // VU-mittarin huippu (0 = Osc, 1 = Logic, 2 = DAC) edellisen luvun jälkeen; nollaa.
+    float takeMeterPeak (int source) noexcept;
+
     // Oskillaattorin todellinen taajuus (FM:n jälkeen) ja lähtö viimeisimmältä näytteeltä.
     float getOscillatorFrequency (int i) const noexcept { return currentFrequencies[static_cast<std::size_t> (i)]; }
     float getOscillatorOutput (int i) const noexcept    { return previousOutputs[static_cast<std::size_t> (i)]; }
@@ -195,6 +198,11 @@ private:
     // 1/sqrt(6) pitää keskimääräisen voimakkuuden lähellä yhden oskillaattorin
     // tasoa (huiput voivat olla suurempia; turvaketjun limitteri on varalla).
     float allSumScale = 0.40824829f;   // 1 / sqrt(kuultavien määrä), alussa 1/sqrt(6)
+
+    // VU-mittarit (I-038): Osc, Logic, DAC – huippu vaihtelevasta osasta.
+    std::array<float, 3> meterPeak {};
+    std::array<float, 3> meterMean {};
+    float meterMeanCoefficient = 0.001f;
 
     // Kuultavat oskillaattorit Tapia ja ALL-summaa varten: perustaajuus
     // vähintään minAudibleHz. Hitaammat kuuluisivat vain naksuina (I-030).

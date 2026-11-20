@@ -29,6 +29,9 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
 
     smoothedDriftAmount.reset (sampleRate, depthSmoothingSeconds);
 
+    // VU-mittarien tasajännitteen poisto: n. 10 Hz:n yksinapainen keskiarvo.
+    meterMeanCoefficient = static_cast<float> (1.0 - std::exp (-juce::MathConstants<double>::twoPi * 10.0 / sampleRate));
+
     // Yksinapaisen alipäästön kerroin: kuinka suuren osan matkasta kohti
     // uutta arvoa liu'utaan yhden näytteen aikana.
     fmSmoothingCoefficient = static_cast<float> (1.0 - std::exp (-1.0 / (fmSmoothingSeconds * sampleRate)));
@@ -384,7 +387,28 @@ float AudioEngine::renderSample() noexcept
 
     previousOutputs = outputs;   // takaisinkytkennälle seuraavalla näytteellä
 
-    return oscSignal * smoothedOscLevel.getNextValue()
-         + logicSignal * smoothedLogicLevel.getNextValue()
-         + dacOutput * smoothedDacLevel.getNextValue();
+    const std::array<float, 3> contributions {
+        oscSignal * smoothedOscLevel.getNextValue(),
+        logicSignal * smoothedLogicLevel.getNextValue(),
+        dacOutput * smoothedDacLevel.getNextValue()
+    };
+
+    // VU-mittarit (I-038): huippu vaihtelevasta osasta – tasajännite (esim.
+    // jumissa oleva DAC) poistetaan hitaalla keskiarvolla, koska DC-esto
+    // poistaa sen myöhemmin eikä sitä kuule.
+    for (std::size_t m = 0; m < contributions.size(); ++m)
+    {
+        meterMean[m] += meterMeanCoefficient * (contributions[m] - meterMean[m]);
+        meterPeak[m] = juce::jmax (meterPeak[m], std::abs (contributions[m] - meterMean[m]));
+    }
+
+    return contributions[0] + contributions[1] + contributions[2];
+}
+
+float AudioEngine::takeMeterPeak (int source) noexcept
+{
+    const auto i = static_cast<std::size_t> (source);
+    const float peak = meterPeak[i];
+    meterPeak[i] = 0.0f;
+    return peak;
 }
