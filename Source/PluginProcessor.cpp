@@ -184,6 +184,18 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // NaN-vahti -> fade -> DC-esto -> limitteri -1 dBFS -> kova leikkuri ±1,0
     if (safetyChain.process (buffer))
         resetVoiceState(); // NaN/Inf löytyi: myös oma tilamme voi olla rikki
+
+    // --- Tila käyttöliittymän LEDeille (lukitukseton, ks. UiMeters) -----------
+    uiMeters.gate.store (gate);
+    uiMeters.driftX.store (engine.getDriftX());
+    uiMeters.driftY.store (engine.getDriftY());
+    uiMeters.registerBits.store (engine.getRegisterBits());
+
+    // Pienin limitterin vahvistus talteen, kunnes UI lukee sen (compare-exchange
+    // -silmukka = "ota pienempi" ilman lukkoa).
+    const float blockMin = safetyChain.getLastBlockMinLimiterGain();
+    float stored = uiMeters.limiterMinGain.load();
+    while (blockMin < stored && ! uiMeters.limiterMinGain.compare_exchange_weak (stored, blockMin)) {}
 }
 
 void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,

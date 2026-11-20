@@ -44,6 +44,8 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
     for (int ch = numChannels; ch < buffer.getNumChannels(); ++ch)
         buffer.clear (ch, 0, numSamples);
 
+    lastBlockMinLimiterGain = 1.0f;
+
     // --- 1. NaN/Inf-vahti --------------------------------------------------
     bool foundNonFinite = false;
     for (int ch = 0; ch < numChannels && ! foundNonFinite; ++ch)
@@ -117,6 +119,8 @@ bool SafetyChain::process (juce::AudioBuffer<float>& buffer) noexcept
 
         if (peak * limiterGain > limiterCeiling)
             limiterGain = limiterCeiling / peak;
+
+        lastBlockMinLimiterGain = std::min (lastBlockMinLimiterGain, limiterGain);
 
         for (int ch = 0; ch < numChannels; ++ch)
             buffer.setSample (ch, i, buffer.getSample (ch, i) * limiterGain);

@@ -57,6 +57,24 @@ public:
     // Kaikki parametrit; geneerinen editori rakentaa käyttöliittymän tästä.
     juce::AudioProcessorValueTreeState apvts;
 
+    // -------------------------------------------------------------------------
+    // Äänisäikeen tila käyttöliittymän LEDeille. Äänisäie kirjoittaa kerran
+    // lohkossa, UI-säie lukee ajastimella. std::atomic = turvallinen kahden
+    // säikeen välillä ilman lukkoa (ei koskaan pysäytä äänisäiettä).
+    // -------------------------------------------------------------------------
+    struct UiMeters
+    {
+        std::atomic<float> gate { 0.0f };          // 0..1 (NOTE-LED)
+        std::atomic<float> driftX { 0.0f };        // -1..+1
+        std::atomic<float> driftY { 0.0f };
+        std::atomic<int> registerBits { 0 };       // 8 bittiä
+        std::atomic<float> limiterMinGain { 1.0f }; // pienin vahvistus edellisen UI-luvun jälkeen
+
+        // UI lukee ja nollaa: näin lyhytkin limitterin toiminta ehtii näkyä.
+        float takeLimiterMinGain() noexcept { return limiterMinGain.exchange (1.0f); }
+    };
+    UiMeters uiMeters;
+
 private:
     // Piirtää oskillaattorin puskurin näytteisiin [startSample, endSample).
     void renderVoice (juce::AudioBuffer<float>& buffer, int startSample, int endSample);

@@ -345,6 +345,18 @@ void MainPanel::timerCallback()
     for (auto* knob : knobs)
         knob->refreshValueText();
 
+    // Elävät LEDit äänisäikeen tilasta (UiMeters).
+    auto& meters = processorRef.uiMeters;
+    noteLed.setBrightness (meters.gate.load());
+    driftLedX.setBrightness (0.5f + 0.5f * meters.driftX.load());   // -1..+1 -> 0..1
+    driftLedY.setBrightness (0.5f + 0.5f * meters.driftY.load());
+
+    // Rekisterin bitit: vasemmalla vanhin (bitti 7), oikealla uusin (bitti 0)
+    // -> uudet bitit tulevat oikealta ja liukuvat vasemmalle.
+    const int bits = meters.registerBits.load();
+    for (int i = 0; i < 8; ++i)
+        registerBitLeds[static_cast<std::size_t> (i)].setBrightness (((bits >> (7 - i)) & 1) != 0 ? 1.0f : 0.0f);
+
     // Skannausjoukkojen LEDit: kirkkaus = skannauskohdan paino (kuten moottorissa).
     updateScanLeds (Param::tap, tapSelectParams, tapLeds);
 

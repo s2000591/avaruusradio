@@ -94,6 +94,11 @@ public:
     // Taso enintään n. ±1 (osc + logiikka voivat yhdessä olla n. ±2).
     float renderSample() noexcept;
 
+    // Tila käyttöliittymän LEDejä varten (luetaan äänisäikeessä lohkon lopussa).
+    float getDriftX() const noexcept { return drift.getX(); }
+    float getDriftY() const noexcept { return drift.getY(); }
+    std::uint8_t getRegisterBits() const noexcept { return registerBits; }
+
 private:
     // Porrastetut ja harvoin muuttuvat asetukset (portit, rekisteri, slew).
     void applyDiscreteParams (const EngineParams& params) noexcept;

@@ -60,7 +60,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     }
     setSize (UiTheme::baseWidth, UiTheme::baseHeight);
 
-    startTimerHz (4);
+    startTimerHz (15);
 }
 
 AvaruusradioEditor::~AvaruusradioEditor()
@@ -116,6 +116,15 @@ void AvaruusradioEditor::showTab (bool showMain)
 
 void AvaruusradioEditor::timerCallback()
 {
+    // LIMIT-LED: syttyy, kun limitteri on rajoittanut edellisen luvun jälkeen.
+    // Kirkkaus kasvaa rajoituksen määrän mukaan (6 dB = täysi), ja LED
+    // himmenee hitaasti, jotta lyhytkin rajoitus ehtii näkyä.
+    const float minGain = processorRef.uiMeters.takeLimiterMinGain();
+    const float reductionDb = -juce::Decibels::gainToDecibels (minGain, -60.0f);
+    const float target = juce::jlimit (0.0f, 1.0f, reductionDb / 6.0f);
+    limitBrightness = juce::jmax (target, limitBrightness * 0.8f);
+    limitLed.setBrightness (limitBrightness);
+
     // Presettivalikko seuraa, jos presetti vaihtuu muualta (esim. DAW:sta).
     const int id = processorRef.getCurrentProgram() + 1;
     if (presetBox.getSelectedId() != id)

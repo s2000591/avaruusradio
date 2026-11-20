@@ -30,6 +30,10 @@ public:
     // jotta kutsuja voi nollata myös omat äänilähteensä.
     bool process (juce::AudioBuffer<float>& buffer) noexcept;
 
+    // Limitterin pienin vahvistus viimeisimmässä lohkossa (1 = ei rajoitusta).
+    // LIMIT-LEDiä varten.
+    float getLastBlockMinLimiterGain() const noexcept { return lastBlockMinLimiterGain; }
+
     // Presetin vaihto: ääni painuu nopeasti hiljaiseksi ja palaa fade-inillä.
     // Kutsutaan äänisäikeestä (prosessori välittää pyynnön atomic-lipulla).
     void requestPresetFade() noexcept;
@@ -55,6 +59,7 @@ private:
 
     // Limitteri: yksi yhteinen vahvistus kaikille kanaville (stereokuva säilyy).
     float limiterGain = 1.0f;
+    float lastBlockMinLimiterGain = 1.0f;
     float limiterReleaseCoeff = 0.9999f;
 
     juce::SmoothedValue<float> fadeGain;

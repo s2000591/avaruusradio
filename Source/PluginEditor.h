@@ -43,6 +43,7 @@ private:
     juce::ComboBox presetBox;
     juce::Label limitLabel;
     Led limitLed;
+    float limitBrightness = 0.0f;
     juce::TextButton mainTabButton { "MAIN" };
     juce::TextButton allTabButton { "ALL" };
 
