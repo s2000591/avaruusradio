@@ -6,6 +6,7 @@
 #include "Drift.h"
 #include "Parameters.h"
 #include "SquareOscillator.h"
+#include "TunerFilter.h"
 
 // -----------------------------------------------------------------------------
 // Äänimoottori: kuusi kanttioskillaattoria FM-ketjussa + logiikkaportit A ja B
@@ -72,6 +73,12 @@ struct EngineParams
     // Drift: määrä 0..1 ja kierroksen kesto sekunteina.
     float driftAmount = 0.0f;
     float driftCycleSeconds = 15.0f;
+
+    // Tuner-filtteri (vaihe 10).
+    float tunerCutoffHz = 20000.0f;
+    float tunerResonance = 0.1f;   // 0..1
+    float tunerMode = 0.0f;        // 0 = LP, 0,5 = BP, 1 = HP
+    float tunerDrift = 0.0f;       // 0..1 -> Drift vaeltaa taajuutta enintään ±2 oktaavia
 
     // false = CLEAN (PolyBLEP + FM-hyppyjen pehmennys), true = RAW.
     bool rawMode = false;
@@ -168,6 +175,13 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedOscLevel;
     std::array<juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>, 2> smoothedGateLevels;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedDacLevel;
+
+    // Tuner: taajuus pehmennetään oktaaveina (log2), jolloin liuku kuulostaa tasaiselta.
+    TunerFilter tuner;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedTunerOctave, smoothedTunerReso,
+                                                                  smoothedTunerMode, smoothedTunerDrift;
+    float tunerDriftOctaves = 0.0f;   // Driftin siirtymä, päivitetään 32 näytteen välein
+    static constexpr float tunerDriftMaxOctaves = 2.0f;
 
     // Porttien valinnat (porrastettuja: ei pehmennystä, vaihtuvat heti).
     std::array<LogicGateParams, 2> gates {};

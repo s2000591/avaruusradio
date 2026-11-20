@@ -241,6 +241,10 @@ juce::String formatValue (float value, const juce::String& unit)
         if (v <= 0.0)
             return "0";
 
+        // Yli 10 kHz kilohertseinä, jotta arvo mahtuu nupin alle: "20.0k" (Hz).
+        if (v >= 9995.0)
+            return juce::String (value / 1000.0f, 1) + "k";
+
         const int magnitude = static_cast<int> (std::floor (std::log10 (v)));
         const int decimals = juce::jmax (0, 2 - magnitude);
         const double scale = std::pow (10.0, magnitude - 2);

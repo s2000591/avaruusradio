@@ -18,6 +18,10 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
         level.reset (sampleRate, levelSmoothingSeconds);
     smoothedDacLevel.reset (sampleRate, levelSmoothingSeconds);
 
+    tuner.prepare (sampleRate);
+    for (auto* s : { &smoothedTunerOctave, &smoothedTunerReso, &smoothedTunerMode, &smoothedTunerDrift })
+        s->reset (sampleRate, 0.05);
+
     for (auto& fb : smoothedFeedback)
     {
         for (auto& w : fb.sourceWeights) w.reset (sampleRate, depthSmoothingSeconds);
@@ -145,6 +149,10 @@ void AudioEngine::updateDrift() noexcept
     for (std::size_t i = 0; i < driftOctaves.size(); ++i)
         driftOctaves[i] = (i % 2 == 0) ? pitchX : pitchY;
 
+    // Tuner: Drift vaeltaa filtterin taajuutta (X:n ja Y:n keskiarvo -> eri
+    // liike kuin kummassakaan oskillaattoriryhmässä). Oma määränuppi (Tuner Drift).
+    tunerDriftOctaves = 0.5f * (drift.getX() + drift.getY()) * tunerDriftMaxOctaves;
+
     updateScanTargets (false);
 }
 
@@ -163,6 +171,13 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     for (std::size_t g = 0; g < smoothedGateLevels.size(); ++g)
         smoothedGateLevels[g].setCurrentAndTargetValue (params.gateLevels[g]);
     smoothedDacLevel.setCurrentAndTargetValue (params.dacLevel);
+
+    tuner.reset();
+    smoothedTunerOctave.setCurrentAndTargetValue (std::log2 (params.tunerCutoffHz));
+    smoothedTunerReso.setCurrentAndTargetValue (params.tunerResonance);
+    smoothedTunerMode.setCurrentAndTargetValue (params.tunerMode);
+    smoothedTunerDrift.setCurrentAndTargetValue (params.tunerDrift);
+    tunerDriftOctaves = 0.0f;
 
     // Drift tunnettuun alkutilaan (toistettavuus).
     drift.reset();
@@ -234,6 +249,11 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
         smoothedGateLevels[g].setTargetValue (params.gateLevels[g]);
     smoothedDacLevel.setTargetValue (params.dacLevel);
     smoothedDriftAmount.setTargetValue (params.driftAmount);
+
+    smoothedTunerOctave.setTargetValue (std::log2 (params.tunerCutoffHz));
+    smoothedTunerReso.setTargetValue (params.tunerResonance);
+    smoothedTunerMode.setTargetValue (params.tunerMode);
+    smoothedTunerDrift.setTargetValue (params.tunerDrift);
 
     applyDiscreteParams (params);
     updateScanTargets (false);
@@ -420,7 +440,12 @@ float AudioEngine::renderSample() noexcept
         meterPeak[m] = juce::jmax (meterPeak[m], std::abs (contributions[m] - meterMean[m]));
     }
 
-    return contributions[0] + contributions[1] + contributions[2];
+    // Tuner-filtteri miksauksen jälkeen (ennen voimakkuutta, gatea ja turvaketjua).
+    const float mix = contributions[0] + contributions[1] + contributions[2];
+    const float cutoffOctave = smoothedTunerOctave.getNextValue()
+                             + tunerDriftOctaves * smoothedTunerDrift.getNextValue();
+    return tuner.process (mix, std::exp2 (cutoffOctave),
+                          smoothedTunerReso.getNextValue(), smoothedTunerMode.getNextValue());
 }
 
 float AudioEngine::takeMeterPeak (int source) noexcept

@@ -81,6 +81,7 @@ target_sources(Avaruusradio
         Source/DevTestFocus.h
         Source/Drift.h
         Source/ParamHelp.h
+        Source/TunerFilter.h
 )
 
 target_compile_definitions(Avaruusradio

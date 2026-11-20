@@ -101,6 +101,18 @@ inline juce::String paramHelp (Param p)
         case Param::aliasMode:
             return "CLEAN: band-limited squares and smoothed FM jumps. "
                    "RAW: naive squares and raw jumps (aliasing, harsher).";
+        case Param::tunerFreq:
+            return "Tuner frequency: the filter's cutoff / centre (20 Hz - 20 kHz). "
+                   "Fully open in LP = no filtering. Turning it down in LP softens crackle and hiss.";
+        case Param::tunerReso:
+            return "Tuner resonance: emphasis at the tuned frequency (Q 0.5-10). "
+                   "High values ring like a radio being tuned.";
+        case Param::tunerMode:
+            return "Tuner mode: morphs continuously LP > BP > HP "
+                   "(low-pass keeps the lows, band-pass a narrow band, high-pass the highs).";
+        case Param::tunerDrift:
+            return "How much the Drift moves the Tuner frequency (+/- 2 octaves at 100 %). "
+                   "Works even when Drift Amount is 0.";
         default:
             return {};
     }

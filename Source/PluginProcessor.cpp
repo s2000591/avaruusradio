@@ -96,6 +96,11 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.driftAmount       = paramValue (Param::driftAmount) / 100.0f;
     params.driftCycleSeconds = paramValue (Param::driftRate);
 
+    params.tunerCutoffHz  = paramValue (Param::tunerFreq);
+    params.tunerResonance = paramValue (Param::tunerReso) / 100.0f;
+    params.tunerMode      = paramValue (Param::tunerMode) / 100.0f;
+    params.tunerDrift     = paramValue (Param::tunerDrift) / 100.0f;
+
     // TAP: kuuntelukohta ja sen valintakytkimet.
     params.tapPosition = paramValue (Param::tap) / 100.0f;
     for (std::size_t i = 0; i < tapSelectParams.size(); ++i)

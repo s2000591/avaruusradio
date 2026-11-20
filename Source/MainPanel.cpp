@@ -19,7 +19,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     : processorRef (p),
       state (p.apvts)
 {
-    for (auto* panel : { &drift, &control, &oscillators, &midi, &output,
+    for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
                          &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB })
         addAndMakeVisible (panel);
 
@@ -72,6 +72,12 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     logicLevel = &addKnob (output, Param::logicLevel, "Logic", 28);
     dacLevel   = &addKnob (output, Param::dacLevel, "DAC", 28);
     volume     = &addKnob (output, Param::volume, "Volume", 40);
+
+    // --- TUNER (vaihe 10) ---------------------------------------------------------
+    tunerFreq  = &addKnob (tunerPanel, Param::tunerFreq, "Freq", 32);
+    tunerReso  = &addKnob (tunerPanel, Param::tunerReso, "Reso", 26);
+    tunerMode  = &addKnob (tunerPanel, Param::tunerMode, "Mode", 26);
+    tunerDrift = &addKnob (tunerPanel, Param::tunerDrift, "Drift", 26);
 
     // --- GATE A / GATE B ----------------------------------------------------------
     gateAKnobs = { &addKnob (gateA, Param::gateAIn1, "In 1", 28),
@@ -234,11 +240,15 @@ void MainPanel::resized()
 
     // --- Logiikkarivi -------------------------------------------------------------
     auto logic = area.removeFromTop (logicRowHeight);
-    gateA.setBounds (logic.removeFromLeft (300));
+    // Tuner oikealle Outputin alle (signaalissa miksauksen ja voimakkuuden välissä).
+    gateA.setBounds (logic.removeFromLeft (250));
     logic.removeFromLeft (gap);
-    gateB.setBounds (logic.removeFromLeft (300));
+    gateB.setBounds (logic.removeFromLeft (250));
     logic.removeFromLeft (gap);
+    tunerPanel.setBounds (logic.removeFromRight (236));
+    logic.removeFromRight (gap);
     shiftRegister.setBounds (logic);
+    layoutRow (tunerPanel.getContentArea(), { tunerFreq, tunerReso, tunerMode, tunerDrift });
 
     area.removeFromTop (gap);
 
@@ -264,7 +274,7 @@ void MainPanel::resized()
     layoutSoloButton (0, output, 0);
     layoutSoloButton (1, gateA, 0);
     layoutSoloButton (2, gateB, 0);
-    layoutSoloButton (3, shiftRegister, 8 * 17 + 12 + 150 + 8);   // bittien ja kellomittarin vasemmalle puolelle
+    layoutSoloButton (3, shiftRegister, 8 * 17 + 12 + 100 + 8);   // bittien ja kellomittarin vasemmalle puolelle
 }
 
 void MainPanel::layoutSoloButton (int index, Panel& panel, int rightInset)
@@ -293,7 +303,7 @@ void MainPanel::layoutRegister()
     for (auto& bitLed : registerBitLeds)
         bitLed.setBounds (bitsArea.removeFromLeft (17).withSizeKeepingCentre (11, 11));
     titleRow.removeFromRight (12);
-    clockRateLabel.setBounds (titleRow.removeFromRight (150));
+    clockRateLabel.setBounds (titleRow.removeFromRight (100));
 
     auto area = shiftRegister.getContentArea();
     layoutRow (area, { registerKnobs[0], registerKnobs[1], registerKnobs[2], registerKnobs[3] });

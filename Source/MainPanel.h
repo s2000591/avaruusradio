@@ -70,6 +70,7 @@ private:
     Panel gateA      { "GATE A" };
     Panel gateB      { "GATE B" };
     Panel shiftRegister { "REGISTER  8 BIT" };
+    Panel tunerPanel { "TUNER" };
     Panel feedbackA  { "FEEDBACK A" };
     Panel feedbackB  { "FEEDBACK B" };
 
@@ -124,6 +125,10 @@ private:
     Knob* logicLevel = nullptr;
     Knob* dacLevel = nullptr;
     Knob* volume = nullptr;
+    Knob* tunerFreq = nullptr;
+    Knob* tunerReso = nullptr;
+    Knob* tunerMode = nullptr;
+    Knob* tunerDrift = nullptr;
     std::array<LevelMeter, 3> sourceMeters;   // Osc, Logic, DAC (I-038)
 
     // Solo-painikkeet (järjestys = AvaruusradioProcessor::SoloSource: Tap, Gate A, Gate B, DAC).

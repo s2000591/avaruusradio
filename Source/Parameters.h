@@ -96,6 +96,10 @@ namespace ParamIDs
     inline constexpr const char* driftAmount   = "driftAmount";
     inline constexpr const char* driftRate     = "driftRate";
     inline constexpr const char* aliasMode     = "aliasMode";
+    inline constexpr const char* tunerFreq     = "tunerFreq";
+    inline constexpr const char* tunerReso     = "tunerReso";
+    inline constexpr const char* tunerMode     = "tunerMode";
+    inline constexpr const char* tunerDrift    = "tunerDrift";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -256,6 +260,10 @@ enum class Param : std::size_t
     driftAmount,
     driftRate,
     aliasMode,
+    tunerFreq,
+    tunerReso,
+    tunerMode,
+    tunerDrift,
     count
 };
 
@@ -406,6 +414,15 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // CLEAN / RAW: CLEAN = PolyBLEP-kantit + FM-hyppyjen pehmennys (vaimentaa
     // harvaa rätinää), RAW = naiivit kantit ja raa'at hypyt (laskostuu, lo-fi).
     { ParamIDs::aliasMode,    1,   "Clean / Raw",  0.0f, 1.0f,    0.5f,      1.0f, 0.0f,   "",   0.0f,      "CLEAN|RAW" },
+
+    // Tuner-filtteri (vaihe 10): SVF, LP -> BP -> HP portaattomasti. Oletukset
+    // läpinäkyvät (LP auki 20 kHz, matala resonanssi, ei driftiä), jotta vanhat
+    // soundit kuulostavat samalta. Freq logaritminen: keskiarvo sqrt(20 * 20000) ≈ 632 Hz.
+    // Mode on "skannausnuppi" nimillä LP|BP|HP -> näyttö esim. "LP>BP 30%".
+    { ParamIDs::tunerFreq,    2,   "Tuner Freq",   20.0f, 20000.0f, 632.456f, 0.0f, 20000.0f, "Hz", 0.05f },
+    { ParamIDs::tunerReso,    2,   "Tuner Reso",   0.0f, 100.0f,  50.0f,     0.0f, 10.0f,  "%",  0.05f },
+    { ParamIDs::tunerMode,    2,   "Tuner Mode",   0.0f, 100.0f,  50.0f,     0.0f, 0.0f,   "",   0.05f,   nullptr, nullptr, "LP|BP|HP" },
+    { ParamIDs::tunerDrift,   2,   "Tuner Drift",  0.0f, 100.0f,  50.0f,     0.0f, 0.0f,   "%",  0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -495,6 +512,8 @@ namespace GroupData
 
     inline constexpr Param drift[] { Param::driftAmount, Param::driftRate };
 
+    inline constexpr Param tuner[] { Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift };
+
     inline constexpr Param fm[] {
         Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56,
         Param::chaos
@@ -521,7 +540,7 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 9> paramGroups {{
+inline constexpr std::array<ParamGroup, 10> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "drift",       "Drift",               GroupData::drift },
@@ -530,6 +549,7 @@ inline constexpr std::array<ParamGroup, 9> paramGroups {{
     { "register",    "Register / DAC",      GroupData::registerDac },
     { "feedbackA",   "Feedback A",          GroupData::feedbackA },
     { "feedbackB",   "Feedback B",          GroupData::feedbackB },
+    { "tuner",       "Tuner (Filter)",      GroupData::tuner },
     { "output",      "Output",              GroupData::output },
 }};
 
