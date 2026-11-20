@@ -58,9 +58,28 @@ float toNormalised (const ParamSpec& s, float realValue) noexcept
     return static_cast<float> (juce::jlimit (0.0, 1.0, x));
 }
 
+namespace
+{
+    // Valintaparametri (esim. OSC 1–6, XOR/AND...) on sisäisesti 0–1-float
+    // askeleilla. isDiscrete() = true kertoo editorille ja DAW:lle, että sen
+    // arvot ovat erillisiä valintoja -> geneerinen editori näyttää
+    // pudotusvalikon liukusäätimen sijaan. (Periytyminen: uusi luokka, joka on
+    // muuten sama kuin AudioParameterFloat, vrt. Pythonin class B(A).)
+    class DiscreteFloatParameter final : public juce::AudioParameterFloat
+    {
+    public:
+        using AudioParameterFloat::AudioParameterFloat;   // samat rakentajat
+        bool isDiscrete() const override { return true; }
+    };
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
+
+    // Parametrit luodaan ensin taulukon järjestyksessä ja lisätään lopuksi
+    // ryhmiinsä (paramGroups).
+    std::array<std::unique_ptr<juce::AudioParameterFloat>, static_cast<std::size_t> (Param::count)> params;
 
     // Taajuusnupin teksti riippuu sen omasta Range-kytkimestä (LO/HI). Kytkimet
     // luodaan vasta myöhemmin silmukassa, joten tekstifunktiot saavat taulukon
@@ -123,16 +142,29 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
         // Oletus muunnetaan taulukon todellisesta arvosta 0–1-asennoksi.
         // (Taajuusnupeilla oletus on HI-alueen arvo, koska Range-oletus on HI.)
-        auto param = std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { s.id, s.versionHint },
-            s.name,
-            juce::NormalisableRange<float> (0.0f, 1.0f, interval),
-            toNormalised (s, s.defaultValue),
-            attributes);
+        const juce::ParameterID id { s.id, s.versionHint };
+        const juce::NormalisableRange<float> range (0.0f, 1.0f, interval);
+        const float defaultValue = toNormalised (s, s.defaultValue);
+
+        std::unique_ptr<juce::AudioParameterFloat> param;
+        if (s.choices != nullptr)
+            param = std::make_unique<DiscreteFloatParameter> (id, s.name, range, defaultValue, attributes);
+        else
+            param = std::make_unique<juce::AudioParameterFloat> (id, s.name, range, defaultValue, attributes);
 
         (*createdParams)[static_cast<std::size_t> (self)] = param.get();
+        params[static_cast<std::size_t> (self)] = std::move (param);
+    }
 
-        layout.add (std::move (param));
+    // Ryhmät: jokainen parametri siirretään omaan ryhmäänsä.
+    for (const auto& group : paramGroups)
+    {
+        auto groupObject = std::make_unique<juce::AudioProcessorParameterGroup> (group.id, group.name, "|");
+
+        for (const auto p : group.params)
+            groupObject->addChild (std::move (params[static_cast<std::size_t> (p)]));
+
+        layout.add (std::move (groupObject));
     }
 
     return layout;

@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <cstddef>
+#include <span>
 
 // -----------------------------------------------------------------------------
 // Parametri-ID:t.
@@ -246,6 +247,74 @@ constexpr Param rangeParamFor (Param p)
             return oscRangeParams[i];
     return Param::count;
 }
+
+// -----------------------------------------------------------------------------
+// Parametriryhmät: geneerinen editori näyttää ne avattavina osioina, ja
+// DAW (esim. FL Studio) ryhmittelee parametrilistansa niiden mukaan.
+// Ryhmittely EI vaikuta ID:ihin eikä tallennettuun tilaan.
+// Jokaisen parametrin pitää kuulua täsmälleen yhteen ryhmään (tarkistetaan
+// käännösaikana alempana).
+// -----------------------------------------------------------------------------
+struct ParamGroup
+{
+    const char* id;
+    const char* name;
+    std::span<const Param> params;
+};
+
+namespace GroupData
+{
+    inline constexpr Param midi[] { Param::gateMode, Param::attack, Param::release };
+
+    inline constexpr Param oscillators[] {
+        Param::frequency, Param::oscRange,
+        Param::osc2Freq,  Param::osc2Range,
+        Param::osc3Freq,  Param::osc3Range,
+        Param::osc4Freq,  Param::osc4Range,
+        Param::osc5Freq,  Param::osc5Range,
+        Param::osc6Freq,  Param::osc6Range,
+        Param::tune
+    };
+
+    inline constexpr Param fm[] {
+        Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56,
+        Param::chaos
+    };
+
+    inline constexpr Param logic[] {
+        Param::gateAIn1, Param::gateAIn2, Param::gateAType,
+        Param::gateBIn1, Param::gateBIn2, Param::gateBType
+    };
+
+    inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew };
+
+    inline constexpr Param output[] { Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume };
+}
+
+inline constexpr std::array<ParamGroup, 6> paramGroups {{
+    { "midi",        "MIDI / Gate",         GroupData::midi },
+    { "oscillators", "Oscillators",         GroupData::oscillators },
+    { "fm",          "FM Chain / Chaos",    GroupData::fm },
+    { "logic",       "Logic Gates",         GroupData::logic },
+    { "register",    "Register / DAC",      GroupData::registerDac },
+    { "output",      "Output",              GroupData::output },
+}};
+
+constexpr bool isEveryParamInExactlyOneGroup()
+{
+    for (std::size_t p = 0; p < static_cast<std::size_t> (Param::count); ++p)
+    {
+        int found = 0;
+        for (const auto& group : paramGroups)
+            for (const auto member : group.params)
+                if (static_cast<std::size_t> (member) == p)
+                    ++found;
+        if (found != 1)
+            return false;
+    }
+    return true;
+}
+static_assert (isEveryParamInExactlyOneGroup(), "paramGroups: jokainen parametri täsmälleen yhteen ryhmään");
 
 // FM-ketjun syvyysparametrit: indeksi i = oskillaattori i+1 moduloi oskillaattoria i+2.
 inline constexpr std::array<Param, numOscillators - 1> fmDepthParams {
