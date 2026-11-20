@@ -90,6 +90,7 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 
 **Viritysmuistiinpanot (korvakuuntelu ennen TUNE-työkalua)**
 - 20.11.2026, pikatesti vaiheen 4b jälkeen (6 osc + FM-ketju): oskillaattorien taajuusalueilla (HI 20 Hz – 5 kHz, LO 0,05–50 Hz) ja FM-syvyyksillä (0–4 oktaavia, keskiasento 1 okt) **ei havaittu suurempia käyttökelvottomia alueita**. Soundi kuulosti jo tässä vaiheessa avaruudelta ja radiokohinalta. Tarkempi haarukointi TUNE-työkalulla myöhemmin.
+- 20.11.2026, kaaos-makron jälkeen: soundi kuulostaa yllättävän **"hienostuneelta"** – todennäköisesti PolyBLEP-kanttien ansiosta (nykyinen tila = käytännössä CLEAN). **Sekä anti-aliasoitu (CLEAN) että raaka, laskostuva (RAW) soundi on syytä säilyttää** → CLEAN/RAW-kytkin (vaihe 9) tärkeä; RAW = naiivi kantti ilman PolyBLEPiä. Kokeillaan, kumpi on oletus.
 
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
