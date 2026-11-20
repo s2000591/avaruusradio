@@ -4,6 +4,13 @@ Uusin merkintä ylimpänä. Kuvakaappaukset ja äänitiedostot ovat kansiossa `m
 
 ---
 
+## 20.11.2026 (ilta) – KESKEN: täydennetään, kun sessio kirjataan
+
+Muistiinpanoja session aikana:
+- Kehittäjä heräsi n. klo 14, nukkui pitkästä aikaa oikein hyvin ja oli täynnä energiaa – pitkä ja tuottoisa sessio.
+
+---
+
 ## 20.11.2026 – Työkaluketju toimii: ensimmäinen ääni
 
 - Projekti pystyyn: CMake hakee JUCE 8.0.15:n automaattisesti, ja Visual Studio 2026 kääntää sen.

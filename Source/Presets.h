@@ -137,13 +137,31 @@ namespace PresetData
         { Param::oscLevel, 36.67f }, { Param::logicLevel, 66.11f },
     };
 
+    // graphs/nice_pwm_noise – ensimmäinen, jossa osc + portit + DAC soivat yhdessä.
+    // Deep Space Static -pohja, Chaos 30 %. "PWM"-luonne: OSC 5 XOR OSC 6
+    // (lähekkäiset taajuudet) = pulssi, jonka leveys vaihtelee jatkuvasti.
+    inline constexpr PresetValue pwmNoise[] {
+        { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
+        { Param::attack, 774.3f }, { Param::release, 154.3f },
+        { Param::osc2Freq, 2707.0f }, { Param::osc3Freq, 146.9f }, { Param::osc4Freq, 142.4f },
+        { Param::osc5Freq, 114.9f }, { Param::osc6Freq, 79.53f },
+        { Param::fmDepth12, 1.944f }, { Param::fmDepth23, 1.0f }, { Param::fmDepth34, 1.586f },
+        { Param::fmDepth45, 2.940f }, { Param::fmDepth56, 1.717f },
+        { Param::chaos, 30.0f },
+        { Param::gateAIn1, 4.0f }, { Param::gateAIn2, 5.0f }, { Param::gateAType, 0.0f },   // OSC 5 XOR OSC 6
+        { Param::gateBIn1, 2.0f }, { Param::gateBIn2, 3.0f }, { Param::gateBType, 2.0f },   // OSC 3 AND OSC 4
+        { Param::regClock, 0.0f }, { Param::regData, 3.0f },                                // kello OSC 1, data OSC 4
+        { Param::regLoop, 40.0f }, { Param::regSlew, 0.0f },
+        { Param::oscLevel, 23.89f }, { Param::logicLevel, 63.89f }, { Param::dacLevel, 31.67f },
+    };
+
     // INIT: kaikki oletusarvoissa (turvallinen perustila: matala taso, GATE).
     inline constexpr std::array<PresetValue, 0> init {};
 }
 
 // Uudet presetit lisätään loppuun, jotta vanhojen numerot (tallentuvat
 // projektiin) eivät muutu.
-inline constexpr std::array<Preset, 9> factoryPresets {{
+inline constexpr std::array<Preset, 10> factoryPresets {{
     { "INIT",                       PresetData::init },
     { "Radio Squeal",               PresetData::radioSqueal },
     { "Deep Space Static",          PresetData::deepSpaceStatic },
@@ -153,4 +171,5 @@ inline constexpr std::array<Preset, 9> factoryPresets {{
     { "Lo-Fi Modulating Noise",     PresetData::lofiModulatingNoise },
     { "Noise With Overtones",       PresetData::noiseWithOvertones },
     { "Bubbling Robot",             PresetData::bubblingRobot },
+    { "PWM Noise",                  PresetData::pwmNoise },
 }};
