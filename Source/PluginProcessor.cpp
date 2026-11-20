@@ -80,12 +80,22 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
 
     // Takaisinkytkennät A ja B: paikat prosentteina -> 0..1, Amount kerrotaan
     // kaaos-makrolla (suunnitelma: kaaos kertoo myös takaisinkytkentöjen määrät).
-    params.feedback[0] = { paramValue (Param::fbASource) / 100.0f,
-                           paramValue (Param::fbADest) / 100.0f,
-                           paramValue (Param::fbAAmount) * chaosMultiplier };
-    params.feedback[1] = { paramValue (Param::fbBSource) / 100.0f,
-                           paramValue (Param::fbBDest) / 100.0f,
-                           paramValue (Param::fbBAmount) * chaosMultiplier };
+    params.feedback[0].sourcePosition = paramValue (Param::fbASource) / 100.0f;
+    params.feedback[0].destPosition   = paramValue (Param::fbADest) / 100.0f;
+    params.feedback[0].amountOctaves  = paramValue (Param::fbAAmount) * chaosMultiplier;
+    params.feedback[1].sourcePosition = paramValue (Param::fbBSource) / 100.0f;
+    params.feedback[1].destPosition   = paramValue (Param::fbBDest) / 100.0f;
+    params.feedback[1].amountOctaves  = paramValue (Param::fbBAmount) * chaosMultiplier;
+
+    // Skannausjoukot: kytkin ON (arvo 1) = mukana skannauksessa.
+    for (std::size_t k = 0; k < 2; ++k)
+    {
+        for (std::size_t i = 0; i < fbSourceSelectParams[k].size(); ++i)
+            params.feedback[k].sourceSelected[i] = paramValue (fbSourceSelectParams[k][i]) >= 0.5f;
+
+        for (std::size_t j = 0; j < fbDestSelectParams[k].size(); ++j)
+            params.feedback[k].destSelected[j] = paramValue (fbDestSelectParams[k][j]) >= 0.5f;
+    }
 
     // Logiikkaportit: valinnat ovat indeksejä (0–5). jlimit varmistaa, ettei
     // indeksi koskaan osoita taulukon ulkopuolelle.

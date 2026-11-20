@@ -19,9 +19,66 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
 
     for (auto& fb : smoothedFeedback)
     {
-        fb.source.reset (sampleRate, depthSmoothingSeconds);
-        fb.dest.reset (sampleRate, depthSmoothingSeconds);
+        for (auto& w : fb.sourceWeights) w.reset (sampleRate, depthSmoothingSeconds);
+        for (auto& w : fb.destWeights)   w.reset (sampleRate, depthSmoothingSeconds);
         fb.amount.reset (sampleRate, depthSmoothingSeconds);
+    }
+}
+
+template <std::size_t N>
+std::array<float, N> AudioEngine::scanWeights (float position, const std::array<bool, N>& selected) noexcept
+{
+    std::array<float, N> weights {};
+
+    // Valittujen kohtien indeksit järjestyksessä (kiinteä taulukko, ei muistinvarausta).
+    std::array<int, N> chosen {};
+    int numChosen = 0;
+    for (std::size_t i = 0; i < N; ++i)
+        if (selected[i])
+            chosen[static_cast<std::size_t> (numChosen++)] = static_cast<int> (i);
+
+    if (numChosen == 0)
+        return weights;   // ei valittuja -> takaisinkytkentä hiljaa
+
+    if (numChosen == 1)
+    {
+        weights[static_cast<std::size_t> (chosen[0])] = 1.0f;   // yksi valinta = kiinteä reititys
+        return weights;
+    }
+
+    // Esim. 4 valittua: paikka 0..1 -> 0..3; kokonaisosa = vasen valittu,
+    // desimaaliosa = kuinka paljon oikeaa valittua sekoitetaan mukaan.
+    const float scaled = juce::jlimit (0.0f, 1.0f, position) * static_cast<float> (numChosen - 1);
+    const int index = juce::jlimit (0, numChosen - 2, static_cast<int> (scaled));
+    const float fraction = scaled - static_cast<float> (index);
+
+    weights[static_cast<std::size_t> (chosen[static_cast<std::size_t> (index)])]     = 1.0f - fraction;
+    weights[static_cast<std::size_t> (chosen[static_cast<std::size_t> (index + 1)])] = fraction;
+    return weights;
+}
+
+void AudioEngine::setFeedbackTargets (const EngineParams& params, bool jumpImmediately) noexcept
+{
+    for (std::size_t k = 0; k < smoothedFeedback.size(); ++k)
+    {
+        const auto& in = params.feedback[k];
+        auto& fb = smoothedFeedback[k];
+
+        const auto sourceWeights = scanWeights (in.sourcePosition, in.sourceSelected);
+        const auto destWeights   = scanWeights (in.destPosition, in.destSelected);
+
+        // Lambda: aseta joko suoraan (reset) tai liukuen (normaali päivitys).
+        auto set = [jumpImmediately] (LinearSmoother& smoother, float value)
+        {
+            if (jumpImmediately)
+                smoother.setCurrentAndTargetValue (value);
+            else
+                smoother.setTargetValue (value);
+        };
+
+        for (std::size_t i = 0; i < sourceWeights.size(); ++i) set (fb.sourceWeights[i], sourceWeights[i]);
+        for (std::size_t i = 0; i < destWeights.size(); ++i)   set (fb.destWeights[i], destWeights[i]);
+        set (fb.amount, in.amountOctaves);
     }
 }
 
@@ -40,12 +97,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     smoothedLogicLevel.setCurrentAndTargetValue (params.logicLevel);
     smoothedDacLevel.setCurrentAndTargetValue (params.dacLevel);
 
-    for (std::size_t k = 0; k < smoothedFeedback.size(); ++k)
-    {
-        smoothedFeedback[k].source.setCurrentAndTargetValue (params.feedback[k].sourcePosition);
-        smoothedFeedback[k].dest.setCurrentAndTargetValue (params.feedback[k].destPosition);
-        smoothedFeedback[k].amount.setCurrentAndTargetValue (params.feedback[k].amountOctaves);
-    }
+    setFeedbackTargets (params, true);
 
     previousOutputs.fill (0.0f);
     previousGateOutputs.fill (0.0f);
@@ -85,12 +137,7 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
     smoothedLogicLevel.setTargetValue (params.logicLevel);
     smoothedDacLevel.setTargetValue (params.dacLevel);
 
-    for (std::size_t k = 0; k < smoothedFeedback.size(); ++k)
-    {
-        smoothedFeedback[k].source.setTargetValue (params.feedback[k].sourcePosition);
-        smoothedFeedback[k].dest.setTargetValue (params.feedback[k].destPosition);
-        smoothedFeedback[k].amount.setTargetValue (params.feedback[k].amountOctaves);
-    }
+    setFeedbackTargets (params, false);
 
     applyDiscreteParams (params);
 }
@@ -109,23 +156,13 @@ bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
     return false;
 }
 
-float AudioEngine::scan (const float* values, int count, float position) noexcept
-{
-    // Esim. 9 arvoa: paikka 0..1 -> 0..8; kokonaisosa = vasen arvo,
-    // desimaaliosa = kuinka paljon oikeaa arvoa sekoitetaan mukaan.
-    const float scaled = juce::jlimit (0.0f, 1.0f, position) * static_cast<float> (count - 1);
-    const int index = juce::jlimit (0, count - 2, static_cast<int> (scaled));
-    const float fraction = scaled - static_cast<float> (index);
-
-    return values[index] * (1.0f - fraction) + values[index + 1] * fraction;
-}
-
 float AudioEngine::renderSample() noexcept
 {
     // --- Takaisinkytkennät A ja B (Trace -> Path) --------------------------
     // Lähteet edelliseltä näytteeltä: OSC 1–6, GATE A, GATE B, DAC.
-    // Source-nuppi ristihäivyttää lähteiden välillä; Dest-nuppi jakaa
-    // signaalin kahden vierekkäisen oskillaattorin FM-tuloon.
+    // Source-nuppi ristihäivyttää valittujen lähteiden välillä; Dest-nuppi
+    // jakaa signaalin valittujen oskillaattorien FM-tuloihin. Painot on
+    // laskettu valmiiksi (scanWeights) ja ne liukuvat pehmeästi.
     // Tulos: FM-siirtymä oktaaveina jokaiselle oskillaattorille.
     const std::array<float, numFeedbackSources> sources {
         previousOutputs[0], previousOutputs[1], previousOutputs[2],
@@ -137,22 +174,17 @@ float AudioEngine::renderSample() noexcept
 
     for (auto& fb : smoothedFeedback)
     {
-        // Pehmentimiä edistetään joka näytteellä, myös Amountin ollessa 0.
-        const float sourcePosition = fb.source.getNextValue();
-        const float destPosition = fb.dest.getNextValue();
+        // Kaikkia pehmentimiä edistetään joka näytteellä (myös Amountin
+        // ollessa 0), jotta ne pysyvät ajassa.
         const float amount = fb.amount.getNextValue();
 
-        if (amount <= 0.0f)
-            continue;
+        float signal = 0.0f;
+        for (std::size_t i = 0; i < sources.size(); ++i)
+            signal += sources[i] * fb.sourceWeights[i].getNextValue();
+        signal *= amount;
 
-        const float signal = amount * scan (sources.data(), numFeedbackSources, sourcePosition);
-
-        const float scaled = juce::jlimit (0.0f, 1.0f, destPosition) * static_cast<float> (numFeedbackDests - 1);
-        const int index = juce::jlimit (0, numFeedbackDests - 2, static_cast<int> (scaled));
-        const float fraction = scaled - static_cast<float> (index);
-
-        feedbackOctaves[static_cast<std::size_t> (index)]     += signal * (1.0f - fraction);
-        feedbackOctaves[static_cast<std::size_t> (index + 1)] += signal * fraction;
+        for (std::size_t j = 0; j < feedbackOctaves.size(); ++j)
+            feedbackOctaves[j] += signal * fb.destWeights[j].getNextValue();
     }
 
     // --- FM-ketju 1→2→3→4→5→6 --------------------------------------------

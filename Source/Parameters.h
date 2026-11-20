@@ -55,6 +55,36 @@ namespace ParamIDs
     inline constexpr const char* fbBSource = "fbBSource";
     inline constexpr const char* fbBDest   = "fbBDest";
     inline constexpr const char* fbBAmount = "fbBAmount";
+    inline constexpr const char* fbASrcOsc1    = "fbASrcOsc1";
+    inline constexpr const char* fbASrcOsc2    = "fbASrcOsc2";
+    inline constexpr const char* fbASrcOsc3    = "fbASrcOsc3";
+    inline constexpr const char* fbASrcOsc4    = "fbASrcOsc4";
+    inline constexpr const char* fbASrcOsc5    = "fbASrcOsc5";
+    inline constexpr const char* fbASrcOsc6    = "fbASrcOsc6";
+    inline constexpr const char* fbASrcGateA   = "fbASrcGateA";
+    inline constexpr const char* fbASrcGateB   = "fbASrcGateB";
+    inline constexpr const char* fbASrcDac     = "fbASrcDac";
+    inline constexpr const char* fbADstOsc1    = "fbADstOsc1";
+    inline constexpr const char* fbADstOsc2    = "fbADstOsc2";
+    inline constexpr const char* fbADstOsc3    = "fbADstOsc3";
+    inline constexpr const char* fbADstOsc4    = "fbADstOsc4";
+    inline constexpr const char* fbADstOsc5    = "fbADstOsc5";
+    inline constexpr const char* fbADstOsc6    = "fbADstOsc6";
+    inline constexpr const char* fbBSrcOsc1    = "fbBSrcOsc1";
+    inline constexpr const char* fbBSrcOsc2    = "fbBSrcOsc2";
+    inline constexpr const char* fbBSrcOsc3    = "fbBSrcOsc3";
+    inline constexpr const char* fbBSrcOsc4    = "fbBSrcOsc4";
+    inline constexpr const char* fbBSrcOsc5    = "fbBSrcOsc5";
+    inline constexpr const char* fbBSrcOsc6    = "fbBSrcOsc6";
+    inline constexpr const char* fbBSrcGateA   = "fbBSrcGateA";
+    inline constexpr const char* fbBSrcGateB   = "fbBSrcGateB";
+    inline constexpr const char* fbBSrcDac     = "fbBSrcDac";
+    inline constexpr const char* fbBDstOsc1    = "fbBDstOsc1";
+    inline constexpr const char* fbBDstOsc2    = "fbBDstOsc2";
+    inline constexpr const char* fbBDstOsc3    = "fbBDstOsc3";
+    inline constexpr const char* fbBDstOsc4    = "fbBDstOsc4";
+    inline constexpr const char* fbBDstOsc5    = "fbBDstOsc5";
+    inline constexpr const char* fbBDstOsc6    = "fbBDstOsc6";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -115,6 +145,7 @@ inline constexpr ParamSpec oscFreqLowRange {
 // Valintalistat, joita useampi parametri käyttää.
 inline constexpr const char* oscChoices      = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6";
 inline constexpr const char* gateTypeChoices = "XOR|XNOR|AND|NAND|OR|NOR";   // järjestys = GateType
+inline constexpr const char* offOnChoices    = "OFF|ON";                     // 0 = OFF, 1 = ON
 inline constexpr const char* rangeChoices    = "LO|HI";                      // 0 = LO, 1 = HI
 
 // Takaisinkytkennän lähteet (Trace) ja kohteet (Path) skannausjärjestyksessä.
@@ -169,6 +200,36 @@ enum class Param : std::size_t
     fbBSource,
     fbBDest,
     fbBAmount,
+    fbASrcOsc1,
+    fbASrcOsc2,
+    fbASrcOsc3,
+    fbASrcOsc4,
+    fbASrcOsc5,
+    fbASrcOsc6,
+    fbASrcGateA,
+    fbASrcGateB,
+    fbASrcDac,
+    fbADstOsc1,
+    fbADstOsc2,
+    fbADstOsc3,
+    fbADstOsc4,
+    fbADstOsc5,
+    fbADstOsc6,
+    fbBSrcOsc1,
+    fbBSrcOsc2,
+    fbBSrcOsc3,
+    fbBSrcOsc4,
+    fbBSrcOsc5,
+    fbBSrcOsc6,
+    fbBSrcGateA,
+    fbBSrcGateB,
+    fbBSrcDac,
+    fbBDstOsc1,
+    fbBDstOsc2,
+    fbBDstOsc3,
+    fbBDstOsc4,
+    fbBDstOsc5,
+    fbBDstOsc6,
     count
 };
 
@@ -257,12 +318,55 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::fbBSource,    1,   "FB B Source",   0.0f, 100.0f, 50.0f, 0.0f, 100.0f, "",   0.05f,    nullptr, nullptr, fbSourceNames },
     { ParamIDs::fbBDest,      1,   "FB B Dest",     0.0f, 100.0f, 50.0f, 0.0f, 100.0f, "",   0.05f,    nullptr, nullptr, fbDestNames },
     { ParamIDs::fbBAmount,    1,   "FB B Amount",   0.0f, 4.0f,   1.0f,  0.0f, 0.0f,   "oct", 0.05f },
+
+    // Skannausjoukot (vaihe 6b): mitkä lähteet/kohteet kuuluvat skannaukseen.
+    // OFF/ON, oletus ON (kaikki mukana). Nuppi liukuu vain valittujen yli.
+    { ParamIDs::fbASrcOsc1,      1,   "FB A Src OSC 1",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcOsc2,      1,   "FB A Src OSC 2",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcOsc3,      1,   "FB A Src OSC 3",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcOsc4,      1,   "FB A Src OSC 4",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcOsc5,      1,   "FB A Src OSC 5",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcOsc6,      1,   "FB A Src OSC 6",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcGateA,     1,   "FB A Src Gate A",     0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcGateB,     1,   "FB A Src Gate B",     0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbASrcDac,       1,   "FB A Src DAC",        0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbADstOsc1,      1,   "FB A Dst OSC 1",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbADstOsc2,      1,   "FB A Dst OSC 2",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbADstOsc3,      1,   "FB A Dst OSC 3",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbADstOsc4,      1,   "FB A Dst OSC 4",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbADstOsc5,      1,   "FB A Dst OSC 5",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbADstOsc6,      1,   "FB A Dst OSC 6",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcOsc1,      1,   "FB B Src OSC 1",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcOsc2,      1,   "FB B Src OSC 2",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcOsc3,      1,   "FB B Src OSC 3",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcOsc4,      1,   "FB B Src OSC 4",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcOsc5,      1,   "FB B Src OSC 5",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcOsc6,      1,   "FB B Src OSC 6",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcGateA,     1,   "FB B Src Gate A",     0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcGateB,     1,   "FB B Src Gate B",     0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBSrcDac,       1,   "FB B Src DAC",        0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBDstOsc1,      1,   "FB B Dst OSC 1",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBDstOsc2,      1,   "FB B Dst OSC 2",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBDstOsc3,      1,   "FB B Dst OSC 3",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBDstOsc4,      1,   "FB B Dst OSC 4",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBDstOsc5,      1,   "FB B Dst OSC 5",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
+    { ParamIDs::fbBDstOsc6,      1,   "FB B Dst OSC 6",      0.0f, 1.0f, 0.5f, 1.0f, 1.0f, "", 0.0f, offOnChoices },
 }};
 
 constexpr const ParamSpec& spec (Param p)
 {
     return paramTable[static_cast<std::size_t> (p)];
 }
+
+// Skannausjoukkojen kytkimet: [0] = Feedback A, [1] = Feedback B.
+inline constexpr std::array<std::array<Param, numFeedbackSources>, 2> fbSourceSelectParams {{
+    {{ Param::fbASrcOsc1, Param::fbASrcOsc2, Param::fbASrcOsc3, Param::fbASrcOsc4, Param::fbASrcOsc5, Param::fbASrcOsc6, Param::fbASrcGateA, Param::fbASrcGateB, Param::fbASrcDac }},
+    {{ Param::fbBSrcOsc1, Param::fbBSrcOsc2, Param::fbBSrcOsc3, Param::fbBSrcOsc4, Param::fbBSrcOsc5, Param::fbBSrcOsc6, Param::fbBSrcGateA, Param::fbBSrcGateB, Param::fbBSrcDac }},
+}};
+inline constexpr std::array<std::array<Param, numFeedbackDests>, 2> fbDestSelectParams {{
+    {{ Param::fbADstOsc1, Param::fbADstOsc2, Param::fbADstOsc3, Param::fbADstOsc4, Param::fbADstOsc5, Param::fbADstOsc6 }},
+    {{ Param::fbBDstOsc1, Param::fbBDstOsc2, Param::fbBDstOsc3, Param::fbBDstOsc4, Param::fbBDstOsc5, Param::fbBDstOsc6 }},
+}};
 
 // Kuuden oskillaattorin taajuusparametrit järjestyksessä 1–6.
 inline constexpr int numOscillators = 6;
@@ -276,6 +380,19 @@ inline constexpr std::array<Param, numOscillators> oscRangeParams {
     Param::oscRange,  Param::osc2Range, Param::osc3Range,
     Param::osc4Range, Param::osc5Range, Param::osc6Range
 };
+
+// Skannausnupin (FB Source/Dest) valintakytkimet; tyhjä, jos nuppi ei ole skannausnuppi.
+constexpr std::span<const Param> scanSelectionFor (Param p)
+{
+    switch (p)
+    {
+        case Param::fbASource: return fbSourceSelectParams[0];
+        case Param::fbBSource: return fbSourceSelectParams[1];
+        case Param::fbADest:   return fbDestSelectParams[0];
+        case Param::fbBDest:   return fbDestSelectParams[1];
+        default:               return {};
+    }
+}
 
 // Taajuusparametrin oma Range-kytkin; Param::count, jos parametrilla ei ole sellaista.
 constexpr Param rangeParamFor (Param p)
@@ -328,8 +445,12 @@ namespace GroupData
 
     inline constexpr Param output[] { Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume };
 
-    inline constexpr Param feedbackA[] { Param::fbASource, Param::fbADest, Param::fbAAmount };
-    inline constexpr Param feedbackB[] { Param::fbBSource, Param::fbBDest, Param::fbBAmount };
+    inline constexpr Param feedbackA[] {
+        Param::fbASource, Param::fbADest, Param::fbAAmount, Param::fbASrcOsc1, Param::fbASrcOsc2, Param::fbASrcOsc3, Param::fbASrcOsc4, Param::fbASrcOsc5, Param::fbASrcOsc6, Param::fbASrcGateA, Param::fbASrcGateB, Param::fbASrcDac, Param::fbADstOsc1, Param::fbADstOsc2, Param::fbADstOsc3, Param::fbADstOsc4, Param::fbADstOsc5, Param::fbADstOsc6
+    };
+    inline constexpr Param feedbackB[] {
+        Param::fbBSource, Param::fbBDest, Param::fbBAmount, Param::fbBSrcOsc1, Param::fbBSrcOsc2, Param::fbBSrcOsc3, Param::fbBSrcOsc4, Param::fbBSrcOsc5, Param::fbBSrcOsc6, Param::fbBSrcGateA, Param::fbBSrcGateB, Param::fbBSrcDac, Param::fbBDstOsc1, Param::fbBDstOsc2, Param::fbBDstOsc3, Param::fbBDstOsc4, Param::fbBDstOsc5, Param::fbBDstOsc6
+    };
 }
 
 inline constexpr std::array<ParamGroup, 8> paramGroups {{

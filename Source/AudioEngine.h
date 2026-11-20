@@ -52,9 +52,13 @@ struct EngineParams
     // Takaisinkytkennät A ja B (Trace/Path).
     struct Feedback
     {
-        float sourcePosition = 0.0f;  // 0..1 lähteiden OSC 1–6, GATE A, GATE B, DAC yli
-        float destPosition = 0.0f;    // 0..1 oskillaattorien 1–6 FM-tulojen yli
+        float sourcePosition = 0.0f;  // 0..1 valittujen lähteiden yli (OSC 1–6, GATE A, GATE B, DAC)
+        float destPosition = 0.0f;    // 0..1 valittujen oskillaattorien FM-tulojen yli
         float amountOctaves = 0.0f;   // syvyys oktaaveina (Chaos jo kerrottu)
+
+        // Skannausjoukot (vaihe 6b): mitkä lähteet ja kohteet ovat mukana.
+        std::array<bool, numFeedbackSources> sourceSelected { true, true, true, true, true, true, true, true, true };
+        std::array<bool, numFeedbackDests> destSelected { true, true, true, true, true, true };
     };
     std::array<Feedback, 2> feedback {};
 };
@@ -82,17 +86,28 @@ private:
     // Logiikkaportti kahdelle bitille (true = 1).
     static bool evaluateGate (GateType type, bool a, bool b) noexcept;
 
-    // Skannaus: paikka 0..1 n arvon yli, ristihäivytys kahden vierekkäisen välillä.
-    static float scan (const float* values, int count, float position) noexcept;
+    // Skannauksen painot: paikka 0..1 valittujen kohtien yli -> jokaiselle
+    // kohdalle paino 0..1 (enintään kaksi vierekkäistä valittua saa painoa,
+    // ristihäivytys niiden välillä). Ei valittuja -> kaikki painot 0.
+    template <std::size_t N>
+    static std::array<float, N> scanWeights (float position, const std::array<bool, N>& selected) noexcept;
+
+    // Laskee takaisinkytkentöjen tavoitepainot ja asettaa ne pehmentimille.
+    void setFeedbackTargets (const EngineParams& params, bool jumpImmediately) noexcept;
 
     // Suurin FM-siirtymä oktaaveina (ketju + takaisinkytkennät yhteensä).
     // Rajaa taajuudet järkeviksi, vaikka takaisinkytkentä villiintyisi.
     static constexpr float maxFmOctaves = 8.0f;
 
-    // Takaisinkytkentöjen pehmentimet (paikat ja syvyys).
+    // Takaisinkytkentöjen pehmentimet: jokaisen lähteen ja kohteen paino
+    // erikseen. Näin sekä nupin liike että skannausjoukon muutos liukuvat
+    // pehmeästi (suunnitelma: "valintoja vaihdettaessa ei hyppyä").
+    using LinearSmoother = juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>;
     struct FeedbackSmoothers
     {
-        juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> source, dest, amount;
+        std::array<LinearSmoother, numFeedbackSources> sourceWeights;
+        std::array<LinearSmoother, numFeedbackDests> destWeights;
+        LinearSmoother amount;
     };
     std::array<FeedbackSmoothers, 2> smoothedFeedback;
 

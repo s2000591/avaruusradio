@@ -108,13 +108,31 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         // Valintaparametrin vaihtoehtojen nimet, esim. "GATE|DRONE" -> ["GATE", "DRONE"].
         // (Tämä varaa muistia, mutta vain kerran pluginin luonnissa, ei äänisäikeessä.)
         const auto choiceNames = juce::StringArray::fromTokens (s.choices != nullptr ? s.choices : "", "|", "");
-        const auto scanNames   = juce::StringArray::fromTokens (s.scanNames != nullptr ? s.scanNames : "", "|", "");
+        const auto allScanNames = juce::StringArray::fromTokens (s.scanNames != nullptr ? s.scanNames : "", "|", "");
+
+        // Skannausnupin nimet: vain ne kohdat, joiden valintakytkin on ON
+        // (vaihe 6b). Kytkimet luetaan lokeroista, kuten Range yllä.
+        const auto selectParams = scanSelectionFor (self);
+        auto selectedScanNames = [createdParams, allScanNames, selectParams]
+        {
+            if (selectParams.empty())
+                return allScanNames;
+
+            juce::StringArray selected;
+            for (std::size_t i = 0; i < selectParams.size(); ++i)
+            {
+                const auto* sw = (*createdParams)[static_cast<std::size_t> (selectParams[i])];
+                if (sw == nullptr || sw->getValue() >= 0.5f)
+                    selected.add (allScanNames[static_cast<int> (i)]);
+            }
+            return selected;
+        };
 
         // Huom: lambda kaappaa viittauksen taulukkoriviin (&s). Se on turvallista,
         // koska taulukko elää koko ohjelman ajan. choiceNames kopioidaan lambdaan.
         auto attributes = juce::AudioParameterFloatAttributes()
                               .withLabel (s.unit)
-                              .withStringFromValueFunction ([&s, choiceNames, scanNames, isLowRangeSelected] (float normalised, int)
+                              .withStringFromValueFunction ([&s, choiceNames, selectedScanNames, isLowRangeSelected] (float normalised, int)
                               {
                                   // DAW antaa 0–1-arvon; näytetään todellinen arvo
                                   // (taajuusnupeilla LO- tai HI-alueen mukaan).
@@ -125,8 +143,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
                                   // Skannausnuppi: kahden vierekkäisen kohdan nimet ja
                                   // osuus jälkimmäisestä, esim. "OSC 5 > OSC 6 40%".
-                                  if (scanNames.size() > 1)
+                                  // Mukana vain valitut kohdat.
+                                  if (s.scanNames != nullptr)
                                   {
+                                      const auto scanNames = selectedScanNames();
+
+                                      if (scanNames.isEmpty())
+                                          return juce::String ("(none selected)");
+                                      if (scanNames.size() == 1)
+                                          return scanNames[0];
+
                                       const float position = value / 100.0f * static_cast<float> (scanNames.size() - 1);
                                       const int index = juce::jlimit (0, scanNames.size() - 2, static_cast<int> (position));
                                       const int percent = juce::roundToInt ((position - static_cast<float> (index)) * 100.0f);
