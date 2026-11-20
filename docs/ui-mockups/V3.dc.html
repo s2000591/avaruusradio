@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avaruusradio v3 panel, compact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A3520A}a:hover{color:#7A3D07}
+</style>
+</helmet>
+<div style="width: 1280px; height: 820px; box-sizing: border-box; padding: 20px; background: #DCD7CC; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #4A4740; display: flex; flex-direction: column; gap: 10px">
+
+<header style="display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 4px; border-bottom: 1px solid #BDB6A8">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<h1 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 18px; letter-spacing: 0.22em; color: #1F1F1D">AVARUUSRADIO</h1>
+<sc-if value="{{notPicking}}" hint-placeholder-val="{{true}}">
+<span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B675E">Space noise instrument · v3 · click a From / To field to route</span>
+</sc-if>
+<sc-if value="{{picking}}" hint-placeholder-val="{{false}}">
+<span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #A3520A">{{hint}}</span>
+<button type="button" onClick="{{cancelPick}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 1px 8px; border: 1px solid #BDB6A8; border-radius: 3px; background: transparent; color: #4A4740">Cancel</button>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 18px">
+<div style="display: flex; border: 1px solid #BDB6A8; border-radius: 4px; overflow: hidden">
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 3px 10px; border: none; background: #262626; color: #F4F1EA">MAIN</button>
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 3px 10px; border: none; background: transparent; color: #4A4740">SETUP</button>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="width: 22px; height: 6px; border-radius: 3px; background: #C8641B"></div>
+<span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #6B675E">Ring = mod offset</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #4A4740">Limit</span>
+<div style="width: 10px; height: 10px; border-radius: 50%; background: #D9480F; opacity: 0.22"></div>
+</div>
+</div>
+</header>
+
+<div style="display: flex; gap: 10px; height: 200px">
+
+<section style="width: 100px; flex: none; box-sizing: border-box; background: {{S.drift.bg}}; border: 1px solid {{S.drift.bc}}; box-shadow: {{S.drift.sh}}; opacity: {{S.drift.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 18px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.16em; color: #1F1F1D">DRIFT</h2>
+</div>
+<sc-if value="{{S.drift.cand}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{S.drift.sel}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 1px 6px; border: 1px solid #C8641B; border-radius: 3px; background: transparent; color: #A3520A">{{S.drift.selLabel}}</button>
+</sc-if>
+<div style="display: flex; justify-content: center; gap: 18px">
+<sc-for list="{{driftLeds}}" as="l" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="width: 11px; height: 11px; border-radius: 50%; background: #D9480F; opacity: {{l.op}}"></div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{l.label}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{drift}}" as="k" hint-placeholder-count="2">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{k.cursor}}; opacity: {{k.kop}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; box-shadow: {{k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="width: 150px; flex: none; box-sizing: border-box; background: {{S.control.bg}}; border: 1px solid {{S.control.bc}}; opacity: {{S.control.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.16em; color: #1F1F1D">CONTROL</h2>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-around; row-gap: 6px">
+<sc-for list="{{control}}" as="k" hint-placeholder-count="3">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 56px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{k.cursor}}; opacity: {{k.kop}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; box-shadow: {{k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<sc-if value="{{k.hasVal}}" hint-placeholder-val="{{false}}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span></sc-if>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; background: {{S.osc.bg}}; border: 1px solid {{S.osc.bc}}; opacity: {{S.osc.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.16em; color: #1F1F1D">OSCILLATORS</h2>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">FM chain 1 → 6</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; padding-top: 4px">
+<sc-for list="{{osc}}" as="o" hint-placeholder-count="11">
+<sc-if value="{{o.isOsc}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; width: 46px">
+<div style="width: 11px; height: 11px; border-radius: 50%; background: #D9480F; opacity: {{o.led.op}}"></div>
+<button type="button" onClick="{{o.k.pick}}" aria-label="{{o.k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{o.k.cursor}}; opacity: {{o.k.kop}}">
+<div style="width: {{o.k.dr}}px; height: {{o.k.dr}}px; border-radius: 50%; background: {{o.k.ringBg}}; box-shadow: {{o.k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{o.k.d}}px; height: {{o.k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{o.k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{o.k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{o.k.label}}</span>
+</button>
+</div>
+</sc-if>
+<sc-if value="{{o.isDepth}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{o.k.pick}}" aria-label="Depth {{o.k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 32px; margin-top: 84px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{o.k.cursor}}; opacity: {{o.k.kop}}">
+<div style="width: {{o.k.dr}}px; height: {{o.k.dr}}px; border-radius: 50%; background: {{o.k.ringBg}}; box-shadow: {{o.k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{o.k.d}}px; height: {{o.k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{o.k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{o.k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{o.k.label}}</span>
+</button>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<section style="width: 160px; flex: none; box-sizing: border-box; background: {{S.tuner.bg}}; border: 1px solid {{S.tuner.bc}}; opacity: {{S.tuner.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.16em; color: #1F1F1D">TUNER</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 6px; column-gap: 6px; justify-items: center">
+<sc-for list="{{tuner}}" as="k" hint-placeholder-count="4">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{k.cursor}}; opacity: {{k.kop}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; box-shadow: {{k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<sc-if value="{{k.hasVal}}" hint-placeholder-val="{{false}}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span></sc-if>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="width: 150px; flex: none; box-sizing: border-box; background: {{S.midi.bg}}; border: 1px solid {{S.midi.bc}}; opacity: {{S.midi.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.16em; color: #1F1F1D">MIDI</h2>
+<div style="display: flex; align-items: center; gap: 5px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">NOTE</span>
+<div style="width: 11px; height: 11px; border-radius: 50%; background: #D9480F; opacity: {{noteLed}}"></div>
+</div>
+</div>
+<div style="display: flex; border: 1px solid #BDB6A8; border-radius: 4px; overflow: hidden">
+<sc-for list="{{voiceModes}}" as="s" hint-placeholder-count="2">
+<button type="button" onClick="{{s.pick}}" style="flex: 1 1 0; font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 4px 0; border: none; background: {{s.bg}}; color: {{s.fg}}">{{s.name}}</button>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-around">
+<sc-for list="{{voice}}" as="k" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: {{voiceDim}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+<span style="font-size: 11px; color: #6B675E; line-height: 1.35">{{voiceHint}}</span>
+</section>
+
+<section style="width: 130px; flex: none; box-sizing: border-box; background: {{S.output.bg}}; border: 1px solid {{S.output.bc}}; opacity: {{S.output.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.16em; color: #1F1F1D">OUTPUT</h2>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: 6px">
+<sc-for list="{{output}}" as="k" hint-placeholder-count="3">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 48px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{k.cursor}}; opacity: {{k.kop}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; box-shadow: {{k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+</div>
+
+<section style="height: 124px; box-sizing: border-box; background: {{S.logic.bg}}; border: 1px solid {{S.logic.bc}}; opacity: {{S.logic.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 10px 12px; display: flex; gap: 10px">
+<sc-for list="{{gates}}" as="g" hint-placeholder-count="2">
+<div style="width: 360px; flex: none; box-sizing: border-box; border: 1px solid #D3CDC0; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-family: Michroma, sans-serif; font-size: 10px; letter-spacing: 0.14em; color: #1F1F1D">{{g.title}}</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{g.mode}}</span>
+</div>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{g.knobs}}" as="k" hint-placeholder-count="5">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 56px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{k.cursor}}; opacity: {{k.kop}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; box-shadow: {{k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; background: {{S.register.bg}}; border: 1px solid {{S.register.bc}}; box-shadow: {{S.register.sh}}; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-family: Michroma, sans-serif; font-size: 10px; letter-spacing: 0.14em; color: #1F1F1D">REGISTER · 8 BIT</span>
+<sc-if value="{{S.register.cand}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{S.register.sel}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 1px 6px; border: 1px solid #C8641B; border-radius: 3px; background: transparent; color: #A3520A">{{S.register.selLabel}} DAC</button>
+</sc-if>
+</div>
+<div style="display: flex; gap: 6px; align-items: center">
+<sc-for list="{{bits}}" as="l" hint-placeholder-count="8">
+<div style="width: 11px; height: 11px; border-radius: 50%; background: {{l.color}}; opacity: {{l.op}}"></div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{register}}" as="k" hint-placeholder-count="5">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 56px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{k.cursor}}; opacity: {{k.kop}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; box-shadow: {{k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</section>
+
+<div style="display: flex; gap: 10px; height: 212px">
+<sc-for list="{{mods}}" as="m" hint-placeholder-count="5">
+<section style="width: 240px; flex: none; box-sizing: border-box; background: {{m.s.bg}}; border: 1px solid {{m.s.bc}}; box-shadow: {{m.s.sh}}; opacity: {{m.s.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 22px">
+<div style="display: flex; align-items: center; gap: 8px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.14em; color: #1F1F1D">{{m.title}}</h2>
+<sc-if value="{{m.selectable}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{m.cycle}}" aria-label="Change mode" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 2px 6px; border: 1px solid #111111; border-radius: 3px; background: #262626; color: #F2B35E">{{m.modeLabel}} ▸</button>
+</sc-if>
+<sc-if value="{{m.fixed}}" hint-placeholder-val="{{true}}">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{m.modeLabel}}</span>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 6px">
+<sc-if value="{{m.s.cand}}" hint-placeholder-val="{{false}}">
+<button type="button" onClick="{{m.s.sel}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 1px 6px; border: 1px solid #C8641B; border-radius: 3px; background: transparent; color: #A3520A">{{m.s.selLabel}}</button>
+</sc-if>
+<sc-if value="{{m.s.notCand}}" hint-placeholder-val="{{true}}">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{m.trig}}</span>
+</sc-if>
+<div style="width: 11px; height: 11px; border-radius: 50%; background: #D9480F; opacity: {{m.led}}"></div>
+</div>
+</div>
+<div style="height: 36px; box-sizing: border-box; background: #0E1411; border: 1px solid #23302A; border-radius: 4px; position: relative; overflow: hidden">
+<svg width="100%" height="100%" viewBox="0 0 200 34" preserveAspectRatio="none" role="img" aria-label="{{m.viz}}">
+<path d="{{m.path2}}" stroke="#7FE0A0" stroke-opacity="0.4" stroke-width="1.2" fill="none" vector-effect="non-scaling-stroke"></path>
+<path d="{{m.path}}" stroke="#7FE0A0" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"></path>
+</svg>
+<sc-for list="{{m.dots}}" as="b" hint-placeholder-count="0">
+<div style="position: absolute; left: {{b.x}}%; top: {{b.y}}px; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #F2B35E"></div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{m.knobs}}" as="k" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 3px; width: 50px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A; white-space: nowrap">{{k.val}}</span>
+<span style="font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: #4A4740; white-space: nowrap">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; border-top: 1px solid #D3CDC0; padding-top: 6px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">To</span>
+<button type="button" onClick="{{m.to.click}}" style="flex: 1 1 auto; min-width: 0; text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 1px 4px; border: none; border-radius: 3px; background: {{m.to.bg}}; color: {{m.to.fg}}; text-decoration: {{m.to.deco}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer">{{m.to.text}}</button>
+<div style="width: 54px; height: 6px; border-radius: 3px; background: #D3CDC0; position: relative; flex: none">
+<div style="position: absolute; top: 0; bottom: 0; left: {{m.fl}}%; width: {{m.fw}}%; background: #C8641B; border-radius: 3px"></div>
+<div style="position: absolute; left: 50%; top: -2px; width: 1px; height: 10px; background: #6B675E"></div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740; width: 38px; text-align: right">{{m.amt}}</span>
+</div>
+<sc-if value="{{m.hasOut}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: center; gap: 8px; margin-top: -2px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">Trig out</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{m.out}}</span>
+</div>
+</sc-if>
+</section>
+</sc-for>
+</div>
+
+<div style="display: flex; gap: 10px; flex: 1 1 auto; min-height: 0">
+<sc-for list="{{feedback}}" as="f" hint-placeholder-count="2">
+<section style="width: 300px; flex: none; box-sizing: border-box; background: {{S.feedback.bg}}; border: 1px solid {{S.feedback.bc}}; opacity: {{S.feedback.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.14em; color: #1F1F1D">{{f.title}}</h2>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6B675E; width: 30px">Src</span>
+<div style="display: flex; justify-content: space-between; flex: 1 1 auto">
+<sc-for list="{{f.src}}" as="l" hint-placeholder-count="9">
+<button type="button" onClick="{{l.toggle}}" aria-label="Source {{l.label}} {{l.state}}" aria-pressed="{{l.on}}" style="display: flex; flex-direction: column; align-items: center; gap: 2px; width: 20px; background: none; border: none; padding: 0; font: inherit; cursor: pointer">
+<div style="width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; background: {{l.bg}}; border: 1px solid {{l.bc}}"></div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: {{l.fg}}">{{l.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6B675E; width: 30px">Dst</span>
+<div style="display: flex; justify-content: space-between; width: 66%">
+<sc-for list="{{f.dst}}" as="l" hint-placeholder-count="6">
+<button type="button" onClick="{{l.toggle}}" aria-label="Destination {{l.label}} {{l.state}}" aria-pressed="{{l.on}}" style="display: flex; flex-direction: column; align-items: center; gap: 2px; width: 20px; background: none; border: none; padding: 0; font: inherit; cursor: pointer">
+<div style="width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; background: {{l.bg}}; border: 1px solid {{l.bc}}"></div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: {{l.fg}}">{{l.label}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; justify-content: space-around">
+<sc-for list="{{f.knobs}}" as="k" hint-placeholder-count="3">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: {{k.cursor}}; opacity: {{k.kop}}">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; box-shadow: {{k.glow}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-for>
+
+<sc-for list="{{slots}}" as="m" hint-placeholder-count="2">
+<section style="width: 150px; flex: none; box-sizing: border-box; background: {{m.s.bg}}; border: 1px solid {{m.s.bc}}; opacity: {{m.s.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.14em; color: #1F1F1D">{{m.title}}</h2>
+<div style="width: 11px; height: 11px; border-radius: 50%; background: #D9480F; opacity: {{m.led}}"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #D3CDC0; padding-bottom: 4px">
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6B675E">From</span>
+<button type="button" onClick="{{m.from.click}}" style="text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 1px 4px; margin-left: -4px; border: none; border-radius: 3px; background: {{m.from.bg}}; color: {{m.from.fg}}; text-decoration: {{m.from.deco}}; cursor: pointer">{{m.from.text}}</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #D3CDC0; padding-bottom: 4px">
+<span style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6B675E">To</span>
+<button type="button" onClick="{{m.to.click}}" style="text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 1px 4px; margin-left: -4px; border: none; border-radius: 3px; background: {{m.to.bg}}; color: {{m.to.fg}}; text-decoration: {{m.to.deco}}; cursor: pointer">{{m.to.text}}</button>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 2px">
+<div style="flex: 1 1 auto; height: 6px; border-radius: 3px; background: #D3CDC0; position: relative">
+<div style="position: absolute; top: 0; bottom: 0; left: {{m.fl}}%; width: {{m.fw}}%; background: #C8641B; border-radius: 3px"></div>
+<div style="position: absolute; left: 50%; top: -2px; width: 1px; height: 10px; background: #6B675E"></div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">{{m.amt}}</span>
+</div>
+</section>
+</sc-for>
+
+<section style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; background: {{S.morph.bg}}; border: 1px solid {{S.morph.bc}}; opacity: {{S.morph.op}}; transition: opacity 0.15s; border-radius: 6px; padding: 10px 12px; display: flex; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 10px; letter-spacing: 0.14em; color: #1F1F1D">MORPH</h2>
+<div style="width: 118px; height: 100px; box-sizing: border-box; background: #E8E3D8; border: 1px solid #BDB6A8; border-radius: 4px; position: relative">
+<div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #D3CDC0"></div>
+<div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: #D3CDC0"></div>
+<span style="position: absolute; left: 5px; top: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">A</span>
+<span style="position: absolute; right: 5px; top: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">B</span>
+<span style="position: absolute; left: 5px; bottom: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">C</span>
+<span style="position: absolute; right: 5px; bottom: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">D</span>
+<div style="position: absolute; left: 66px; top: 34px; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #C8641B; box-sizing: border-box"></div>
+<div style="position: absolute; left: 50px; top: 48px; width: 5px; height: 5px; border-radius: 50%; background: #C8641B; opacity: 0.45"></div>
+<div style="position: absolute; left: 57px; top: 41px; width: 5px; height: 5px; border-radius: 50%; background: #C8641B; opacity: 0.65"></div>
+</div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{xy}}" as="x" hint-placeholder-count="2">
+<button type="button" onClick="{{x.pick}}" style="flex: 1 1 0; font-family: 'IBM Plex Mono', monospace; font-size: 11px; height: 20px; border: 1px solid #BDB6A8; border-radius: 3px; background: transparent; color: #A3520A; box-shadow: {{x.glow}}; opacity: {{x.kop}}; cursor: {{x.cursor}}">{{x.name}}</button>
+</sc-for>
+</div>
+</div>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 20px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px">
+<sc-for list="{{snaps}}" as="s" hint-placeholder-count="4">
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; height: 24px; border: 1px solid #BDB6A8; border-radius: 4px; background: {{s.bg}}; color: {{s.fg}}">{{s.name}}</button>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-around">
+<sc-for list="{{morphKnobs}}" as="k" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 3px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: #4A4740; white-space: nowrap">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const lfo2 = st.lfo2 || 0;
+const env3 = st.env3 || 0;
+const vMode = st.voice || 0;
+const pick = st.pick || null;
+const A = Object.assign({
+mod1_from: 'DRIFT X', mod1_to: 'TRACE A', mod2_from: 'REGISTER DAC', mod2_to: 'MORPH Y',
+lfo1_to: 'TUNER FREQ', lfo2_to: 'DEPTH 4→5', env1_to: 'TUNER FREQ', env2_to: 'MORPH X', env3_to: 'DEPTH 3→4'
+}, st.assign || {});
+const cur = pick ? A[pick.owner + '_' + pick.kind] : null;
+const setVal = (v) => {
+const p = this.state && this.state.pick;
+if (!p) return;
+const na = Object.assign({}, (this.state && this.state.assign) || {});
+na[p.owner + '_' + p.kind] = v;
+this.setState({ assign: na, pick: null });
+};
+const ownerNames = { mod1: 'MOD 1', mod2: 'MOD 2', lfo1: 'LFO 1', lfo2: 'LFO 2', env1: 'ENV 1', env2: 'ENV 2', env3: 'ENV 3' };
+const field = (owner, kind) => {
+const active = !!(pick && pick.owner === owner && pick.kind === kind);
+return {
+text: A[owner + '_' + kind],
+bg: active ? '#262626' : 'transparent',
+fg: active ? '#F2B35E' : '#A3520A',
+deco: active ? 'none' : 'underline dotted',
+click: () => this.setState({ pick: active ? null : { owner: owner, kind: kind } })
+};
+};
+const secHas = {
+from: ['drift', 'osc', 'logic', 'register', 'lfo1', 'lfo2', 'env1', 'env2', 'env3'],
+to: ['control', 'osc', 'tuner', 'output', 'logic', 'register', 'feedback', 'morph']
+};
+const secLevel = ['drift', 'register', 'lfo1', 'lfo2', 'env1', 'env2', 'env3'];
+const DIM = '0.42';
+const sop = (key) => (!pick || pick.owner === key || secHas[pick.kind].indexOf(key) >= 0) ? '1' : DIM;
+const SS = (key, sid, baseBg, baseBc) => {
+const bb = baseBg || '#F4F1EA';
+const bc = baseBc || '#C9C3B6';
+const cand = !!(pick && pick.kind === 'from' && sid && pick.owner !== key);
+const isCur = cand && sid === cur;
+return {
+bg: cand ? '#F8EFE3' : bb,
+bc: isCur ? '#C8641B' : (cand ? '#D9A46E' : bc),
+sh: isCur ? '0 0 0 1px #C8641B' : 'none',
+op: sop(key), cand: cand, notCand: !cand,
+sel: () => setVal(sid), selLabel: isCur ? '● SELECTED' : 'SELECT'
+};
+};
+const K = (label, d, a, val, ring, sec, tid, sid) => {
+const r = ring || 0;
+const deg = Math.round(r * 270);
+let glow = 'none';
+let kop = '1';
+let kpick = null;
+let cursor = 'default';
+if (pick) {
+const id = pick.kind === 'to' ? tid : sid;
+if (id) {
+glow = id === cur ? '0 0 0 2px #C8641B' : '0 0 0 2px rgba(200, 100, 27, 0.32)';
+kpick = () => setVal(id);
+cursor = 'pointer';
+} else if (sop(sec) === '1' && !(pick.kind === 'from' && secLevel.indexOf(sec) >= 0)) {
+kop = DIM;
+}
+}
+return {
+label: label, d: d, dr: d + 8, n: Math.round(d / 2 - 4), rot: 180 + a, val: val || '', hasVal: !!val,
+ringBg: r > 0 ? 'conic-gradient(from 225deg, #C8641B 0deg ' + deg + 'deg, #D3CDC0 ' + deg + 'deg 270deg, transparent 270deg 360deg)' : 'transparent',
+glow: glow, kop: kop, pick: kpick, cursor: cursor
+};
+};
+const L = (i, label) => ({ op: (0.18 + 0.82 * i).toFixed(2), label: label || '' });
+const bar = (amt) => ({ fl: amt < 0 ? 50 + amt / 2 : 50, fw: Math.abs(amt) / 2, amt: (amt > 0 ? '+' : '') + amt + '%' });
+const fn = (f) => {
+let d = '';
+for (let x = 0; x <= 200; x += 4) d += (x === 0 ? 'M' : ' L') + x + ' ' + f(x).toFixed(1);
+return d;
+};
+const sine = fn((x) => 17 - 12 * Math.sin(x * 0.0628));
+const swellF = (x) => 17 - 7 * Math.sin(x * 0.045) - 3.5 * Math.sin(x * 0.13 + 1.2) - 1.5 * Math.sin(x * 0.29 + 2.1);
+const swellG = (x) => 17 - 7 * Math.sin(x * 0.045 + 0.9) - 3.5 * Math.sin(x * 0.13 + 2.0) - 1.5 * Math.sin(x * 0.29 + 0.4);
+const bounce = () => {
+const base = 31;
+let h = 27; let w = 64; let x = 0;
+let d = 'M0 ' + (base - h) + ' Q' + (w / 4) + ' ' + (base - h) + ' ' + (w / 2) + ' ' + base;
+x = w / 2;
+const ticks = [];
+for (let i = 0; i < 14 && x < 196; i++) {
+ticks.push(x);
+w = w * 0.78; h = h * 0.78 * 0.78;
+d += ' Q' + (x + w / 2).toFixed(1) + ' ' + (base - 2 * h).toFixed(1) + ' ' + (x + w).toFixed(1) + ' ' + base;
+x = x + w;
+}
+d += ' L200 ' + base;
+let t = '';
+ticks.forEach((tx) => { t += ' M' + tx.toFixed(1) + ' 33 V30'; });
+return { d: d, t: t };
+};
+const b = bounce();
+const lfo2Modes = [
+{ label: 'BEZIER', viz: 'Two smooth random curves, left and right channel', path: 'M0 22 C14 22 18 8 32 8 C46 8 50 26 66 26 C80 26 84 14 100 14 C114 14 118 4 134 4 C148 4 152 24 168 24 C182 24 186 16 200 16', path2: 'M0 12 C16 12 20 24 38 24 C54 24 58 10 76 10 C92 10 96 20 112 20 C128 20 132 28 150 28 C166 28 170 9 186 9 C194 9 197 13 200 13', dots: [], trig: 'FREE',
+knobs: [K('Rate', 30, -100, '0.3 Hz'), K('Curve', 30, 40, 'SMOOTH'), K('Cross', 30, -20, '35%', 0.35), K('Offset', 30, 0, '0')], a: 70 },
+{ label: 'SWELL', viz: 'Ocean swell with four buoys', path: fn(swellF), path2: fn(swellG), dots: [20, 70, 120, 170].map((x) => ({ x: x / 2, y: Math.round(swellF(x) * 36 / 34) })), trig: 'FREE',
+knobs: [K('Swell', 30, 30, '60%'), K('Agitate', 30, -40, '25%', 0.25), K('Spread', 30, 60, '70%'), K('Speed', 30, -110, '0.1')], a: 70 },
+{ label: 'CLASSIC', viz: 'Triangle LFO', path: 'M0 30 L25 4 L50 30 L75 4 L100 30 L125 4 L150 30 L175 4 L200 30', path2: '', dots: [], trig: 'SYNC',
+knobs: [K('Rate', 30, -60, '4 BARS'), K('Shape', 30, 0, 'TRI'), K('Delay', 30, -110, '0 s'), K('Reset', 30, 60, 'C#1')], a: 70 }
+];
+const env3Modes = [
+{ label: 'BOUNCE', viz: 'Bouncing ball envelope with a trigger at each bounce', path: b.d, path2: b.t, trig: 'E0',
+knobs: [K('Time', 30, -30, '0.8 s'), K('Flex', 30, 70, '82%', 0.2), K('Stop', 30, -110, '5%'), K('Launch', 30, 60, 'DROP')], a: 45, out: 'OSC RESET 1–3' },
+{ label: 'LOOP', viz: 'Cycling attack and decay', path: 'M0 31 L20 5 C35 20 45 29 60 31 L80 5 C95 20 105 29 120 31 L140 5 C155 20 165 29 180 31 L200 5', path2: '', trig: 'FREE',
+knobs: [K('Attack', 30, -60, '1.2 s'), K('Decay', 30, 30, '3 s'), K('Curve', 30, 50, 'EXP'), K('Cycles', 30, 130, '∞')], a: 45, out: '' }
+];
+const m2 = lfo2Modes[lfo2];
+const m3 = env3Modes[env3];
+const mods = [
+Object.assign({ title: 'LFO 1', s: SS('lfo1', 'LFO 1'), selectable: false, fixed: true, modeLabel: 'FIXED', trig: 'SYNC', led: '0.80', viz: 'Sine LFO', path: sine, path2: '', dots: [],
+knobs: [K('Rate', 30, -40, '2 BARS'), K('Shape', 30, -80, 'SINE'), K('Delay', 30, -60, '4 s'), K('Reset', 30, 30, 'C1')], to: field('lfo1', 'to'), hasOut: false, out: '' }, bar(25)),
+Object.assign({ title: 'LFO 2', s: SS('lfo2', 'LFO 2'), selectable: true, fixed: false, modeLabel: m2.label, trig: m2.trig, led: '0.55', viz: m2.viz, path: m2.path, path2: m2.path2, dots: m2.dots,
+knobs: m2.knobs, to: field('lfo2', 'to'), hasOut: false, out: '', cycle: () => this.setState({ lfo2: (lfo2 + 1) % 3 }) }, bar(m2.a)),
+Object.assign({ title: 'ENV 1', s: SS('env1', 'ENV 1'), selectable: false, fixed: true, modeLabel: 'DECAY', trig: 'C0', led: '0.30', viz: 'Decay envelope, two hits', path: 'M0 31 L4 4 C14 22 30 29 70 31 L100 31 L102 4 C112 22 128 29 168 31 L200 31', path2: '', dots: [],
+knobs: [K('Attack', 30, -125, '2 ms'), K('Decay', 30, -20, '1.4 s'), K('Shape', 30, 50, 'EXP'), K('Velocity', 30, 90, 'ON')], to: field('env1', 'to'), hasOut: false, out: '' }, bar(-60)),
+Object.assign({ title: 'ENV 2', s: SS('env2', 'ENV 2'), selectable: false, fixed: true, modeLabel: 'AHD', trig: 'D0', led: '0.65', viz: 'Attack hold decay envelope', path: 'M0 31 L50 5 L110 5 C130 20 150 29 200 31', path2: '', dots: [],
+knobs: [K('Attack', 30, 40, '6 s'), K('Hold', 30, -10, '1 BAR'), K('Decay', 30, 60, '8 s'), K('Shape', 30, -20, 'LIN')], to: field('env2', 'to'), hasOut: false, out: '' }, bar(80)),
+Object.assign({ title: 'ENV 3', s: SS('env3', 'ENV 3'), selectable: true, fixed: false, modeLabel: m3.label, trig: m3.trig, led: '0.95', viz: m3.viz, path: m3.path, path2: m3.path2, dots: [],
+knobs: m3.knobs, to: field('env3', 'to'), hasOut: !!m3.out, out: m3.out, cycle: () => this.setState({ env3: (env3 + 1) % 2 }) }, bar(m3.a))
+];
+const oscAngles = [-40, 25, -95, 60, 5, 110];
+const oscRings = [0, 0.55, 0, 0.4, 0, 0];
+const depthAngles = [-60, 15, 80, -20, 45];
+const depthRings = [0, 0.6, 0, 0.35, 0];
+const oscLeds = [1, 0.2, 0.9, 0.15, 0.6, 1];
+const osc = [];
+for (let i = 0; i < 6; i++) {
+osc.push({ isOsc: true, isDepth: false, led: L(oscLeds[i]), k: K('Osc ' + (i + 1), 38, oscAngles[i], '', oscRings[i], 'osc', 'OSC ' + (i + 1) + ' FREQ', 'OSC ' + (i + 1)) });
+if (i < 5) osc.push({ isOsc: false, isDepth: true, k: K((i + 1) + '→' + (i + 2), 22, depthAngles[i], '', depthRings[i], 'osc', 'DEPTH ' + (i + 1) + '→' + (i + 2), null) });
+}
+const srcLabels = ['1', '2', '3', '4', '5', '6', 'A', 'B', 'D'];
+const dstLabels = ['1', '2', '3', '4', '5', '6'];
+const fbDefaults = {
+A_src: [1, 1, 1, 1, 1, 1, 1, 1, 1], A_dst: [1, 1, 1, 1, 1, 1],
+B_src: [0, 0, 1, 0, 1, 0, 1, 0, 1], B_dst: [1, 0, 0, 1, 0, 1]
+};
+const fbSets = Object.assign({}, fbDefaults, st.fb || {});
+const scanRow = (key, labels, pos) => {
+const mask = fbSets[key];
+const enabled = [];
+mask.forEach((v, i) => { if (v) enabled.push(i); });
+const p = Math.min(pos, Math.max(enabled.length - 1, 0));
+return labels.map((lb, idx) => {
+const on = !!mask[idx];
+const ei = enabled.indexOf(idx);
+const dist = ei >= 0 ? Math.abs(ei - p) : 9;
+const lit = on ? (dist < 1 ? 1 - dist : 0) : 0;
+const toggle = () => {
+const cur2 = Object.assign({}, fbDefaults, (this.state && this.state.fb) || {});
+const nm = cur2[key].slice();
+const count = nm.reduce((s, v) => s + v, 0);
+if (nm[idx] && count <= 1) return;
+nm[idx] = nm[idx] ? 0 : 1;
+const nf = Object.assign({}, (this.state && this.state.fb) || {});
+nf[key] = nm;
+this.setState({ fb: nf });
+};
+return {
+label: lb, on: on ? 'true' : 'false', state: on ? 'in scan' : 'skipped',
+bg: on ? 'rgba(217, 72, 15, ' + (0.18 + 0.82 * lit).toFixed(2) + ')' : 'transparent',
+bc: on ? '#C8641B' : '#A8A196',
+fg: on ? '#1F1F1D' : '#6B675E',
+toggle: toggle
+};
+});
+};
+const vNames = ['GATE', 'DRONE'];
+const voiceModes = vNames.map((n, idx) => ({ name: n, bg: idx === vMode ? '#262626' : 'transparent', fg: idx === vMode ? '#F4F1EA' : '#4A4740', pick: () => this.setState({ voice: idx }) }));
+const xy = ['X', 'Y'].map((n) => {
+const id = 'MORPH ' + n;
+const on = !!(pick && pick.kind === 'to');
+return { name: 'MORPH ' + n, glow: on ? (id === cur ? '0 0 0 2px #C8641B' : '0 0 0 2px rgba(200, 100, 27, 0.32)') : 'none', kop: '1', cursor: on ? 'pointer' : 'default', pick: on ? () => setVal(id) : null };
+});
+const mutated = 5;
+return {
+picking: !!pick,
+notPicking: !pick,
+hint: pick ? ownerNames[pick.owner] + ' · ' + (pick.kind === 'from' ? 'select source' : 'select destination') + ' — click a highlighted item' : '',
+cancelPick: () => this.setState({ pick: null }),
+S: {
+drift: SS('drift', 'DRIFT X'),
+control: SS('control', null),
+osc: SS('osc', null),
+tuner: SS('tuner', null),
+midi: SS('midi', null),
+output: SS('output', null),
+logic: SS('logic', null),
+register: SS('register', 'REGISTER DAC', 'transparent', '#D3CDC0'),
+feedback: SS('feedback', null),
+morph: SS('morph', null)
+},
+drift: [K('Amt', 30, 30, '', 0, 'drift'), K('Rate', 30, -70, '', 0, 'drift')],
+driftLeds: [L(0.75, 'X'), L(0.3, 'Y')],
+control: [K('Tune', 44, 10, '', 0, 'control', 'TUNE'), K('Chaos', 44, 55, '', 0.7, 'control', 'CHAOS'), K('Range', 28, -90, 'HIGH', 0, 'control')],
+osc: osc,
+tuner: [K('Freq', 44, -20, '', 0.5, 'tuner', 'TUNER FREQ'), K('Reso', 30, 35, '', 0, 'tuner', 'TUNER RESO'), K('Mode', 30, 0, 'BP', 0, 'tuner', 'TUNER MODE'), K('Drift', 30, -60, '', 0, 'tuner')],
+voiceModes: voiceModes,
+voice: [K('Attack', 30, -100, '20 ms'), K('Release', 30, 20, '3 s')],
+voiceDim: vMode === 0 ? '1' : '0.4',
+noteLed: vMode === 0 ? '0.9' : '0.18',
+voiceHint: vMode === 0 ? 'Octaves 0–1 = triggers & resets. Other notes open the gate.' : 'Always on. Octave 0–1 notes trigger and reset.',
+output: [K('Osc', 30, 20, '', 0, 'output', 'OSC LEVEL'), K('Logic', 30, -30, '', 0, 'output', 'LOGIC LEVEL'), K('Volume', 44, -45, '', 0, 'output')],
+gates: [
+{ title: 'GATE A', mode: 'PROB',
+knobs: [K('In 1', 28, -80, 'OSC 2', 0, 'logic'), K('In 2', 28, 60, 'OSC 5', 0, 'logic'), K('Type 1', 28, -120, 'XOR', 0, 'logic'), K('Type 2', 28, -40, 'AND', 0, 'logic'), K('Morph', 28, 15, '57%', 0.57, 'logic', 'GATE A MORPH')] },
+{ title: 'GATE B', mode: 'FUZZY',
+knobs: [K('In 1', 28, -110, 'OSC 1', 0, 'logic'), K('In 2', 28, 20, 'OSC 4', 0, 'logic'), K('Type 1', 28, 0, 'OR', 0, 'logic'), K('Type 2', 28, -120, 'XOR', 0, 'logic'), K('Morph', 28, -70, '24%', 0.24, 'logic', 'GATE B MORPH')] }
+],
+register: [K('Clock', 28, 130, 'OSC 6', 0, 'register'), K('Data', 28, -30, 'OSC 3', 0, 'register'), K('Loop', 28, 40, '62%', 0, 'register', 'REG LOOP'), K('Mutate', 28, -100, '8%', 0.08, 'register', 'REG MUTATE'), K('Slew', 28, -90, '18%', 0, 'register', 'REG SLEW')],
+bits: [1, 0, 1, 1, 0, 1, 1, 0].map((bt, idx) => ({ op: (0.18 + 0.82 * bt).toFixed(2), color: idx === mutated ? '#1F6FB2' : '#D9480F' })),
+mods: mods,
+slots: [
+Object.assign({ title: 'MOD 1', s: SS('mod1', null), from: field('mod1', 'from'), to: field('mod1', 'to'), led: '0.70' }, bar(40)),
+Object.assign({ title: 'MOD 2', s: SS('mod2', null), from: field('mod2', 'from'), to: field('mod2', 'to'), led: '0.35' }, bar(-30))
+],
+xy: xy,
+snaps: [
+{ name: 'A ●', bg: '#262626', fg: '#F4F1EA' },
+{ name: 'B ●', bg: '#262626', fg: '#F4F1EA' },
+{ name: 'C ●', bg: '#262626', fg: '#F4F1EA' },
+{ name: 'D ○', bg: 'transparent', fg: '#4A4740' }
+],
+morphKnobs: [K('Drift→XY', 26, -40), K('Glide', 26, 20)],
+feedback: [
+{ title: 'FEEDBACK A', src: scanRow('A_src', srcLabels, 3.3), dst: scanRow('A_dst', dstLabels, 1.6), knobs: [K('Source', 30, -10, '', 0.3, 'feedback', 'TRACE A'), K('Dest', 30, -70, '', 0, 'feedback', 'PATH A'), K('Amount', 30, 30, '', 0, 'feedback', 'FB A AMOUNT')] },
+{ title: 'FEEDBACK B', src: scanRow('B_src', srcLabels, 1.4), dst: scanRow('B_dst', dstLabels, 0.6), knobs: [K('Source', 30, 95, '', 0, 'feedback', 'TRACE B'), K('Dest', 30, 40, '', 0, 'feedback', 'PATH B'), K('Amount', 30, -50, '', 0, 'feedback', 'FB B AMOUNT')] }
+]
+};
+}
+}
+</script>
+</body>
+</html>

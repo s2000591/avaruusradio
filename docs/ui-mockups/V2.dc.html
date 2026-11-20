@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avaruusradio v2 panel, light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A3520A}a:hover{color:#7A3D07}
+</style>
+</helmet>
+<div style="width: 1360px; height: 1100px; box-sizing: border-box; padding: 24px; background: #DCD7CC; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #4A4740; display: flex; flex-direction: column; gap: 14px">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px 6px; border-bottom: 1px solid #BDB6A8">
+<div style="display: flex; align-items: baseline; gap: 18px">
+<h1 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 0.22em; color: #1F1F1D">AVARUUSRADIO</h1>
+<span style="font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B675E">Space noise instrument · v2</span>
+</div>
+<div style="display: flex; align-items: center; gap: 18px">
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="width: 22px; height: 6px; border-radius: 3px; background: #C8641B"></div>
+<span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #6B675E">Ring = morph / mod offset</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #4A4740">Limit</span>
+<div style="width: 10px; height: 10px; border-radius: 50%; background: #D9480F; opacity: 0.22"></div>
+</div>
+</div>
+</header>
+
+<div style="display: flex; gap: 12px; height: 262px">
+
+<section style="width: 150px; flex: none; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">DRIFT</h2>
+<div style="display: flex; justify-content: center; gap: 22px; padding: 6px 0 4px">
+<sc-for list="{{driftLeds}}" as="l" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #D9480F; opacity: {{l.op}}"></div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{l.label}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<sc-for list="{{drift}}" as="k" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 52px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="width: 200px; flex: none; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">CONTROL</h2>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-around; row-gap: 10px; column-gap: 8px">
+<sc-for list="{{control}}" as="k" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<sc-if value="{{k.hasVal}}" hint-placeholder-val="{{false}}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span></sc-if>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">OSCILLATORS</h2>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">FM chain 1 → 6</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; padding-top: 4px">
+<sc-for list="{{osc}}" as="o" hint-placeholder-count="11">
+<sc-if value="{{o.isOsc}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 56px">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #D9480F; opacity: {{o.led.op}}"></div>
+<div style="width: {{o.k.dr}}px; height: {{o.k.dr}}px; border-radius: 50%; background: {{o.k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{o.k.d}}px; height: {{o.k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{o.k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{o.k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{o.k.label}}</span>
+</div>
+</sc-if>
+<sc-if value="{{o.isDepth}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 40px; margin-top: 96px">
+<div style="width: {{o.k.dr}}px; height: {{o.k.dr}}px; border-radius: 50%; background: {{o.k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{o.k.d}}px; height: {{o.k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{o.k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{o.k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{o.k.label}}</span>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<section style="width: 200px; flex: none; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">TUNER</h2>
+<div style="display: flex; border: 1px solid #BDB6A8; border-radius: 4px; overflow: hidden">
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 2px 6px; border: none; background: #262626; color: #F4F1EA">SVF</button>
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 2px 6px; border: none; background: transparent; color: #4A4740">LADDER</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; column-gap: 8px; justify-items: center">
+<sc-for list="{{tuner}}" as="k" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<sc-if value="{{k.hasVal}}" hint-placeholder-val="{{false}}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span></sc-if>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="width: 150px; flex: none; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">OUTPUT</h2>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: 10px">
+<sc-for list="{{output}}" as="k" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 52px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+</div>
+
+<section style="height: 212px; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">LOGIC</h2>
+<div style="display: flex; gap: 12px; flex: 1 1 auto">
+<sc-for list="{{gates}}" as="g" hint-placeholder-count="2">
+<div style="width: 390px; flex: none; box-sizing: border-box; border: 1px solid #D3CDC0; border-radius: 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #1F1F1D">{{g.title}}</span>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">Morph mode</span>
+<div style="display: flex; border: 1px solid #BDB6A8; border-radius: 4px; overflow: hidden">
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 2px 6px; border: none; background: {{g.probBg}}; color: {{g.probFg}}">PROB</button>
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 2px 6px; border: none; background: {{g.fuzzBg}}; color: {{g.fuzzFg}}">FUZZY</button>
+</div>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{g.knobs}}" as="k" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 62px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 1px solid #D3CDC0; border-radius: 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #1F1F1D">Shift register · 8 bit</span>
+<div style="display: flex; gap: 7px; align-items: center">
+<sc-for list="{{bits}}" as="l" hint-placeholder-count="8">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: {{l.color}}; opacity: {{l.op}}"></div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{register}}" as="k" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 58px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</section>
+
+<div style="display: flex; gap: 12px; height: 236px">
+<sc-for list="{{mods}}" as="m" hint-placeholder-count="2">
+<section style="width: 270px; flex: none; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">{{m.title}}</h2>
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #D9480F; opacity: {{m.led.op}}"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; border-bottom: 1px solid #D3CDC0; padding-bottom: 4px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">From</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #A3520A">{{m.from}}</span>
+</div>
+<div style="display: flex; justify-content: space-between; border-bottom: 1px solid #D3CDC0; padding-bottom: 4px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">To</span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #A3520A">{{m.to}}</span>
+</div>
+</div>
+<div style="display: flex; justify-content: space-around">
+<sc-for list="{{m.knobs}}" as="k" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 60px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+
+<section style="width: 170px; flex: none; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">LFO</h2>
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #D9480F; opacity: 0.85"></div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+<sc-for list="{{lfo}}" as="k" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<sc-if value="{{k.hasVal}}" hint-placeholder-val="{{false}}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">{{k.val}}</span></sc-if>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">MORPH</h2>
+<div style="width: 170px; height: 170px; box-sizing: border-box; background: #E8E3D8; border: 1px solid #BDB6A8; border-radius: 4px; position: relative">
+<div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #D3CDC0"></div>
+<div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: #D3CDC0"></div>
+<span style="position: absolute; left: 6px; top: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">A</span>
+<span style="position: absolute; right: 6px; top: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">B</span>
+<span style="position: absolute; left: 6px; bottom: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">C</span>
+<span style="position: absolute; right: 6px; bottom: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4A4740">D</span>
+<div style="position: absolute; left: 92px; top: 58px; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #C8641B; box-sizing: border-box"></div>
+<div style="position: absolute; left: 70px; top: 80px; width: 6px; height: 6px; border-radius: 50%; background: #C8641B; opacity: 0.45"></div>
+<div style="position: absolute; left: 80px; top: 68px; width: 6px; height: 6px; border-radius: 50%; background: #C8641B; opacity: 0.65"></div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A3520A">X 0.54 · Y 0.34</span>
+</div>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 26px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">Snapshots · click to store</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{snaps}}" as="s" hint-placeholder-count="4">
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; height: 30px; border: 1px solid #BDB6A8; border-radius: 4px; background: {{s.bg}}; color: {{s.fg}}">{{s.name}}</button>
+</sc-for>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E; margin-top: 4px">Morph affects</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{locks}}" as="s" hint-placeholder-count="4">
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; height: 26px; border: 1px solid #BDB6A8; border-radius: 4px; background: {{s.bg}}; color: {{s.fg}}">{{s.name}}</button>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-around; margin-top: 2px">
+<sc-for list="{{morphKnobs}}" as="k" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+
+<div style="display: flex; gap: 12px; flex: 1 1 auto">
+<sc-for list="{{feedback}}" as="f" hint-placeholder-count="2">
+<section style="width: 440px; flex: none; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">{{f.title}}</h2>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E">Source scan</span>
+<div style="display: flex; justify-content: space-between; padding: 0 6px">
+<sc-for list="{{f.src}}" as="l" hint-placeholder-count="9">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px; width: 24px">
+<div style="width: 10px; height: 10px; border-radius: 50%; background: #D9480F; opacity: {{l.op}}"></div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{l.label}}</span>
+</div>
+</sc-for>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B675E; margin-top: 2px">Destination scan · FM</span>
+<div style="display: flex; justify-content: space-between; padding: 0 6px; width: 64%">
+<sc-for list="{{f.dst}}" as="l" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px; width: 24px">
+<div style="width: 10px; height: 10px; border-radius: 50%; background: #D9480F; opacity: {{l.op}}"></div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6B675E">{{l.label}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; justify-content: space-around">
+<sc-for list="{{f.knobs}}" as="k" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 60px">
+<div style="width: {{k.dr}}px; height: {{k.dr}}px; border-radius: 50%; background: {{k.ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: {{k.d}}px; height: {{k.d}}px; border-radius: 50%; background: #262626; border: 1px solid #111111; position: relative">
+<div style="position: absolute; left: 50%; top: 50%; width: 2px; height: {{k.n}}px; margin-left: -1px; background: #F4F1EA; border-radius: 1px; transform-origin: 50% 0; transform: rotate({{k.rot}}deg)"></div>
+</div>
+</div>
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #4A4740">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<section style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; background: #F4F1EA; border: 1px solid #C9C3B6; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-family: Michroma, sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.18em; color: #1F1F1D">SCOPE</h2>
+<div style="display: flex; border: 1px solid #BDB6A8; border-radius: 4px; overflow: hidden">
+<sc-for list="{{scopeSrc}}" as="s" hint-placeholder-count="4">
+<button type="button" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 2px 6px; border: none; background: {{s.bg}}; color: {{s.fg}}">{{s.name}}</button>
+</sc-for>
+</div>
+</div>
+<div style="flex: 1 1 auto; background: #0E1411; border: 1px solid #23302A; border-radius: 4px; position: relative; overflow: hidden">
+<svg width="100%" height="100%" viewBox="0 0 300 160" preserveAspectRatio="none" role="img" aria-label="Oscilloscope showing the shift register DAC output">
+<path d="M0 80 H300 M150 0 V160" stroke="#1E2C25" stroke-width="1" fill="none"></path>
+<path d="M0 120 H34 V64 H70 V96 H104 V40 H140 V112 H172 V72 H206 V52 H240 V104 H274 V84 H300" stroke="#7FE0A0" stroke-width="1.6" fill="none"></path>
+</svg>
+</div>
+</section>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const K = (label, d, a, val, ring) => {
+const r = ring || 0;
+const deg = Math.round(r * 270);
+return {
+label: label, d: d, dr: d + 8, n: Math.round(d / 2 - 5), rot: 180 + a, val: val || '', hasVal: !!val,
+ringBg: r > 0 ? 'conic-gradient(from 225deg, #C8641B 0deg ' + deg + 'deg, #D3CDC0 ' + deg + 'deg 270deg, transparent 270deg 360deg)' : 'transparent'
+};
+};
+const L = (i, label) => ({ op: (0.18 + 0.82 * i).toFixed(2), label: label || '' });
+const oscAngles = [-40, 25, -95, 60, 5, 110];
+const oscRings = [0, 0.55, 0, 0.4, 0, 0];
+const depthAngles = [-60, 15, 80, -20, 45];
+const depthRings = [0, 0.6, 0, 0.35, 0];
+const oscLeds = [1, 0.2, 0.9, 0.15, 0.6, 1];
+const osc = [];
+for (let i = 0; i < 6; i++) {
+osc.push({ isOsc: true, isDepth: false, led: L(oscLeds[i]), k: K('Osc ' + (i + 1), 44, oscAngles[i], '', oscRings[i]) });
+if (i < 5) osc.push({ isOsc: false, isDepth: true, k: K((i + 1) + '→' + (i + 2), 26, depthAngles[i], '', depthRings[i]) });
+}
+const srcLabels = ['1', '2', '3', '4', '5', '6', 'A', 'B', 'D'];
+const scale = (labels, pos) => labels.map((lb, idx) => {
+const dist = Math.abs(idx - pos);
+return L(dist < 1 ? 1 - dist : 0, lb);
+});
+const seg = (names, active) => names.map((n) => ({ name: n, bg: n === active ? '#262626' : 'transparent', fg: n === active ? '#F4F1EA' : '#4A4740' }));
+const mutated = 5;
+return {
+drift: [K('Amount', 40, 30), K('Rate', 40, -70)],
+driftLeds: [L(0.75, 'X'), L(0.3, 'Y')],
+control: [K('Tune', 58, 10), K('Chaos', 58, 55, '', 0.7), K('Range', 36, -90, 'HIGH')],
+osc: osc,
+tuner: [K('Freq', 56, -20, '', 0.5), K('Reso', 38, 35), K('Mode', 38, 0, 'BP'), K('Drift', 38, -60)],
+output: [K('Osc', 38, 20), K('Logic', 38, -30), K('Volume', 54, -45)],
+gates: [
+{ title: 'Gate A', probBg: '#262626', probFg: '#F4F1EA', fuzzBg: 'transparent', fuzzFg: '#4A4740',
+knobs: [K('In 1', 34, -80, 'OSC 2'), K('In 2', 34, 60, 'OSC 5'), K('Type 1', 34, -120, 'XOR'), K('Type 2', 34, -40, 'AND'), K('Morph', 34, 15, '57%', 0.57)] },
+{ title: 'Gate B', probBg: 'transparent', probFg: '#4A4740', fuzzBg: '#262626', fuzzFg: '#F4F1EA',
+knobs: [K('In 1', 34, -110, 'OSC 1'), K('In 2', 34, 20, 'OSC 4'), K('Type 1', 34, 0, 'OR'), K('Type 2', 34, -120, 'XOR'), K('Morph', 34, -70, '24%', 0.24)] }
+],
+register: [K('Clock', 34, 130, 'OSC 6'), K('Data', 34, -30, 'OSC 3'), K('Loop', 34, 40, '62%'), K('Mutate', 34, -100, '8%', 0.08), K('Slew', 34, -90, '18%')],
+bits: [1, 0, 1, 1, 0, 1, 1, 0].map((b, idx) => ({ op: (0.18 + 0.82 * b).toFixed(2), color: idx === mutated ? '#1F6FB2' : '#D9480F' })),
+mods: [
+{ title: 'MOD 1', from: 'DRIFT X', to: 'TUNER FREQ', led: L(0.7), knobs: [K('From', 40, -60), K('To', 40, 70), K('Amount', 40, 25)] },
+{ title: 'MOD 2', from: 'REGISTER DAC', to: 'TRACE A', led: L(0.35), knobs: [K('From', 40, 30), K('To', 40, -100), K('Amount', 40, -50)] }
+],
+lfo: [K('Rate', 44, -110, '0.08 Hz'), K('Shape', 36, 60, 'S&H')],
+snaps: [
+{ name: 'A ●', bg: '#262626', fg: '#F4F1EA' },
+{ name: 'B ●', bg: '#262626', fg: '#F4F1EA' },
+{ name: 'C ●', bg: '#262626', fg: '#F4F1EA' },
+{ name: 'D ○', bg: 'transparent', fg: '#4A4740' }
+],
+locks: [
+{ name: 'OSC ✓', bg: '#E1D3BF', fg: '#1F1F1D' },
+{ name: 'FEEDBACK ✓', bg: '#E1D3BF', fg: '#1F1F1D' },
+{ name: 'LOGIC –', bg: 'transparent', fg: '#4A4740' },
+{ name: 'TUNER ✓', bg: '#E1D3BF', fg: '#1F1F1D' }
+],
+morphKnobs: [K('Drift → XY', 36, -40), K('Glide', 36, 20)],
+feedback: [
+{ title: 'FEEDBACK A', src: scale(srcLabels, 3.3), dst: scale(['1', '2', '3', '4', '5', '6'], 1.6), knobs: [K('Source', 42, -10, '', 0.3), K('Dest', 42, -70), K('Amount', 42, 30)] },
+{ title: 'FEEDBACK B', src: scale(srcLabels, 7.6), dst: scale(['1', '2', '3', '4', '5', '6'], 4.2), knobs: [K('Source', 42, 95), K('Dest', 42, 40), K('Amount', 42, -50)] }
+],
+scopeSrc: seg(['OUT', 'OSC', 'LOGIC', 'DAC'], 'DAC')
+};
+}
+}
+</script>
+</body>
+</html>
