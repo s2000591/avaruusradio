@@ -25,6 +25,15 @@ public:
 private:
     void timerCallback() override;
 
+    // Korostus osoittamalla (I-037): hiiri oskillaattorinupin päällä ->
+    // kohteet, joihin sen signaali menee, saavat kehyksen.
+    void mouseEnter (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void paintOverChildren (juce::Graphics&) override;
+
+    // Roolimerkit ja korostuksen kohteet parametreista (I-037).
+    void updateRoles();
+
     // Apufunktiot: luovat palikan, lisäävät sen paneeliin ja listoihin.
     Knob& addKnob (Panel& panel, Param param, const juce::String& name, int diameter);
     ChoiceSwitch& addSwitch (Panel& panel, Param param, const juce::StringArray& names);
@@ -80,6 +89,9 @@ private:
 
     std::array<Knob*, numOscillators> oscKnobs {};
     std::array<Led, numOscillators> oscLeds;   // aktiivisuus-LEDit (I-036)
+    std::array<juce::Label, numOscillators> oscRoleLabels;   // roolimerkit (I-037)
+    int hoveredOsc = -1;                                        // -1 = ei korostusta
+    std::array<std::vector<juce::Component*>, numOscillators> roleTargets;
     std::array<ChoiceSwitch*, numOscillators> rangeSwitches {};
     std::array<Knob*, numOscillators - 1> depthKnobs {};
 

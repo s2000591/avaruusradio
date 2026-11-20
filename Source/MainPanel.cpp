@@ -126,6 +126,19 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     for (auto& led : oscLeds)
         oscillators.addAndMakeVisible (led);
 
+    // Roolimerkit (I-037) ja korostus osoittamalla.
+    for (std::size_t i = 0; i < oscRoleLabels.size(); ++i)
+    {
+        auto& label = oscRoleLabels[i];
+        label.setJustificationType (juce::Justification::centredTop);
+        label.setColour (juce::Label::textColourId, UiTheme::muted);
+        label.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.0f, juce::Font::plain));
+        label.setMinimumHorizontalScale (0.7f);
+        label.setInterceptsMouseClicks (false, false);
+        oscillators.addAndMakeVisible (label);
+        oscKnobs[i]->addMouseListener (this, true);
+    }
+
     for (auto& meter : sourceMeters)
         output.addAndMakeVisible (meter);
 
@@ -303,6 +316,8 @@ void MainPanel::layoutOscillators()
                                .withSizeKeepingCentre (oscColumn, knob->getPreferredHeight()));
         column.removeFromTop (6);
         rangeSwitches[index]->setBounds (column.removeFromTop (20).reduced (1, 0));
+        column.removeFromTop (3);
+        oscRoleLabels[index].setBounds (column.removeFromTop (26).expanded (6, 0));
 
         if (i < numOscillators - 1)
         {
@@ -381,6 +396,7 @@ void MainPanel::timerCallback()
     driftScope.push (meters.driftX.load(), meters.driftY.load());
 
     updateClockMeter();
+    updateRoles();
 
     // VU-mittarit (I-038).
     for (int m = 0; m < 3; ++m)
@@ -658,4 +674,134 @@ void MainPanel::updateClockMeter()
 
     if (clockRateLabel.getText() != text)
         clockRateLabel.setText (text, juce::dontSendNotification);
+}
+
+// =============================================================================
+// Mihin oskillaattorin signaali menee (I-037)
+// =============================================================================
+
+void MainPanel::updateRoles()
+{
+    constexpr float tiny = 0.001f;
+    auto value = [this] (Param p)
+    {
+        return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
+    };
+    auto index = [&value] (Param p) { return juce::jlimit (0, 5, juce::roundToInt (value (p))); };
+
+    const float chaosAmount = value (Param::chaos) / 100.0f;
+
+    // Tap: samat painot kuin LEDeissä.
+    std::vector<bool> tapSelected;
+    for (auto p : tapSelectParams)
+        tapSelected.push_back (value (p) >= 0.5f);
+    const auto tapWeights = computeScanWeights (value (Param::tap) / 100.0f, tapSelected);
+    const bool oscLevelOn = value (Param::oscLevel) > tiny;
+
+    for (std::size_t i = 0; i < oscRoleLabels.size(); ++i)
+    {
+        const int osc = static_cast<int> (i);
+        juce::StringArray roles;
+        auto& targets = roleTargets[i];
+        targets.clear();
+
+        if (oscLevelOn && (tapWeights[i] > tiny || (tapWeights[6] > tiny && tapSelected[i])))
+        {
+            roles.add ("TAP");
+            targets.push_back (tap);
+            targets.push_back (tapLeds[i]);
+        }
+
+        if (i + 1 < oscKnobs.size() && value (fmDepthParams[i]) * chaosAmount > tiny)
+        {
+            roles.add ("FM>" + juce::String (osc + 2));
+            targets.push_back (oscKnobs[i + 1]);
+            targets.push_back (depthKnobs[i]);
+        }
+
+        if (index (Param::regClock) == osc) { roles.add ("CLK");  targets.push_back (registerKnobs[0]); }
+        if (index (Param::regData) == osc)  { roles.add ("DATA"); targets.push_back (registerKnobs[1]); }
+
+        if (index (Param::gateAIn1) == osc) targets.push_back (gateAKnobs[0]);
+        if (index (Param::gateAIn2) == osc) targets.push_back (gateAKnobs[1]);
+        if (index (Param::gateAIn1) == osc || index (Param::gateAIn2) == osc) roles.add ("GA");
+
+        if (index (Param::gateBIn1) == osc) targets.push_back (gateBKnobs[0]);
+        if (index (Param::gateBIn2) == osc) targets.push_back (gateBKnobs[1]);
+        if (index (Param::gateBIn1) == osc || index (Param::gateBIn2) == osc) roles.add ("GB");
+
+        // Takaisinkytkennän lähde: oskillaattori on valittuna ja skannaus osuu siihen.
+        for (std::size_t k = 0; k < feedbackUi.size(); ++k)
+        {
+            const bool a = (k == 0);
+            if (value (a ? Param::fbAAmount : Param::fbBAmount) * chaosAmount <= tiny)
+                continue;
+
+            std::vector<bool> selected;
+            for (auto p : fbSourceSelectParams[k])
+                selected.push_back (value (p) >= 0.5f);
+            const auto w = computeScanWeights (value (a ? Param::fbASource : Param::fbBSource) / 100.0f, selected);
+
+            if (w[i] > tiny)
+            {
+                roles.add (a ? "FBA" : "FBB");
+                targets.push_back (feedbackUi[k].sourceLeds[i]);
+                targets.push_back (feedbackUi[k].source);
+            }
+        }
+
+        const auto text = roles.joinIntoString (" ");
+        if (oscRoleLabels[i].getText() != text)
+            oscRoleLabels[i].setText (text, juce::dontSendNotification);
+    }
+
+    if (hoveredOsc >= 0)
+        repaint();   // korostuksen kehykset seuraavat muutoksia
+}
+
+void MainPanel::mouseEnter (const juce::MouseEvent& e)
+{
+    for (std::size_t i = 0; i < oscKnobs.size(); ++i)
+        if (oscKnobs[i] == e.eventComponent || oscKnobs[i]->isParentOf (e.eventComponent))
+        {
+            hoveredOsc = static_cast<int> (i);
+            repaint();
+            return;
+        }
+}
+
+void MainPanel::mouseExit (const juce::MouseEvent& e)
+{
+    // Siirtyminen saman nupin osasta toiseen ei poista korostusta.
+    if (hoveredOsc >= 0)
+    {
+        auto* knob = oscKnobs[static_cast<std::size_t> (hoveredOsc)];
+        if (! knob->getScreenBounds().contains (e.getScreenPosition()))
+        {
+            hoveredOsc = -1;
+            repaint();
+        }
+    }
+}
+
+void MainPanel::paintOverChildren (juce::Graphics& g)
+{
+    if (hoveredOsc < 0)
+        return;
+
+    // Kehys jokaisen kohteen ympärille (koordinaatit muunnetaan tähän komponenttiin).
+    g.setColour (UiTheme::accent);
+    for (auto* target : roleTargets[static_cast<std::size_t> (hoveredOsc)])
+    {
+        if (target == nullptr || ! target->isShowing())
+            continue;
+        const auto area = getLocalArea (target, target->getLocalBounds()).toFloat().expanded (2.0f);
+        g.drawRoundedRectangle (area, 4.0f, 2.0f);
+    }
+
+    // Itse oskillaattori ohuemmalla kehyksellä.
+    auto* source = oscKnobs[static_cast<std::size_t> (hoveredOsc)];
+    const auto sourceArea = getLocalArea (source, source->getLocalBounds()).toFloat().expanded (2.0f);
+    g.setColour (UiTheme::accent.withAlpha (0.6f));
+    g.drawRoundedRectangle (sourceArea, 4.0f, 1.0f);
 }
