@@ -39,6 +39,7 @@ Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, 
 Kehittäjä seuraa työtä myös selaimen Claude-chatissa: claude.ai-projekti lukee GitHub-repoa `s2000591/avaruusradio`. Siksi kaikki oleellinen kirjataan repoon ja pushataan.
 - Commit jokaisen toimivan askeleen jälkeen; selkeä commit-viesti (mitä ja miksi).
 - Kun toteutus poikkeaa suunnitelmasta tai syntyy uusi päätös, päivitä myös `docs/avaruusradio-suunnitelma.md`.
+- **`docs/HOW-IT-WORKS.md`** = algoritmien kuvaukset pluginin käyttäjille, **englanniksi**, edistyneen modulaarikäyttäjän tasolla (ei ohjelmointia, ei perusasioita kuten tavallinen LFO tai decay-envelope). Lyhyesti ja tiiviisti. Kun algoritmi valmistuu tai muuttuu: ehdota osiota ja **näytä teksti kehittäjälle ensin**, lisää vasta hyväksynnän jälkeen. Yksi algoritmi kerrallaan.
 - Suunnitelmadokumentteja päivitetään myös selaimen Claudessa; kehittäjä tuo uudet versiot `docs/`-kansioon, ja Claude Code commitoi ne.
 - Älä commitoi build-kansioita tai IDE-tiedostoja (.gitignore).
 - Kun kehittäjä sanoo **"lopetetaan"** tai **"kirjaa sessio"**:
