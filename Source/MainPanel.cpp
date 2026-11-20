@@ -39,12 +39,14 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         const auto index = static_cast<std::size_t> (i);
         oscKnobs[index] = &addKnob (oscillators, oscFreqParams[index], "Osc " + juce::String (i + 1), 40);
         rangeSwitches[index] = &addSwitch (oscillators, oscRangeParams[index], { "LO", "HI" });
+        rangeSwitches[index]->setVertical (true);   // kokeilu 21.11.2026: allekkain
+        oscKnobs[index]->setInfoText ({});          // varaa rivin todelliselle taajuudelle
 
         // Syvyys oktaaveina ilman yksikköä, jotta arvo mahtuu kapeaan väliin.
         if (i < numOscillators - 1)
         {
-            depthKnobs[index] = knobs.add (new Knob (state, fmDepthParams[index],
-                                                     juce::String (i + 1) + ">" + juce::String (i + 2), 24, false));
+            // Ei nimeä ("1>2"): paikka ja ketjun nuolet kertovat sen, tooltip selittää.
+            depthKnobs[index] = knobs.add (new Knob (state, fmDepthParams[index], {}, 24, false));
             oscillators.addAndMakeVisible (depthKnobs[index]);
         }
     }
@@ -59,6 +61,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
     // --- OUTPUT -----------------------------------------------------------------
     tap = &addKnob (output, Param::tap, "Tap", 34);
+    tap->setValueVisible (false);   // LEDit ja hehku näyttävät kohdan
     const juce::StringArray tapNames { "1", "2", "3", "4", "5", "6", "ALL" };
     for (std::size_t i = 0; i < tapLeds.size(); ++i)
     {
@@ -164,6 +167,16 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
             processorRef.solo[i].store (soloButtons[i].getToggleState());
         };
         soloPanels[i]->addAndMakeVisible (button);
+
+        if (i == 0)
+            continue;   // Tapille ei mutea
+        auto& muteButton = muteButtons[i];
+        muteButton.setButtonText ("M");
+        muteButton.setClickingTogglesState (true);
+        muteButton.setTooltip ("Mute " + juce::String (i == 1 ? "Gate A" : i == 2 ? "Gate B" : "the register DAC")
+                               + ". Overrides Solo. Not saved.");
+        muteButton.onClick = [this, i] { processorRef.mute[i].store (muteButtons[i].getToggleState()); };
+        soloPanels[i]->addAndMakeVisible (muteButton);
     }
 
     // 30 Hz: hitaiden oskillaattorien LEDit vilkkuvat sulavasti.
@@ -260,6 +273,9 @@ void MainPanel::layoutSoloButton (int index, Panel& panel, int rightInset)
                          .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
     titleRow.removeFromRight (rightInset);
     soloButtons[static_cast<std::size_t> (index)].setBounds (titleRow.removeFromRight (22));
+    titleRow.removeFromRight (4);
+    if (index > 0)
+        muteButtons[static_cast<std::size_t> (index)].setBounds (titleRow.removeFromRight (22));
 }
 
 void MainPanel::layoutGate (Panel& panel, std::array<Knob*, 3>& gateKnobs)
@@ -352,7 +368,7 @@ void MainPanel::layoutOscillators()
         knob->setBounds (column.removeFromTop (knob->getPreferredHeight())
                                .withSizeKeepingCentre (oscColumn, knob->getPreferredHeight()));
         column.removeFromTop (6);
-        rangeSwitches[index]->setBounds (column.removeFromTop (20).reduced (1, 0));
+        rangeSwitches[index]->setBounds (column.removeFromTop (34).withSizeKeepingCentre (34, 34));
         column.removeFromTop (3);
         oscRoleLabels[index].setBounds (column.removeFromTop (26).expanded (6, 0));
 
@@ -449,8 +465,12 @@ void MainPanel::timerCallback()
     updateRoles();
 
     for (std::size_t i = 0; i < soloButtons.size(); ++i)
+    {
         if (soloButtons[i].getToggleState() != processorRef.solo[i].load())
             soloButtons[i].setToggleState (processorRef.solo[i].load(), juce::dontSendNotification);
+        if (muteButtons[i].getToggleState() != processorRef.mute[i].load())
+            muteButtons[i].setToggleState (processorRef.mute[i].load(), juce::dontSendNotification);
+    }
 
     // Valitun oskillaattorin todellinen taajuus Clock/Data- ja porttien tulonuppien alle.
     auto showOscFrequency = [this, &meters] (Knob* knob, Param choice)
@@ -493,6 +513,13 @@ void MainPanel::timerCallback()
                                                state.getRawParameterValue (spec (oscRangeParams[i]).id)->load()) < 0.5f;
             const float hz = toRealValue (activeSpec (freqSpec, lowRange),
                                           state.getRawParameterValue (freqSpec.id)->load()) * tuneMultiplier;
+            // Todellinen taajuus (FM, takaisinkytkentä, Tune, Drift) nupin alle vain,
+            // kun se poikkeaa nupin arvosta (yli n. 1 %) -> näkee, mitä jokin liikuttaa.
+            const float realHz = meters.oscFrequency[i].load();
+            const float knobHz = hz / tuneMultiplier;
+            const bool moved = realHz > 0.0f && knobHz > 0.0f && std::abs (std::log2 (realHz / knobHz)) > 0.015f;
+            oscKnobs[i]->setInfoText (moved ? "now " + formatFrequency (realHz) : juce::String());
+
             // Sama alaraja kuin moottorissa (HI >= 50 Hz, LO >= 0,05 Hz).
             const bool audible = juce::jmax (hz, lowRange ? 0.05f : 50.0f) >= 20.0f;
             oscAudible[i] = audible;
@@ -643,6 +670,9 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
     std::array<bool, 2> gate { anySolo ? soloed (AvaruusradioProcessor::soloGateA) : logicOn,
                                anySolo ? soloed (AvaruusradioProcessor::soloGateB) : logicOn };
     bool dac = anySolo ? soloed (AvaruusradioProcessor::soloDac) : value (Param::dacLevel) > tiny;
+    gate[0] = gate[0] && ! processorRef.mute[AvaruusradioProcessor::soloGateA].load();
+    gate[1] = gate[1] && ! processorRef.mute[AvaruusradioProcessor::soloGateB].load();
+    dac = dac && ! processorRef.mute[AvaruusradioProcessor::soloDac].load();
 
     // Takaisinkytkentöjen painot. Jos Drift liikuttaa skannauskohtaa, otetaan
     // mukaan kaikki kohdat, jotka voivat saada painoa Driftin ulottuvilla

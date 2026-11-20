@@ -133,6 +133,9 @@ public:
     // Roolin näyttäminen (I-034): renkaan väri ja nimi (esim. "OSC 1 LFO").
     void setRole (juce::Colour ringColour, const juce::String& name);
 
+    // false = arvoteksti piilossa (esim. Tap: LEDit näyttävät kohdan).
+    void setValueVisible (bool shouldShow);
+
     int getPreferredWidth() const  { return juce::jmax (knobSize + 8, 58); }
     int getPreferredHeight() const { return knobSize + 30 + (hasInfo ? 12 : 0); }
 
@@ -163,8 +166,12 @@ public:
 
     void resized() override;
 
+    // true = vaihtoehdot allekkain (esim. LO/HI oskillaattorissa).
+    void setVertical (bool shouldBeVertical) { vertical = shouldBeVertical; resized(); }
+
 private:
     void update (float normalisedValue);
+    bool vertical = false;
 
     juce::OwnedArray<juce::TextButton> buttons;
     std::unique_ptr<juce::ParameterAttachment> attachment;

@@ -151,6 +151,12 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
         params.dacLevel   = dacLevel;
     }
 
+    // Mute voittaa solon (kuten mikserissä).
+    if (mute[soloTap].load())   params.oscLevel = 0.0f;
+    if (mute[soloGateA].load()) params.gateLevels[0] = 0.0f;
+    if (mute[soloGateB].load()) params.gateLevels[1] = 0.0f;
+    if (mute[soloDac].load())   params.dacLevel = 0.0f;
+
     return params;
 }
 

@@ -128,6 +128,7 @@ private:
 
     // Solo-painikkeet (järjestys = AvaruusradioProcessor::SoloSource: Tap, Gate A, Gate B, DAC).
     std::array<juce::TextButton, 4> soloButtons;
+    std::array<juce::TextButton, 4> muteButtons;   // [0] (Tap) ei käytössä
     void layoutSoloButton (int index, Panel& panel, int rightInset);
 
     // --- Logiikkarivi ------------------------------------------------------

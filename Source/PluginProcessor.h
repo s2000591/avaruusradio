@@ -66,6 +66,10 @@ public:
     // Soolattu lähde kuuluu vähintään 50 %:n tasolla, muut mykistetään.
     enum SoloSource { soloTap = 0, soloGateA, soloGateB, soloDac, numSoloSources };
     std::array<std::atomic<bool>, numSoloSources> solo {};
+
+    // Mute (kuuntelutyökalu kuten solo, ei tallennu). Indeksit = SoloSource;
+    // Tapille ei ole mute-painiketta (Osc Level hoitaa). Mute voittaa solon.
+    std::array<std::atomic<bool>, numSoloSources> mute {};
     bool isAnySolo() const noexcept
     {
         for (const auto& s : solo)

@@ -254,6 +254,14 @@ void ChoiceSwitch::update (float normalisedValue)
 void ChoiceSwitch::resized()
 {
     auto area = getLocalBounds();
+    if (vertical)
+    {
+        // Allekkain: viimeinen vaihtoehto (esim. HI) ylimpänä, kuten kytkimessä.
+        const int height = area.getHeight() / juce::jmax (1, numOptions);
+        for (int i = buttons.size() - 1; i >= 0; --i)
+            buttons[i]->setBounds (area.removeFromTop (height));
+        return;
+    }
     const int width = area.getWidth() / juce::jmax (1, numOptions);
     for (auto* button : buttons)
         button->setBounds (area.removeFromLeft (width));
@@ -447,6 +455,11 @@ void XyScope::paint (juce::Graphics& g)
     g.setColour (trace.withAlpha (0.45f));
     g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.0f, juce::Font::plain));
     g.drawText ("X/Y", bounds.reduced (5.0f, 3.0f), juce::Justification::topRight, false);
+}
+
+void Knob::setValueVisible (bool shouldShow)
+{
+    valueLabel.setVisible (shouldShow);
 }
 
 void Knob::setRole (juce::Colour ringColour, const juce::String& name)
