@@ -1,6 +1,6 @@
 # Avaruusradio VSTi – suunnitelma
 
-Tila: suunnitteluvaihe (päivitetty 19.11.2026: versio 3, MIDI-gate, laukaisuoktaavi, TUNE-työkalu ja merkintöjen analyysi, reitityksen korostus-UI, valittavat feedback-skannausjoukot, oskilloskooppi (leijuva, monikanavainen, X/Y), X/Y-lähtöjen sääntö, vuokaavio, jakelu ja lisenssit). Toteutus aloitettu 20.11.2026: vaiheet 1–2 tehty (työkaluketju, turvaketju, kanttioskillaattori, parametritaulukko); seuraavana vaihe 3 (MIDI-gate). Edistyminen: `docs/devlog/DEVLOG.md`.
+Tila: suunnitteluvaihe (päivitetty 19.11.2026: versio 3, MIDI-gate, laukaisuoktaavi, TUNE-työkalu ja merkintöjen analyysi, reitityksen korostus-UI, valittavat feedback-skannausjoukot, oskilloskooppi (leijuva, monikanavainen, X/Y), X/Y-lähtöjen sääntö, vuokaavio, jakelu ja lisenssit). Toteutus aloitettu 20.11.2026: vaiheet 1–4 tehty (työkaluketju, turvaketju, parametritaulukko, MIDI-gate, 6 oskillaattoria + FM-ketju + kaaos-makro + yleisviritys) sekä kehitysvaiheen testipresetit (`Source/Presets.h`); seuraavana vaihe 5 (logiikkalohko). Edistyminen: `docs/devlog/DEVLOG.md`.
 
 **Tavoite: ilmainen plugin, jonka voi jakaa muille** (valinnainen "maksa mitä haluat" -tuki, ks. Jakelu).
 
@@ -316,6 +316,8 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 
 ## Päätökset
 - **Parametritaulukon toteutus (20.11.2026):** JUCE-parametrit ovat kaikki 0–1-arvoisia, ja DAW tallentaa vain 0–1-asennon. Muunnos todellisiksi arvoiksi tehdään omassa koodissa taulukon (`Source/Parameters.h`) perusteella. Käyrän muoto tulee keskiarvosta: keskiarvo puolivälissä = lineaarinen, keskiarvo = √(min·max) = täsmälleen logaritminen, muut = eksponenttikäyrä min/keskiarvo/max-pisteiden kautta. Näin TUNE-työkalu voi myöhemmin muuttaa alueita ilman uudelleenkääntämistä. Tilaan tallennetaan versionumero.
+- **Vaiheen 4 toteutus (20.11.2026):** Range-kytkin yhteinen kaikille oskillaattoreille (HI 20 Hz – 5 kHz, LO 0,05–50 Hz, nupin asento säilyy); FM eksponentiaalinen (syvyys 0–4 oktaavia); Chaos 0–200 % (oletus 100 % = nupit sellaisinaan); Tune ±24 puolisävelaskelta; FM-syvyyksien oletus 0 (INIT = pelkkä kantti). Kuuntelukohta toistaiseksi kiinteästi osc 6 (TAP myöhemmin).
+- **Kehitysvaiheen testipresetit (20.11.2026):** JUCE-ohjelmina (`Source/Presets.h`), osa kehittäjän AudioPluginHost-graafeista (`graphs/`). Presetin vaihto: 20 ms hiljennys + 100 ms fade-in. Tilaan tallennetaan aina kaikkien parametrien arvot (JUCE jättää muuten koskemattomat pois → oletusarvojen muutos muuttaisi vanhoja projekteja).
 - **Kanttioskillaattori PolyBLEP-tekniikalla (20.11.2026):** vähentää laskostumista; raaka laskostuva kantti tulee myöhemmin CLEAN/RAW-kytkimen RAW-tilaan.
 - **v1:n laajuus lukittu (19.11.2026):** v1 sisältää vain tähän mennessä v1:ksi määritellyt ominaisuudet, ellei esiinny välttämätöntä tarvetta. Uudet ideat kirjataan v2–v4:ään.
 - **Julkaisu:** v1:tä ei välttämättä julkaista; jos siitä tulee tosi hyvä, se voidaan laittaa jakoon merkinnällä "early access / keskeneräinen, käytä omalla vastuulla" (itch.io:ssa tila "In development"). Turvaketju ja limitteri pysyvät silti aina päällä.

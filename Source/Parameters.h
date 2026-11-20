@@ -29,6 +29,7 @@ namespace ParamIDs
     inline constexpr const char* fmDepth45 = "fmDepth45";
     inline constexpr const char* fmDepth56 = "fmDepth56";
     inline constexpr const char* chaos     = "chaos";
+    inline constexpr const char* tune      = "tune";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -102,6 +103,7 @@ enum class Param : std::size_t
     fmDepth45,
     fmDepth56,
     chaos,
+    tune,
     count
 };
 
@@ -133,6 +135,11 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // takaisinkytkentöjen määrille). 100 % = nupit sellaisinaan, 0 % = ei
     // modulaatiota, 200 % = kaksinkertainen. Lineaarinen.
     { ParamIDs::chaos,        1,   "Chaos",      0.0f,   200.0f,   100.0f,   0.0f, 100.0f,  "%",  0.05f },
+
+    // Yleisviritys puolisävelaskelina (st): siirtää kaikkia kuutta oskillaattoria
+    // yhtä paljon, joten niiden keskinäiset suhteet (= soundin luonne) säilyvät.
+    // Portaaton, jotta myös hienovarainen "radion viritys" onnistuu.
+    { ParamIDs::tune,         1,   "Tune",       -24.0f, 24.0f,    0.0f,     0.0f, 0.0f,    "st", 0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)

@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 
 #include <algorithm>
+#include <cmath>
 
 // =============================================================================
 // Rakentaja
@@ -56,11 +57,16 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     // Nupin 0–1-asento tulkitaan valitun alueen mukaan.
     const bool lowRange = juce::roundToInt (paramValue (Param::oscRange)) == 0;
 
+    // Yleisviritys: 12 puolisävelaskelta = kaksinkertainen taajuus,
+    // joten kerroin = 2^(st / 12). Sama kerroin kaikille kuudelle.
+    const float tuneMultiplier = std::exp2 (paramValue (Param::tune) / 12.0f);
+
     for (std::size_t i = 0; i < oscFreqParams.size(); ++i)
     {
         const auto index = static_cast<std::size_t> (oscFreqParams[i]);
         params.oscFrequencyHz[i] = toRealValue (activeSpec (paramTable[index], lowRange),
-                                                normalisedValues[index]->load());
+                                                normalisedValues[index]->load())
+                                   * tuneMultiplier;
     }
 
     // Parametrikerrokset (suunnitelma): nupin perusarvo -> (morph, modulaatio,
