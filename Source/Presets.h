@@ -169,7 +169,9 @@ namespace PresetData
 
     // Driftin demo (vaihe 7): Radio Squeal, jossa Drift vaeltaa hitaasti
     // (Amount 40 %, kierros n. 20 s) ja pieni takaisinkytkentä, jonka
-    // skannauskohtaa Drift liikuttaa.
+    // skannauskohtaa Drift liikuttaa. FB A Dest ketjun loppupäähän (OSC 5,
+    // 80 %): Radio Squealin heikot lenkit (Depth 3>4, 4>5) vaimentaisivat
+    // alkupäähän syötetyn takaisinkytkennän kuulumattomiin.
     inline constexpr PresetValue driftingSqueal[] {
         { Param::gateMode, 1.0f }, { Param::volume, 1.0f },
         { Param::attack, 774.3f }, { Param::release, 154.3f },
@@ -178,7 +180,7 @@ namespace PresetData
         { Param::fmDepth12, 1.222f }, { Param::fmDepth23, 1.800f }, { Param::fmDepth34, 0.2736f },
         { Param::fmDepth45, 0.1528f }, { Param::fmDepth56, 4.0f },
         { Param::chaos, 78.34f },
-        { Param::fbAAmount, 0.5f },
+        { Param::fbAAmount, 0.5f }, { Param::fbADest, 80.0f },
         { Param::driftAmount, 40.0f }, { Param::driftRate, 20.0f },
     };
 

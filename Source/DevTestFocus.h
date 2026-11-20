@@ -22,14 +22,13 @@ inline constexpr std::array testFocusParams {
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)
 
-constexpr bool isTestFocus (Param p)
+// [[maybe_unused]] = kääntäjälle: p saa jäädä käyttämättä (Release-käännös).
+constexpr bool isTestFocus ([[maybe_unused]] Param p)
 {
    #if JUCE_DEBUG
     for (const auto focus : testFocusParams)
         if (focus == p)
             return true;
-   #else
-    juce::ignoreUnused (p);
    #endif
     return false;
 }
