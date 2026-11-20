@@ -46,7 +46,8 @@ struct EngineParams
     float registerSlewMs = 0.0f; // DAC-liukuma millisekunteina
 
     float oscLevel = 1.0f;     // 0..1
-    float logicLevel = 0.0f;   // 0..1
+    float logicLevel = 0.0f;   // 0..1 (portit A ja B)
+    float dacLevel = 0.0f;     // 0..1
 };
 
 class AudioEngine
@@ -85,6 +86,7 @@ private:
 
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedOscLevel;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedLogicLevel;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedDacLevel;
 
     // Porttien valinnat (porrastettuja: ei pehmennystä, vaihtuvat heti).
     std::array<LogicGateParams, 2> gates {};

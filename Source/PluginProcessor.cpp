@@ -99,6 +99,7 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     // Lähtötasot prosentteina -> 0..1.
     params.oscLevel   = paramValue (Param::oscLevel) / 100.0f;
     params.logicLevel = paramValue (Param::logicLevel) / 100.0f;
+    params.dacLevel   = paramValue (Param::dacLevel) / 100.0f;
 
     return params;
 }

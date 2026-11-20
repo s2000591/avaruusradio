@@ -42,6 +42,7 @@ namespace ParamIDs
     inline constexpr const char* regData   = "regData";
     inline constexpr const char* regLoop   = "regLoop";
     inline constexpr const char* regSlew   = "regSlew";
+    inline constexpr const char* dacLevel  = "dacLevel";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -132,6 +133,7 @@ enum class Param : std::size_t
     regData,
     regLoop,
     regSlew,
+    dacLevel,
     count
 };
 
@@ -192,6 +194,9 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::regData,      1,   "Register Data",  0.0f, 5.0f,   2.5f,     1.0f, 1.0f,    "",   0.0f,       oscChoices },
     { ParamIDs::regLoop,      1,   "Register Loop",  0.0f, 100.0f, 50.0f,    0.0f, 0.0f,    "%",  0.0f },
     { ParamIDs::regSlew,      1,   "Register Slew",  0.0f, 500.0f, 50.0f,    0.0f, 0.0f,    "ms", 0.0f },
+
+    // DAC:n oma taso lähtömiksauksessa (oletus 0 % -> vanhat soundit säilyvät).
+    { ParamIDs::dacLevel,     1,   "DAC Level",   0.0f,  100.0f,   50.0f,    0.0f, 0.0f,    "%",  0.02f },
 }};
 
 constexpr const ParamSpec& spec (Param p)

@@ -15,6 +15,7 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
 
     smoothedOscLevel.reset (sampleRate, levelSmoothingSeconds);
     smoothedLogicLevel.reset (sampleRate, levelSmoothingSeconds);
+    smoothedDacLevel.reset (sampleRate, levelSmoothingSeconds);
 }
 
 void AudioEngine::reset (const EngineParams& params) noexcept
@@ -30,6 +31,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
 
     smoothedOscLevel.setCurrentAndTargetValue (params.oscLevel);
     smoothedLogicLevel.setCurrentAndTargetValue (params.logicLevel);
+    smoothedDacLevel.setCurrentAndTargetValue (params.dacLevel);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
     registerBits = 0;
@@ -64,6 +66,7 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
 
     smoothedOscLevel.setTargetValue (params.oscLevel);
     smoothedLogicLevel.setTargetValue (params.logicLevel);
+    smoothedDacLevel.setTargetValue (params.dacLevel);
     applyDiscreteParams (params);
 }
 
@@ -150,12 +153,14 @@ float AudioEngine::renderSample() noexcept
     const float dacTarget = static_cast<float> (registerBits) / 255.0f * 2.0f - 1.0f;
     dacOutput = dacTarget + slewCoefficient * (dacOutput - dacTarget);
 
-    // Logiikkasignaali = porttien A ja B sekä DAC:n keskiarvo.
-    const float logicSignal = (logicSum + dacOutput) / static_cast<float> (gates.size() + 1);
+    // Logiikkasignaali = porttien A ja B keskiarvo. DAC:lla on oma tasonsa,
+    // koska sen porrastettu ääni on omanlaisensa ja kuului 1/3-osuutena huonosti.
+    const float logicSignal = logicSum / static_cast<float> (gates.size());
 
     // --- Lähtömiksaus (tavallinen summa; difference rectifier vaiheessa 9) --
     const float oscSignal = outputs[static_cast<std::size_t> (tapOscillator)];
 
     return oscSignal * smoothedOscLevel.getNextValue()
-         + logicSignal * smoothedLogicLevel.getNextValue();
+         + logicSignal * smoothedLogicLevel.getNextValue()
+         + dacOutput * smoothedDacLevel.getNextValue();
 }
