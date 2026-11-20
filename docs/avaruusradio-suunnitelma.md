@@ -416,7 +416,7 @@ Kaikki alla olevat ovat vaihtoehtoja, joita kokeillaan; ei vielä päätetty mit
   - **Modulaattorien parametrit** (esim. LFO-nopeus, DECAY-aika) → "modulaation modulaatio"
   - **Toisen mod-paikan Amount** (esim. MOD 2 → MOD 1 Amount) → modulaatiosyvyyden ohjaus (VCA-tyyppinen kertova vaikutus) ilman erillistä moodia
   - (v2) stereo Width
-  - **Ei kohteina:** äänenvoimakkuus, limitteri/turva-asetukset, gate. Porrastetut valinnat (porttityypit, oskillaattorivalinnat) eivät aluksi kohteina (mahdollisesti myöhemmin kvantisoituna).
+  - **Ei kohteina:** äänenvoimakkuus, limitteri/turva-asetukset, gate. Porrastetut valinnat (porttityypit, oskillaattorivalinnat) eivät aluksi kohteina (mahdollisesti myöhemmin kvantisoituna). **Peruste ottaa porttityypit kohteiksi (20.11.2026):** tyypin vaihto lennosta toimii hyvin → sekvensoituna wavesequencing-tyyppinen soundi (ks. v4-ideat, STEPS).
 - **Useampi lähde samaan kohteeseen: sallittu.** Kaikki samaan kohteeseen osuvat modulaatiot (mod-paikat + modulaattorien omat Target-rivit) **summataan** ja tulos rajataan parametrin alueelle (0–1). Nupin rengas näyttää yhteisvaikutuksen; tooltip/help listaa kaikki kohdetta moduloivat lähteet.
 - **Silmukkasuoja:** paikka ei voi moduloida omaa Amountiaan, eikä kahden paikan välille saa kehää (MOD 1 → MOD 2 Amount ja MOD 2 → MOD 1 Amount yhtä aikaa estetään).
 

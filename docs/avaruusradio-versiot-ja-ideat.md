@@ -28,7 +28,7 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 ## Versio 4 – "jos jaksaa"
 - **Porttien Div-nuppi (Dichotomy Paradox):** ÷1…÷16 toiseen tuloon → aliharmoniset, syvä pulssi.
 - **PENDULUM:** kaksoisheiluri LFO-paikkoihin (X/Y); myöhemmin LORENZ/Rössler.
-- **STEPS:** 4-askelinen sekvensseri envelope-paikkoihin.
+- **STEPS:** 4-askelinen sekvensseri envelope-paikkoihin; kohteena myös porttityypit → wavesequencing-tyyppinen soundi (käyttäjän idea).
 - **S&H:** näytteistää valitun lähteen laukaisusta.
 - **Triggerigeneraattori FLEXiin:** COMPARE (komparaattori), AUTOMATA (soluautomaatti), LIFE, EUCLID, CHANCE.
 - **Drift-tyypit:** SLOTH, TRIPLE, HYPER, JERK, (DOUBLE WELL) + Character ja Spread.
