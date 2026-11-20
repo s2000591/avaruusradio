@@ -26,6 +26,7 @@ Lisätään vasta, kun kaikki muu (v1–v3) on valmista. Täydentää pääsuunn
 ## 3. Envelope-paikkojen uudet moodit (1D, laukaistavat)
 - **STEPS (4-askelinen sekvensseri):** jokainen laukaisu siirtää seuraavaan askeleeseen.
   - **Porttityyppien sekvensointi (käyttäjän idea 20.11.2026):** porttityypin vaihto lennosta toimii hyvin (testattu vaiheessa 5a) → STEPS kohteena Gate A/B Type (kvantisoitu) = **wavesequencing-tyyppinen soundi** (esim. XOR → AND → NOR → XNOR iskuittain). Laukaisu esim. laukaisuoktaavista, DAW-tahdista tai rekisterin bitistä (kaaos sekvensoi itseään). Vaatii, että porrastetut valinnat hyväksytään mod-kohteiksi (ks. pääsuunnitelma, v2 mod-paikat). Kokeiltavissa jo v1:ssä FL:n automaatiolla (porttityypit ovat automatisoitavia).
+  - **TAP-sekvensointi (käyttäjän idea 20.11.2026):** STEPS kohteena Tap → kuuntelukohta hyppii rytmisesti ketjussa (iso vaikutus ääneen). Tap on jatkuva → käy suoraan kohteeksi (myös v2:n mod-paikoissa). Kokeiltavissa jo nyt FL:n automaatiolla.
   - **Neljä nuppia = neljä askelarvoa** → sopii suoraan 4 nupin asetteluun.
   - Laukaisu: laukaisuoktaavin nuotti, DAW-tahti, portti, Bézier-piste, FLEXin triggerimoodit…; mahdollinen reset-nuotti alkuun.
   - SETUP: Glide, suunta (eteen/taakse/heiluri/satunnainen), pituus 1–4.
