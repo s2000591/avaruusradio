@@ -158,18 +158,21 @@ public:
     }
 
     // Vetäminen otsikkorivistä siirtää ikkunaa (pysyy vanhemman sisällä).
+    // Vetotila päätetään painalluksen hetkellä: JUCE laskee mouseDownPositionin
+    // ikkunan nykyisestä paikasta, joten ylöspäin vedettäessä se "valui" pois
+    // otsikkoriviltä ja veto pysähtyi (kehittäjän havainto 21.11.2026).
     void mouseDown (const juce::MouseEvent& e) override
     {
-        if (e.y < titleHeight)
+        draggingWindow = e.y < titleHeight;
+        if (draggingWindow)
             dragger.startDraggingComponent (this, e);
     }
     void mouseDrag (const juce::MouseEvent& e) override
     {
-        if (e.mouseDownPosition.y < titleHeight)
-        {
+        if (draggingWindow)
             dragger.dragComponent (this, e, &constrainer);
-        }
     }
+    void mouseUp (const juce::MouseEvent&) override { draggingWindow = false; }
 
 private:
     static constexpr int titleHeight = 28;
@@ -246,6 +249,7 @@ private:
 
     std::vector<float> columnsMin, columnsMax;   // UI-säie: varaus sallittu
     bool triggered = false;
+    bool draggingWindow = false;
 
     juce::ComponentDragger dragger;
     juce::ComponentBoundsConstrainer constrainer;
