@@ -2,7 +2,7 @@
 
 Tila: suunnitteluvaihe (päivitetty 19.11.2026: versio 3, MIDI-gate, laukaisuoktaavi, TUNE-työkalu ja merkintöjen analyysi, reitityksen korostus-UI, valittavat feedback-skannausjoukot, oskilloskooppi (leijuva, monikanavainen, X/Y), X/Y-lähtöjen sääntö, vuokaavio, jakelu ja lisenssit). Toteutus aloitettu 20.11.2026: vaiheet 1–7 tehty (Drift mukaan lukien; työkaluketju, turvaketju, parametritaulukko, MIDI-gate, 6 oskillaattoria + FM-ketju + kaaos-makro + yleisviritys, logiikkalohko: portit A/B + rekisteri + DAC, Trace/Path-takaisinkytkennät A/B valittavine skannausjoukkoineen) sekä kehitysvaiheen testipresetit (`Source/Presets.h`) ja parametriryhmät geneeriseen editoriin, perus-käyttöliittymä (vaihe 8); seuraavana vaihe 9 (käyttöliittymän informatiivisuus), sitten 10 (Tuner-filtteri) ja 11 (TUNE-työkalu + soundin hionta). Edistyminen: `docs/devlog/DEVLOG.md`.
 
-**Tavoite: ilmainen plugin, jonka voi jakaa muille** (valinnainen "maksa mitä haluat" -tuki, ks. Jakelu).
+**Tavoite: ilmainen plugin, joka jaetaan muille** itch.io:ssa hintaan 0 € (vapaaehtoinen tuki mahdollinen, ks. Jakelu; päätetty 21.11.2026, M-27).
 
 **Käyttöliittymästä on jo alustavat suunnitelmat ja mockupit** (alla). Kehittäjä pyytää selaimen Claudea viemään mockupit Git-repoon – **tehty 20.11.2026: `docs/ui-mockups/`** (Main v1, V2, V3, Flow; Design-kankaan lähdemuoto, ks. kansion README).
 
@@ -30,7 +30,7 @@ Takaisinkytkennät ja kaaos voivat räjähtää hetkessä täysille, joten läht
 ## Teknologia ja työnjako
 - **C++ + JUCE** (päätetty). Ei Python-prototyyppiä. Rust/nih-plug ehkä joskus myöhemmin kokeiluna.
 - **Käyttöjärjestelmä: Windows**, DAW: FL Studio.
-- **Työnjako: AI kirjoittaa koodin pääasiassa**, käyttäjä oppii ja ymmärtää siinä sivussa → koodiin selittävät kommentit, pienet askeleet, jokainen askel käännetään ja kuunnellaan. Koodaus mieluiten Claude Codella omalla koneella.
+- **Työnjako: AI kirjoittaa koodin.** Oppiminen ei ole enää päätavoite (21.11.2026, M-28): C++/JUCE-selitykset vain pyydettäessä. Koodiin selittävät kommentit, pienet askeleet, jokainen askel käännetään ja kuunnellaan. Koodaus mieluiten Claude Codella omalla koneella.
 - JUCE Starter -lisenssi (ilmainen; ks. Jakelu ja lisenssit). Vaihtoehto: avoin lähdekoodi AGPLv3-lisenssillä.
 - VST3 SDK on MIT-lisenssillä (versiosta 3.8 alkaen) → ei erillistä sopimusta Steinbergin kanssa.
 - Parametrit: AudioProcessorValueTreeState (pysyvät ID:t, DAW-automaatio, tilan tallennus); pehmennys: SmoothedValue.
@@ -95,6 +95,8 @@ Jokainen muutos 19.11.2026 lukittuun suunnitelmaan kirjataan tähän: **mitä mu
 | M-24 | 21.11.2026 | MIDI-paneeli ylärivistä alariville Feedback A/B:n viereen (mockupissa ylärivillä); oskillaattorisarakkeet 58 → 74 px, syvyyssarakkeet 32 → 40 px | Oscillators-osio oli liian tiivis kehittäjän läppärillä (Windowsin skaalaus 125 %); Feedback-paneeleissa oli tyhjää tilaa | Ikkunan koko ennallaan. "Katsotaan uudestaan miltä näyttää" – asettelu tarkistetaan vaiheessa 12 (viimeistelty UI) |
 | M-25 | 21.11.2026 | Tuner-filtteri omana SVF-toteutuksena (`Source/TunerFilter.h`, Zavalishinin TPT-rakenne) JUCEn StateVariableTPTFilterin sijaan; BP normalisoitu (huippu 1); resonanssi Q 0,5–10 | Jatkuva LP → BP → HP -liukuma tarvitsee kaikki kolme lähtöä yhtä aikaa; JUCEn suodin antaa vain yhden tyypin kerrallaan | Sama ääni kuin perus-SVF:llä, ei uusia riippuvuuksia |
 | M-26 | 21.11.2026 | Tuner-paneeli logiikkarivin oikeaan päähän Outputin alle (mockupissa ylärivillä Oscillatorsin ja MIDIn välissä); Gate A/B 300 → 250 px, rekisterin kellonäyttö kapeampi. Parametrit `tunerFreq`, `tunerReso`, `tunerMode`, `tunerDrift` (kehittäjä hyväksyi ID:t 21.11.2026) | Ylärivillä ei ole tilaa: oskillaattorisarakkeet levennettiin juuri (M-24). Paikka Outputin alla sopii signaalivirtaan (miksaus → filtteri → voimakkuus) | Asettelu tarkistetaan vaiheessa 12. Oletukset läpinäkyvät → vanhat soundit ennallaan |
+| M-27 | 21.11.2026 | Jakelu: plugin **jaetaan ilmaiseksi** itch.io:ssa, hinta 0 €; vapaaehtoinen tuki mahdollinen ("maksa mitä haluat", min 0 €). Aiemmin malli oli "maksa mitä haluat" -myynti ja julkaisu epävarma ("v1:tä ei välttämättä julkaista") | Kehittäjän linjaus (I-052) | Jakelu-osio ja Päätökset (Julkaisu) päivitetty. Rahankeräyslain rajaus ja lisenssit ennallaan; JUCE Starter riittää |
+| M-28 | 21.11.2026 | Työnjako: oppiminen ei ole enää päätavoite; C++/JUCE-käsitteet selitetään vain pyydettäessä (CLAUDE.md kohta 1 kevennetty) | Kehittäjän linjaus (I-051): tavoite on valmis plugin | Vähemmän opetusta vastauksissa; testiohjeet, testikorostus ja suomenkieliset selitykset ennallaan |
 
 ## Kehitystyökalu: TUNE-välilehti (vain kehitysversiossa)
 Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelleenkääntämistä jokaisen alueen muutoksen jälkeen. Näkyy vain kehitysbuildissa (kääntäjäasetus), julkaisussa piilotettu. Toimii Standalonessa ja FL:n sisällä.
@@ -348,13 +350,13 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 - Kokohierarkia: isot nupit kaaokselle, yleisviritykselle, filtterin taajuudelle ja voimakkuudelle, pienet hienosäädölle.
 
 ## Jakelu ja lisenssit
-**Malli:** ilmainen lataus + vapaaehtoinen maksu **"maksa mitä haluat" -myyntinä (minimihinta 0 €)**, ei "lahjoituksena".
-- Syy: Suomen rahankeräyslain mukaan vastikkeeton rahan kerääminen yleisöltä on rahankeräystä, eikä yksityishenkilö voi saada rahankeräyslupaa. "Maksa mitä haluat" -osto on myyntiä, ei keräystä. (Ei juristin tarkistama; tarvittaessa varmistus Verohallinnolta/poliisilta.)
+**Malli (päätetty 21.11.2026, M-27):** plugin **jaetaan ilmaiseksi** itch.io:ssa, **hinta 0 €**. Vapaaehtoinen tuki on mahdollinen: toteutetaan itch.io:n **"maksa mitä haluat" -ostona (minimihinta 0 €)**, ei "lahjoituksena".
+- Tuen muodon syy: Suomen rahankeräyslain mukaan vastikkeeton rahan kerääminen yleisöltä on rahankeräystä, eikä yksityishenkilö voi saada rahankeräyslupaa. "Maksa mitä haluat" -osto on myyntiä, ei keräystä. (Ei juristin tarkistama; tarvittaessa varmistus Verohallinnolta/poliisilta.)
 - Tulot ovat verotettavaa tuloa → ilmoitetaan veroilmoituksella; kulut (ohjelmistot tms.) voi vähentää.
 
 **Alusta:**
-- **itch.io (ensisijainen):** maksa mitä haluat -hinta (min 0 €), oma palvelumaksuosuus säädettävissä (myös 0 %). "Collected by itch" -tilassa itch lisää ja tilittää EU:n arvonlisäverot → ei omaa ALV-rekisteröintiä (OSS). Yhdysvaltain verolomake (W-8BEN) täytettävä.
-- Gumroad toimii myös (merchant of record 1.1.2025 alkaen, hoitaa verot), mutta maksu 10 % + 0,50 $ per osto syö pienistä summista paljon.
+- **itch.io (valittu):** hinta 0 €, tuki maksa mitä haluat -hintana (min 0 €), oma palvelumaksuosuus säädettävissä (myös 0 %). "Collected by itch" -tilassa itch lisää ja tilittää EU:n arvonlisäverot → ei omaa ALV-rekisteröintiä (OSS). Yhdysvaltain verolomake (W-8BEN) täytettävä.
+- (Vertailu, ei käytössä) Gumroad toimisi myös (merchant of record 1.1.2025 alkaen, hoitaa verot), mutta maksu 10 % + 0,50 $ per osto syö pienistä summista paljon.
 - Ko-fi-tyyppiset lahjoituspalvelut eivät sovi (rahankeräyslaki).
 - **Näkyvyys:** KVR Audio -ilmoitus + linkki itch.io-sivulle; GitHub (jos avoin lähdekoodi) samalla linkillä.
 
@@ -393,14 +395,14 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 - **Kehitysvaiheen testipresetit (20.11.2026):** JUCE-ohjelmina (`Source/Presets.h`), osa kehittäjän AudioPluginHost-graafeista (`graphs/`). Presetin vaihto: 20 ms hiljennys + 100 ms fade-in. Tilaan tallennetaan aina kaikkien parametrien arvot (JUCE jättää muuten koskemattomat pois → oletusarvojen muutos muuttaisi vanhoja projekteja).
 - **Kanttioskillaattori PolyBLEP-tekniikalla (20.11.2026):** vähentää laskostumista; raaka laskostuva kantti tulee myöhemmin CLEAN/RAW-kytkimen RAW-tilaan.
 - **v1:n laajuus lukittu (19.11.2026):** v1 sisältää vain tähän mennessä v1:ksi määritellyt ominaisuudet, ellei esiinny välttämätöntä tarvetta. Uudet ideat kirjataan idealistaan (`IDEAT.md`, 20.11.2026 alkaen) ja siirretään versioon vasta päätöksen jälkeen.
-- **Julkaisu:** v1:tä ei välttämättä julkaista; jos siitä tulee tosi hyvä, se voidaan laittaa jakoon merkinnällä "early access / keskeneräinen, käytä omalla vastuulla" (itch.io:ssa tila "In development"). Turvaketju ja limitteri pysyvät silti aina päällä.
+- **Julkaisu:** plugin jaetaan ilmaiseksi itch.io:ssa (päätetty 21.11.2026, M-27; aiemmin "v1:tä ei välttämättä julkaista"). Keskeneräinen versio voidaan laittaa jakoon merkinnällä "early access / keskeneräinen, käytä omalla vastuulla" (itch.io:ssa tila "In development"). Turvaketju ja limitteri pysyvät silti aina päällä.
 - **Automaatiojako:** vain soitettavat parametrit automatisoitavia; asetukset tallennetaan tilaan ilman automaatiota (ks. oma osio).
 - **Projektien yhteensopivuus (tekninen sääntö, AI hoitaa):** pluginin tilaan tallennetaan versionumero; parametri-ID:tä ei koskaan muuteta eikä poisteta, uudet parametrit saavat oletusarvon vanhaa projektia ladattaessa → v1:llä tehdyt FL-projektit aukeavat ja kuulostavat samalta v2:ssa–v4:ssä.
 - **Presetit (v1):** **INIT-perustila** (turvalliset oletukset: matala voimakkuus, maltillinen kaaos, GATE-tila) + INIT-painike (varmistuksella); tallennus hoidetaan DAWin omilla keinoilla (FL tallentaa tilan projektiin ja omaan preset-selaimeensa). Julkaisuun mahdollisesti 5–10 tehdaspresettiä JUCEn ohjelmalistana (näkyy FL:n preset-valikossa), TUNE-työkalun globaaleista sweet spoteista. Oma preset-selain kategorioineen myöhemmin, jos tarvetta.
 - **Fyysiset ohjaimet (v1):** luotetaan DAWin mappaukseen (FL: säädä nuppia → Tools › Last tweaked › Link to controller → liikuta ohjaimen nuppia). Toimii kaikille automatisoitaville parametreille, joten selkeä parametrilista riittää. Pluginin oma MIDI learn harkitaan myöhemmin; modulaatiopyörä ja aftertouch ovat mod-lähteinä v2:ssa.
 - Undo/redo pluginin sisällä: ei tärkeä (myöhemmin, jos tarvetta).
 - C++ + JUCE, Windows; AI kirjoittaa koodin pääasiassa
-- Tavoite: ilmainen, jaettava plugin; vapaaehtoinen tuki "maksa mitä haluat" -myyntinä itch.io:ssa
+- Tavoite: ilmainen plugin, jaetaan itch.io:ssa hintaan 0 €; vapaaehtoinen tuki mahdollinen ("maksa mitä haluat", min 0 €)
 - Turvallinen lähtöketju (NaN-vahti, DC-esto, limitteri, leikkuri) ensimmäisestä äänestä lähtien
 - **v1: MIDI-gate** – instrumentti ei soi koko ajan, vaan nuotti avaa äänen (GATE, oletus) Attack/Release-käyrällä; DRONE-tila jatkuvalle soitolle
 - **Kaksi alinta oktaavia (C0–B1) = laukaisu- ja reset-nuotit**, jotka eivät avaa gatea; muut nuotit avaavat gaten. Kartta MIDI-osiossa.

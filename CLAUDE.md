@@ -13,9 +13,9 @@ Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, 
 - Kuunteluhavainnot kuuluvat suunnitelman Viritysmuistiinpanoihin, eivät idealistaan.
 
 ## 1. Työnjako ja työtapa
-- Claude kirjoittaa koodin pääasiassa; kehittäjä oppii ja ymmärtää siinä sivussa.
-- Kehittäjä osaa Pythonia (Helsingin yliopiston MOOC), ei C++:aa. Selitä C++- ja JUCE-käsitteet lyhyesti, kun ne tulevat ensimmäistä kertaa vastaan (esim. header/cpp-jako, viittaukset, RAII, äänisäie vs. UI-säie). Vertaa Pythoniin, kun se auttaa.
-- Selitykset kehittäjälle **suomeksi**, lyhyesti: mitä tehdään ja miksi.
+- Claude kirjoittaa koodin. Oppiminen ei ole enää päätavoite (linjaus I-051, 21.11.2026): tavoite on valmis, jaettava plugin.
+- Kehittäjä osaa Pythonia, ei C++:aa. **C++- ja JUCE-käsitteitä selitetään vain pyydettäessä.**
+- Selitykset kehittäjälle **suomeksi**, lyhyesti: mitä tehdään ja miksi (äänen ja käyttäjän kannalta, ei koodin opetusta).
 - Koodiin selittävät kommentit **suomeksi**: mitä tämä tekee ja miksi.
 - Käyttöliittymän tekstit (parametrien nimet, painikkeet, tooltipit) **englanniksi**.
 - Pienet askeleet: yksi muutos kerrallaan, käännä ja kuuntele ennen seuraavaa. Kerro jokaisen askeleen lopuksi, mitä kehittäjän pitää kokeilla ja mitä hänen pitäisi kuulla.

@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-051**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-053**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -52,6 +52,8 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 
 - **I-008 Efektit** (19.11.2026, alkuperäinen suunnitelma): ei sisäänrakennettuja yleisefektejä – käytetään ilmaisia ulkoisia (esim. Valhalla Supermassive; granulaarisiin Emergence, Argotlunar, GRN Lite). Sisään korkeintaan yksi teemaan kuuluva erikoisefekti (ionosfäärihäipyminen tai Doppler). **Tila: linjaus** (voimassa 19.11.2026 alkaen).
 - **I-033 Informatiiviset visualisoinnit ovat v1:ssä tervetulleita** (20.11.2026, kehittäjä + Claude Code) – visualisoinnit, jotka auttavat ymmärtämään, mitä koneessa tapahtuu (esim. Driftin X/Y-näyttö, taajuuskaistat, aktiivisuus-LEDit), voidaan ottaa v1:een, kun ne **eivät vaadi uusia äänimoduuleja**. Jatkaa päätöstä siirtää käyttöliittymän informatiivisuus v1:een (M-16). Jokainen yksittäinen visualisointi kirjataan silti omana ideanaan ja päätetään erikseen. **Tila: linjaus** (voimassa 20.11.2026 alkaen).
+- **I-051 Oppiminen ei ole enää päätavoite** (21.11.2026, kehittäjä) – C++:n ja JUCEn oppiminen oli alun perin yksi tavoite ("käyttäjä oppii siinä sivussa"); nyt tavoite on valmis, jaettava plugin. Claude Code selittää C++- ja JUCE-käsitteitä vain pyydettäessä; suomenkieliset selitykset (mitä ja miksi), koodikommentit, pienet askeleet ja testiohjeet (mitä kokeilla, mitä pitäisi kuulla, testikorostus) säilyvät. *Liittyy:* CLAUDE.md kohta 1, suunnitelman Teknologia ja työnjako, M-28. **Tila: linjaus** (voimassa 21.11.2026 alkaen).
+- **I-052 Plugin jaetaan ilmaiseksi** (21.11.2026, kehittäjä) – jakelu itch.io:ssa hintaan 0 €; vapaaehtoinen tuki mahdollinen (itch.io:n "maksa mitä haluat" -osto, minimihinta 0 €; ei lahjoituksena, ks. rahankeräyslaki suunnitelman Jakelu-osiossa). *Liittyy:* suunnitelman Jakelu ja lisenssit, M-27. **Tila: linjaus** (voimassa 21.11.2026 alkaen).
 
 ## Toteutettu
 
