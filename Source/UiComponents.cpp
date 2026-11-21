@@ -55,6 +55,22 @@ void AvaruusLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int 
     g.setColour (ringColour.withAlpha (slider.isEnabled() ? 0.85f : 0.3f));
     g.strokePath (ringValue, juce::PathStrokeType (2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
+    // Modulaatio (v2): vihreä kaari nupin asennosta moduloituun kohtaan ja
+    // piste moduloidussa kohdassa. Arvo tulee Knob::setModulationista.
+    const float modPos = static_cast<float> (static_cast<double> (slider.getProperties().getWithDefault ("modPos", -1.0)));
+    if (modPos >= 0.0f)
+    {
+        const float modAngle = startAngle + modPos * (endAngle - startAngle);
+        juce::Path modArc;
+        modArc.addCentredArc (centre.x, centre.y, ringRadius, ringRadius, 0.0f,
+                              juce::jmin (angle, modAngle), juce::jmax (angle, modAngle), true);
+        g.setColour (modulation);
+        g.strokePath (modArc, juce::PathStrokeType (2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        const auto dot = centre.getPointOnCircumference (ringRadius, modAngle);
+        g.fillEllipse (dot.x - 3.0f, dot.y - 3.0f, 6.0f, 6.0f);
+    }
+
     // Nuppi: musta kiekko tummalla reunalla.
     const float knobRadius = diameter * 0.5f - 5.0f;
     g.setColour (knob);
@@ -537,4 +553,15 @@ void Knob::setInfoText (const juce::String& text)
     }
     if (infoLabel.getText() != text)
         infoLabel.setText (text, juce::dontSendNotification);
+}
+
+void Knob::setModulation (float modulatedNormalised)
+{
+    const double current = slider.getProperties().getWithDefault ("modPos", -1.0);
+    const double next = modulatedNormalised < 0.0f ? -1.0 : static_cast<double> (modulatedNormalised);
+    if (std::abs (current - next) > 0.002)
+    {
+        slider.getProperties().set ("modPos", next);
+        slider.repaint();
+    }
 }

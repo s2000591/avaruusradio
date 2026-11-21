@@ -20,7 +20,8 @@ namespace UiTheme
     inline const juce::Colour muted        { 0xff6b675e };   // toissijainen teksti
     inline const juce::Colour value        { 0xffa3520a };   // arvot (meripihka)
     inline const juce::Colour accent       { 0xffc8641b };   // korostus, renkaat
-    inline const juce::Colour lfo          { 0xff3a7ca5 };   // LO-alueen (LFO) oskillaattorin rengas (I-034)
+    inline const juce::Colour lfo          { 0xff3a7ca5 };
+    inline const juce::Colour modulation   { 0xff2f8f5b };   // v2: modulaation rengas (MOD 1/2)   // LO-alueen (LFO) oskillaattorin rengas (I-034)
     inline const juce::Colour led          { 0xffd9480f };   // LEDit
     inline const juce::Colour ledOffBorder { 0xffa8a196 };
     inline const juce::Colour knob         { 0xff262626 };

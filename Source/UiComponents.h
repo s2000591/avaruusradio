@@ -139,6 +139,10 @@ public:
     // false = arvoteksti piilossa (esim. Tap: LEDit näyttävät kohdan).
     void setValueVisible (bool shouldShow);
 
+    // Modulaatio (v2): moduloitu asento 0–1 (vihreä kaari nupin asennosta
+    // tähän + piste). Negatiivinen = ei modulaatiota.
+    void setModulation (float modulatedNormalised);
+
     int getPreferredWidth() const  { return juce::jmax (knobSize + 8, 58); }
     int getPreferredHeight() const { return knobSize + 30 + (hasInfo ? 12 : 0); }
 

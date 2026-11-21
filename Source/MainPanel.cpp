@@ -225,6 +225,7 @@ Knob& MainPanel::addKnob (Panel& panel, Param param, const juce::String& name, i
 {
     auto* knob = knobs.add (new Knob (state, param, name, diameter));
     panel.addAndMakeVisible (knob);
+    knobForParam[static_cast<std::size_t> (param)] = knob;
     return *knob;
 }
 
@@ -1274,5 +1275,37 @@ void MainPanel::syncModSlots()
         const bool active = from != modNone && to != 0;
         const float v = processorRef.uiMeters.modValue[k].load();
         ui.led.setBrightness (active ? juce::jlimit (0.0f, 1.0f, 0.5f + 0.5f * v) : 0.0f);
+    }
+
+    // Moduloitujen nuppien renkaat: sama laskenta kuin äänisäikeessä
+    // (perusasento + Amount × pehmennetty lähde), rajattuna 0–1.
+    std::array<float, static_cast<std::size_t> (Param::count)> offsets {};
+    std::array<bool, static_cast<std::size_t> (Param::count)> modulated {};
+    for (std::size_t k = 0; k < modSlotParams.size(); ++k)
+    {
+        const auto& slot = modSlotParams[k];
+        auto real = [this] (Param p)
+        {
+            return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
+        };
+        const int source = juce::roundToInt (real (slot.from));
+        const Param target = modTargetParam (juce::roundToInt (real (slot.to)));
+        if (source == modNone || target == Param::count)
+            continue;
+
+        const auto t = static_cast<std::size_t> (target);
+        offsets[t] += real (slot.amount) / 100.0f * processorRef.uiMeters.modValue[k].load();
+        modulated[t] = true;
+    }
+
+    for (std::size_t p = 0; p < knobForParam.size(); ++p)
+    {
+        auto* knob = knobForParam[p];
+        if (knob == nullptr || (! modulated[p] && ! modulatedLastFrame[p]))
+            continue;
+
+        const float base = state.getRawParameterValue (paramTable[p].id)->load();
+        knob->setModulation (modulated[p] ? juce::jlimit (0.0f, 1.0f, base + offsets[p]) : -1.0f);
+        modulatedLastFrame[p] = modulated[p];
     }
 }

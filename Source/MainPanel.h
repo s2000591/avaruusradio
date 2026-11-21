@@ -91,6 +91,10 @@ private:
     void layoutModSlot (std::size_t k);
     void syncModSlots();   // parametrit -> valikot (DAW, presetit) ja LEDit
 
+    // Parametri -> sen nuppi pääsivulla (modulaatiorenkaita varten; nullptr = ei nuppia).
+    std::array<Knob*, static_cast<std::size_t> (Param::count)> knobForParam {};
+    std::array<bool, static_cast<std::size_t> (Param::count)> modulatedLastFrame {};
+
     // Kaikki palikat omistetaan täällä (OwnedArray tuhoaa ne lopuksi).
     juce::OwnedArray<Knob> knobs;
     juce::OwnedArray<ChoiceSwitch> switches;
