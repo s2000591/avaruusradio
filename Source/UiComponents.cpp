@@ -399,7 +399,7 @@ void Knob::setInactive (bool shouldBeInactive, const juce::String& reason)
 
 XyScope::XyScope()
 {
-    setInterceptsMouseClicks (false, false);
+    // Hiiri sallittu, jotta tooltip näkyy (näyttö ei reagoi klikkauksiin).
 }
 
 void XyScope::push (float x, float y)

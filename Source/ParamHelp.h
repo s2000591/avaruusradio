@@ -15,6 +15,9 @@ inline juce::String paramHelp (Param p)
     for (int i = 0; i < numOscillators; ++i)
     {
         const juce::String n (i + 1);
+        if (p == oscFreqParams[static_cast<std::size_t> (i)] && i == numOscillators - 1)
+            return "OSC 6 base frequency (50 Hz - 5 kHz): the last carrier in the FM chain and the main voice. "
+                   "Always in the audio range. FM, feedback and Drift move it from here.";
         if (p == oscFreqParams[static_cast<std::size_t> (i)])
             return "OSC " + n + " base frequency. LO = slow modulator range (0.05-50 Hz), "
                    "HI = audio range (50 Hz - 5 kHz). FM, feedback and Drift move it from here.";

@@ -61,7 +61,8 @@ private:
 // LED: pieni pyöreä valo. Kirkkaus 0..1 asetetaan ulkopuolelta (esim.
 // skannauskohta tai äänisäikeen tila).
 // -----------------------------------------------------------------------------
-class Led : public juce::Component
+class Led : public juce::Component,
+            public juce::SettableTooltipClient
 {
 public:
     void setBrightness (float newBrightness);
@@ -76,7 +77,8 @@ private:
 // ajastimesta; vanhat pisteet haalistuvat jälkiviivaksi. Käyttö: Driftin
 // kiertorata (I-031) – näyttää, mitä "kaaos" tarkoittaa.
 // -----------------------------------------------------------------------------
-class XyScope final : public juce::Component
+class XyScope final : public juce::Component,
+                      public juce::SettableTooltipClient
 {
 public:
     XyScope();
@@ -96,7 +98,8 @@ private:
 // LevelMeter: ohut vaakapalkki (VU-mittari, I-038). Taso dB-asteikolla
 // -48…0 dB; nousee heti, laskee rauhallisesti (n. 24 dB/s) ja huipun pito.
 // -----------------------------------------------------------------------------
-class LevelMeter final : public juce::Component
+class LevelMeter final : public juce::Component,
+                         public juce::SettableTooltipClient
 {
 public:
     // peak = lineaarinen huippu (1.0 = täysi kantti); dt = aika edellisestä kutsusta.

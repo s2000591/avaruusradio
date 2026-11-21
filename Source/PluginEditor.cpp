@@ -38,11 +38,34 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     content.addAndMakeVisible (saveButton);
     content.addAndMakeVisible (loadButton);
 
+    // Tooltipit päälle/pois (M-34). Valinta on käyttäjän asetus, ei presetin osa.
+    juce::PropertiesFile::Options options;
+    options.applicationName     = "Avaruusradio";
+    options.filenameSuffix      = ".settings";
+    options.folderName          = "Avaruusradio";
+    options.osxLibrarySubFolder = "Application Support";
+    settings.setStorageParameters (options);
+
+    tipsButton.setClickingTogglesState (true);
+    tipsButton.setTooltip ("Show or hide these help tips");
+    tipsButton.onClick = [this] { setTooltipsEnabled (tipsButton.getToggleState()); };
+    content.addAndMakeVisible (tipsButton);
+    const bool tipsOn = settings.getUserSettings()->getBoolValue ("showTooltips", true);
+    tipsButton.setToggleState (tipsOn, juce::dontSendNotification);
+    setTooltipsEnabled (tipsOn);
+
     limitLabel.setText ("LIMIT", juce::dontSendNotification);
     limitLabel.setFont (juce::FontOptions (11.0f).withKerningFactor (0.12f));
     limitLabel.setJustificationType (juce::Justification::centredRight);
     content.addAndMakeVisible (limitLabel);
     content.addAndMakeVisible (limitLed);
+    const juce::String limitTip ("Lights when the safety limiter reduces the level (output is always kept below -1 dBFS). "
+                                 "Often lit? Lower Volume or the Osc / Logic / DAC levels.");
+    limitLabel.setTooltip (limitTip);
+    limitLed.setTooltip (limitTip);
+    presetBox.setTooltip ("Factory sounds. Loading one fades the sound out and back in.");
+    mainTabButton.setTooltip ("The main panel");
+    allTabButton.setTooltip ("All parameters as a plain list");
 
     // Välilehdet: radio-ryhmä = vain yksi kerrallaan valittuna.
     for (auto* tab : { &mainTabButton, &allTabButton })
@@ -106,6 +129,8 @@ void AvaruusradioEditor::layoutContent()
     saveButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
     header.removeFromLeft (4);
     loadButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    header.removeFromLeft (4);
+    tipsButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
 
     allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
@@ -205,4 +230,15 @@ void AvaruusradioEditor::timerCallback()
         if (presetBox.getSelectedId() != id)
             presetBox.setSelectedId (id, juce::dontSendNotification);
     }
+}
+
+void AvaruusradioEditor::setTooltipsEnabled (bool enabled)
+{
+    if (enabled && tooltipWindow == nullptr)
+        tooltipWindow = std::make_unique<juce::TooltipWindow> (this, 600);
+    else if (! enabled)
+        tooltipWindow.reset();
+
+    if (auto* user = settings.getUserSettings())
+        user->setValue ("showTooltips", enabled);
 }

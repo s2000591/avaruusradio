@@ -25,6 +25,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
     // --- DRIFT ------------------------------------------------------------------
     drift.addAndMakeVisible (driftScope);
+    driftScope.setTooltip ("Drift orbit: the slow chaotic X/Y motion that moves the tuning and the feedback scan knobs.");
     driftAmount = &addKnob (drift, Param::driftAmount, "Amount", 30);
     driftCycle  = &addKnob (drift, Param::driftRate, "Cycle", 30);
 
@@ -59,6 +60,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     setupSmallLabel (noteLabel, "NOTE");
     midi.addAndMakeVisible (noteLabel);
     midi.addAndMakeVisible (noteLed);
+    noteLed.setTooltip ("Gate: lights while a note holds the sound open (always open in DRONE).");
 
     // --- OUTPUT -----------------------------------------------------------------
     tap = &addKnob (output, Param::tap, "Tap", 34);
@@ -94,7 +96,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                       &addKnob (shiftRegister, Param::regLoop, "Loop", 28),
                       &addKnob (shiftRegister, Param::regSlew, "Slew", 28) };
     for (auto& bitLed : registerBitLeds)
+    {
         shiftRegister.addAndMakeVisible (bitLed);
+        bitLed.setTooltip ("Register bits (8). Not changing = no sound from the DAC: try another Clock / Data or lower Loop.");
+    }
 
     // Tietorivi (oskillaattorin taajuus) varataan heti, jotta asettelu huomioi sen.
     for (auto* knob : { registerKnobs[0], registerKnobs[1], gateAKnobs[0], gateAKnobs[1], gateBKnobs[0], gateBKnobs[1] })
@@ -173,7 +178,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     }
 
     for (auto& meter : sourceMeters)
+    {
         output.addAndMakeVisible (meter);
+        meter.setTooltip ("Level meters: oscillator sound, logic gates and DAC (before the Tuner and Volume).");
+    }
 
     // Solo-painikkeet: kuuntelutyökalu, ei tallennu (prosessorin liput).
     const std::array<Panel*, 4> soloPanels { &output, &gateA, &gateB, &shiftRegister };

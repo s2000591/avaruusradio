@@ -34,6 +34,7 @@ private:
     void savePresetFile();
     void loadPresetFile();
     static juce::File getPresetFolder();
+    void setTooltipsEnabled (bool enabled);
     void layoutContent();
 
     AvaruusradioProcessor& processorRef;
@@ -57,7 +58,13 @@ private:
     juce::GenericAudioProcessorEditor genericEditor;
 
     // Näyttää komponenttien vihjetekstit (tooltipit), kun hiiri pysähtyy päälle.
-    juce::TooltipWindow tooltipWindow { this, 600 };
+    // TIPS-painike: kun ikkunaa ei ole, tooltipit eivät näy (JUCE tarvitsee sen).
+    std::unique_ptr<juce::TooltipWindow> tooltipWindow;
+    juce::TextButton tipsButton { "TIPS" };
+
+    // Käyttäjäkohtaiset asetukset (ei tallennu presettiin/projektiin):
+    // %APPDATA%\Avaruusradio\Avaruusradio.settings
+    juce::ApplicationProperties settings;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AvaruusradioEditor)
 };
