@@ -5,18 +5,14 @@ Lyhyet kuvaukset. Tarkemmat tiedot: avaruusradio-suunnitelma.md ja avaruusradio-
 ## Versio 1 (lukittu)
 Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria + FM-ketju, kaaos-makro, logiikka (portit A/B, 8-bit rekisteri + DAC), Feedback A/B valittavilla skannausjoukoilla, Drift (Sloth), Tuner (SVF), TAP-skannaus, MIDI-gate (GATE/DRONE), turvaketju, CLEAN/RAW-aliasointi, INIT-tila, TUNE-kehitystyökalu. Mahdollisesti Spread + Coupling (stereo) lopussa.
 
-## Versio 2 – modulaatio ja MIDI-ohjaus
-- **LFO 1 (CLASSIC):** Rate + Sync, Shape, Delay, Reset, Y-lähtö 90°.
-- **Envelopet DECAY ja AHD:** kummassakin Shape; DECAYssa lisäksi Random (decay-ajan vaihtelu per laukaisu).
-- **MOD 1 / MOD 2:** From, To, Amount, Smooth; lähteinä myös velocity, modulaatiopyörä, aftertouch; useampi lähde samaan kohteeseen.
-- **Laukaisuoktaavit (2 kpl):** envelopet, osc-resetit, täysi reset, modulaattorien resetit; alueen paikka valittavissa.
+## Versio 2 – soitettavuus (laajuus tarkistettu 21.11.2026, M-36)
+- **MOD 1 / MOD 2:** From, To, Amount, Smooth; lähteinä oskillaattorit (LO = valmiit LFO:t), Drift X/Y, portit, DAC, velocity, modulaatiopyörä, aftertouch. Modulaatio näkyy moduloidun nupin ympärillä.
+- **Envelopet DECAY ja AHD:** laukaisu laukaisuoktaavin nuoteista; DECAYssa Random.
 - **Oskillaattorien reset nuoteista:** toistettavat iskut kaaoksessa.
-- **MUTE / FREEZE oskillaattoreille** (ehdotus).
-- **Morph:** XY-alusta, snapshotit A–D, osiolukitus.
-- **Logiikan morph:** Type 2 + Morph, PROB / FUZZY; rekisterin Mutate.
-- **Stereo-panneri modulaatiolle** (Width).
-- **Randomize** TUNE-työkalun hyvillä alueilla.
-- **Oskillaattori Morph X/Y:n lähteenä.**
+- **v1:stä siirretyt:** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
+- **Kokeilu:** oskillaattorien aaltomuodot (I-075).
+- **Pois v2:sta:** Morph, tahdistettu LFO, Randomize, logiikan morph, FREEZE (→ v3 / harkinta); efekti-ideat eivät kuulu v2:een.
+- Käyttöliittymä tiivistetään, ikkunaa ei kasvateta.
 
 ## Versio 3 – modulaattorit 2 + 2 + 1
 - **2 LFO-paikkaa (X/Y):** CLASSIC, BEZIER (ADDAC507-henkinen), SWELL (ADDAC508-aaltosimulaatio).
