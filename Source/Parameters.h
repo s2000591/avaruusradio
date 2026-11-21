@@ -100,6 +100,16 @@ namespace ParamIDs
     inline constexpr const char* tunerReso     = "tunerReso";
     inline constexpr const char* tunerMode     = "tunerMode";
     inline constexpr const char* tunerDrift    = "tunerDrift";
+
+    // Versio 2: modulaatiopaikat MOD 1 / MOD 2 (21.11.2026, M-36; kehittäjä hyväksyi ID:t).
+    inline constexpr const char* mod1From   = "mod1From";
+    inline constexpr const char* mod1To     = "mod1To";
+    inline constexpr const char* mod1Amount = "mod1Amount";
+    inline constexpr const char* mod1Smooth = "mod1Smooth";
+    inline constexpr const char* mod2From   = "mod2From";
+    inline constexpr const char* mod2To     = "mod2To";
+    inline constexpr const char* mod2Amount = "mod2Amount";
+    inline constexpr const char* mod2Smooth = "mod2Smooth";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -168,6 +178,17 @@ inline constexpr const char* fbSourceNames   = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OS
 inline constexpr const char* fbDestNames     = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6";
 inline constexpr int numFeedbackSources = 9;
 inline constexpr int numFeedbackDests = 6;
+
+// Modulaatiopaikkojen (MOD 1/2) lähteet ja kohteet. JÄRJESTYS ON PYSYVÄ:
+// DAW tallentaa valinnan 0–1-arvona, joten listan koko on varattu valmiiksi
+// (lähteet 32, kohteet 64; "-" = vapaa paikka). Uudet vaihtoehdot korvaavat
+// ensimmäisen "-":n, jolloin vanhat tallennukset osoittavat yhä oikeaan kohtaan.
+inline constexpr int numModSourceSlots = 32;
+inline constexpr int numModTargetSlots = 64;
+inline constexpr int numModSources = 15;   // käytössä olevat (0 = NONE)
+inline constexpr int numModTargets = 31;
+inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
 
 // TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
 inline constexpr const char* tapScanNames    = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|ALL";
@@ -264,6 +285,14 @@ enum class Param : std::size_t
     tunerReso,
     tunerMode,
     tunerDrift,
+    mod1From,
+    mod1To,
+    mod1Amount,
+    mod1Smooth,
+    mod2From,
+    mod2To,
+    mod2Amount,
+    mod2Smooth,
     count
 };
 
@@ -423,6 +452,18 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::tunerReso,    2,   "Tuner Reso",   0.0f, 100.0f,  50.0f,     0.0f, 10.0f,  "%",  0.05f },
     { ParamIDs::tunerMode,    2,   "Tuner Mode",   0.0f, 100.0f,  50.0f,     0.0f, 0.0f,   "",   0.05f,   nullptr, nullptr, "LP|BP|HP" },
     { ParamIDs::tunerDrift,   2,   "Tuner Drift",  0.0f, 100.0f,  50.0f,     0.0f, 0.0f,   "%",  0.05f },
+
+    // Versio 2: modulaatiopaikat (M-36). From/To = valinnat (indeksi), Amount =
+    // ±100 % kohdenupin koko alueesta, Smooth = lähteen pehmennys (0 = raaka;
+    // keskiasento 100 ms). Oletukset: ei modulaatiota -> vanhat soundit ennallaan.
+    { ParamIDs::mod1From,     3,   "Mod 1 From",   0.0f, 31.0f,   15.5f,  1.0f, 0.0f,   "",   0.0f,    modSourceChoices },
+    { ParamIDs::mod1To,       3,   "Mod 1 To",     0.0f, 63.0f,   31.5f,  1.0f, 0.0f,   "",   0.0f,    modTargetChoices },
+    { ParamIDs::mod1Amount,   3,   "Mod 1 Amount", -100.0f, 100.0f, 0.0f,    0.0f, 0.0f,   "%",  0.02f },
+    { ParamIDs::mod1Smooth,   3,   "Mod 1 Smooth", 0.0f, 1000.0f, 100.0f,   0.0f, 10.0f,  "ms", 0.0f },
+    { ParamIDs::mod2From,     3,   "Mod 2 From",   0.0f, 31.0f,   15.5f,  1.0f, 0.0f,   "",   0.0f,    modSourceChoices },
+    { ParamIDs::mod2To,       3,   "Mod 2 To",     0.0f, 63.0f,   31.5f,  1.0f, 0.0f,   "",   0.0f,    modTargetChoices },
+    { ParamIDs::mod2Amount,   3,   "Mod 2 Amount", -100.0f, 100.0f, 0.0f,    0.0f, 0.0f,   "%",  0.02f },
+    { ParamIDs::mod2Smooth,   3,   "Mod 2 Smooth", 0.0f, 1000.0f, 100.0f,   0.0f, 10.0f,  "ms", 0.0f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -534,6 +575,11 @@ namespace GroupData
 
     inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew };
 
+    inline constexpr Param modulation[] {
+        Param::mod1From, Param::mod1To, Param::mod1Amount, Param::mod1Smooth,
+        Param::mod2From, Param::mod2To, Param::mod2Amount, Param::mod2Smooth
+    };
+
     inline constexpr Param output[] {
         Param::tap, Param::tapOsc1, Param::tapOsc2, Param::tapOsc3, Param::tapOsc4,
         Param::tapOsc5, Param::tapOsc6, Param::tapAll,
@@ -548,7 +594,7 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 10> paramGroups {{
+inline constexpr std::array<ParamGroup, 11> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "drift",       "Drift",               GroupData::drift },
@@ -559,6 +605,7 @@ inline constexpr std::array<ParamGroup, 10> paramGroups {{
     { "feedbackB",   "Feedback B",          GroupData::feedbackB },
     { "tuner",       "Tuner (Filter)",      GroupData::tuner },
     { "output",      "Output",              GroupData::output },
+    { "modulation",  "Modulation",          GroupData::modulation },
 }};
 
 constexpr bool isEveryParamInExactlyOneGroup()
@@ -646,3 +693,30 @@ juce::String formatValue (float value, const juce::String& unit);
 
 // Taajuus kolmella merkitsevällä numerolla yksikön kanssa (esim. "87.4 Hz").
 juce::String formatFrequency (float hz);
+
+// -----------------------------------------------------------------------------
+// Modulaatiopaikat (v2, M-36)
+// -----------------------------------------------------------------------------
+inline constexpr int numModSlots = 2;
+
+struct ModSlotParams { Param from, to, amount, smooth; };
+inline constexpr std::array<ModSlotParams, numModSlots> modSlotParams {{
+    { Param::mod1From, Param::mod1To, Param::mod1Amount, Param::mod1Smooth },
+    { Param::mod2From, Param::mod2To, Param::mod2Amount, Param::mod2Smooth },
+}};
+
+// Lähteiden indeksit (modSourceChoices-järjestys).
+enum ModSource : int { modNone = 0, modOsc1, modOsc2, modOsc3, modOsc4, modOsc5, modOsc6,
+                       modGateA, modGateB, modDac, modDriftX, modDriftY,
+                       modVelocity, modWheel, modAftertouch };
+
+// Kohdeindeksi -> parametri (modTargetChoices-järjestys). Param::count = ei kohdetta.
+inline constexpr std::array<Param, numModTargets> modTargetParams {
+    Param::count, Param::frequency, Param::osc2Freq, Param::osc3Freq, Param::osc4Freq, Param::osc5Freq, Param::osc6Freq, Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56, Param::chaos, Param::tune, Param::fbASource, Param::fbADest, Param::fbAAmount, Param::fbBSource, Param::fbBDest, Param::fbBAmount, Param::tap, Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::regLoop, Param::regSlew, Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift, Param::driftAmount
+};
+
+constexpr Param modTargetParam (int targetIndex)
+{
+    return targetIndex > 0 && targetIndex < numModTargets ? modTargetParams[static_cast<std::size_t> (targetIndex)]
+                                                          : Param::count;
+}

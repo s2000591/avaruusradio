@@ -46,6 +46,9 @@ void AvaruusradioProcessor::resetVoiceState()
 {
     // Puhdas alkutila: gate kiinni, vaihe 0, pehmentimet suoraan nykyisiin
     // parametriarvoihin (ei ramppia vanhoista arvoista).
+    modOffset.fill (0.0f);
+    modSmoothed.fill (0.0f);
+    controlCounter = 0;
     engine.reset (readEngineParams());
     gate = 0.0f;
     smoothedVolume.setCurrentAndTargetValue (paramValue (Param::volume));
@@ -69,7 +72,7 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
 
         const auto index = static_cast<std::size_t> (oscFreqParams[i]);
         params.oscFrequencyHz[i] = toRealValue (activeSpec (paramTable[index], lowRange),
-                                                normalisedValues[index]->load())
+                                                modulatedNormalised (oscFreqParams[i]))
                                    * tuneMultiplier;
     }
 
@@ -272,6 +275,15 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         else if (gate > target)
             gate = std::max (gate - releaseStep, target);
 
+        // Modulaatio ohjausnopeudella: uudet modulaatiolisäykset ja moottorin
+        // tavoitearvot controlInterval näytteen välein.
+        if (--controlCounter <= 0)
+        {
+            controlCounter = controlInterval;
+            updateModulation();
+            engine.setTargets (readEngineParams());
+        }
+
         // Moottori pyörii aina, myös gaten ollessa kiinni: ääni on kuin
         // radio, jonka voimakkuus vain nostetaan (suunnitelma).
         const float volume = smoothedVolume.getNextValue();
@@ -304,12 +316,21 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
 
 void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
 {
+    // Modulaatiolähteet (v2): modulaatiopyörä (CC1) ja aftertouch.
+    if (msg.isControllerOfType (1))
+        midiModWheel = static_cast<float> (msg.getControllerValue()) / 127.0f;
+    else if (msg.isChannelPressure())
+        midiAftertouch = static_cast<float> (msg.getChannelPressureValue()) / 127.0f;
+    else if (msg.isAftertouch())
+        midiAftertouch = static_cast<float> (msg.getAfterTouchValue()) / 127.0f;
+
     // Laukaisuoktaavien nuotit eivät vaikuta gateen (v1: eivät tee vielä mitään).
     if ((msg.isNoteOn() || msg.isNoteOff()) && msg.getNoteNumber() < firstGateNote)
         return;
 
     if (msg.isNoteOn())
     {
+        midiVelocity = msg.getFloatVelocity();   // modulaatiolähde VELOCITY
         auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
         if (! held)
         {
@@ -479,4 +500,61 @@ void AvaruusradioProcessor::setStateInformation (const void* data, int sizeInByt
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new AvaruusradioProcessor();
+}
+
+// =============================================================================
+// Modulaatio (v2, M-36)
+// =============================================================================
+
+float AvaruusradioProcessor::modSourceValue (int source) const noexcept
+{
+    // Bipolaariset lähteet -1..1, MIDI-lähteet 0..1.
+    if (source >= modOsc1 && source <= modOsc6)
+        return engine.getOscillatorOutput (source - modOsc1);
+
+    switch (source)
+    {
+        case modGateA:      return engine.getGateOutput (0);
+        case modGateB:      return engine.getGateOutput (1);
+        case modDac:        return engine.getDacOutput();
+        case modDriftX:     return engine.getDriftX();
+        case modDriftY:     return engine.getDriftY();
+        case modVelocity:   return midiVelocity;
+        case modWheel:      return midiModWheel;
+        case modAftertouch: return midiAftertouch;
+        default:            return 0.0f;
+    }
+}
+
+void AvaruusradioProcessor::updateModulation() noexcept
+{
+    modOffset.fill (0.0f);
+
+    for (std::size_t k = 0; k < modSlotParams.size(); ++k)
+    {
+        const auto& slot = modSlotParams[k];
+
+        // Paikan omat parametrit luetaan ilman modulaatiota (ei silmukoita).
+        auto base = [this] (Param p)
+        {
+            return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load());
+        };
+
+        const int source = juce::roundToInt (base (slot.from));
+        const Param target = modTargetParam (juce::roundToInt (base (slot.to)));
+        const float amount = base (slot.amount) / 100.0f;
+        const float smoothMs = base (slot.smooth);
+
+        // Smooth: yksinapainen pehmennys ohjausnopeudella (0 ms = raaka).
+        const float raw = modSourceValue (source);
+        const float coefficient = smoothMs <= 0.0f
+            ? 1.0f
+            : 1.0f - std::exp (-static_cast<float> (controlInterval)
+                               / (smoothMs * 0.001f * static_cast<float> (sampleRate)));
+        modSmoothed[k] += coefficient * (raw - modSmoothed[k]);
+        uiMeters.modValue[k].store (modSmoothed[k]);
+
+        if (target != Param::count && source != modNone)
+            modOffset[static_cast<std::size_t> (target)] += amount * modSmoothed[k];
+    }
 }

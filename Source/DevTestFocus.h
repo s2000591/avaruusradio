@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: CLEAN/RAW-tasoero (ufo_rock_crushing_plant) + napsunta (dac_is_snapping)
-    Param::aliasMode, Param::regSlew, Param::dacLevel,
+    // Testi: MOD 1 (v2, askel 1) ALL-välilehdeltä
+    Param::mod1From, Param::mod1To, Param::mod1Amount, Param::mod1Smooth, Param::osc2Freq,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

@@ -112,6 +112,10 @@ public:
         // Tuner-filtterin vaikutus tasoon dB:nä (< 0 = leikkaa).
         std::atomic<float> tunerGainDb { 0.0f };
 
+        // Modulaatiopaikkojen (MOD 1/2) pehmennetty lähdearvo (-1..1) paneelien LEDeille
+        // ja moduloitujen nuppien renkaille.
+        std::array<std::atomic<float>, numModSlots> modValue {};
+
         // VU-mittarit (I-038): Osc, Logic, DAC – suurin huippu edellisen UI-luvun jälkeen.
         std::array<std::atomic<float>, 3> sourcePeak {};
         float takeSourcePeak (int i) noexcept { return sourcePeak[static_cast<std::size_t> (i)].exchange (0.0f); }
@@ -137,11 +141,28 @@ private:
     EngineParams readEngineParams() const noexcept;
 
     // Parametrin todellinen arvo (Hz, jne.): DAW:n 0–1-arvo muunnettuna taulukolla.
+    // Parametrikerrokset: perusarvo (DAW) + modulaatio (MOD 1/2, v2) -> rajaus 0–1.
     float paramValue (Param p) const noexcept
     {
-        const auto i = static_cast<std::size_t> (p);
-        return toRealValue (paramTable[i], normalisedValues[i]->load());
+        return toRealValue (paramTable[static_cast<std::size_t> (p)], modulatedNormalised (p));
     }
+
+    float modulatedNormalised (Param p) const noexcept
+    {
+        const auto i = static_cast<std::size_t> (p);
+        return juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + modOffset[i]);
+    }
+
+    // --- Modulaatio (v2, M-36) -------------------------------------------------
+    // Lasketaan äänisäikeessä controlInterval näytteen välein: lähteen arvo ->
+    // Smooth -> Amount -> lisäys kohdeparametrin 0–1-arvoon (modOffset).
+    void updateModulation() noexcept;
+    float modSourceValue (int source) const noexcept;
+    static constexpr int controlInterval = 32;            // n. 1,5 kHz:n ohjausnopeus
+    int controlCounter = 0;
+    std::array<float, static_cast<std::size_t> (Param::count)> modOffset {};
+    std::array<float, numModSlots> modSmoothed {};
+    float midiVelocity = 0.0f, midiModWheel = 0.0f, midiAftertouch = 0.0f;   // 0..1
 
     // Suurin amplitudi Volume 100 %:lla: -12 dBFS = 0,25 (21.11.2026, M-33;
     // aiemmin -24 dBFS, liian hiljainen: lähes kaikki presetit Volume 100 %:ssa).
