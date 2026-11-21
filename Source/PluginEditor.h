@@ -6,6 +6,7 @@
 #include "UiComponents.h"
 #include "ScopeView.h"
 #include "FlowDiagram.h"
+#include "GuidePage.h"
 
 class AvaruusradioProcessor;
 
@@ -32,7 +33,7 @@ public:
 
 private:
     void timerCallback() override;
-    enum class Tab { main, flow, all };
+    enum class Tab { main, flow, guide, all };
     void showTab (Tab tab);
     void savePresetFile();
     void loadPresetFile();
@@ -58,6 +59,8 @@ private:
     juce::TextButton allTabButton { "ALL" };
     juce::TextButton flowTabButton { "FLOW" };
     FlowDiagram flowDiagram;   // signaalikaavio (M-34)
+    juce::TextButton guideTabButton { "GUIDE" };
+    GuidePage guidePage;       // vinkit (M-34)
 
     MainPanel mainPanel;
     juce::GenericAudioProcessorEditor genericEditor;

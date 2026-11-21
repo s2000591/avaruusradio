@@ -84,7 +84,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     allTabButton.setTooltip ("All parameters as a plain list");
 
     // Välilehdet: radio-ryhmä = vain yksi kerrallaan valittuna.
-    for (auto* tab : { &mainTabButton, &flowTabButton, &allTabButton })
+    for (auto* tab : { &mainTabButton, &flowTabButton, &guideTabButton, &allTabButton })
     {
         tab->setClickingTogglesState (true);
         tab->setRadioGroupId (1);
@@ -94,10 +94,13 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     flowTabButton.onClick = [this] { showTab (Tab::flow); };
     allTabButton.onClick  = [this] { showTab (Tab::all); };
     flowTabButton.setTooltip ("Signal flow: how the parts connect");
+    guideTabButton.onClick = [this] { showTab (Tab::guide); };
+    guideTabButton.setTooltip ("Tips, and what to do when something sounds wrong");
 
     content.addAndMakeVisible (mainPanel);
     content.addChildComponent (genericEditor);   // piilossa, kunnes ALL valitaan
     content.addChildComponent (flowDiagram);
+    content.addChildComponent (guidePage);
     mainTabButton.setToggleState (true, juce::dontSendNotification);
 
     // --- Koko ja skaalaus -------------------------------------------------------------
@@ -158,6 +161,7 @@ void AvaruusradioEditor::layoutContent()
     scopeButton.setBounds (header.removeFromLeft (60).reduced (0, 4));
 
     allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
+    guideTabButton.setBounds (header.removeFromRight (60).reduced (0, 4));
     flowTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     header.removeFromRight (24);
@@ -170,6 +174,7 @@ void AvaruusradioEditor::layoutContent()
     mainPanel.setBounds (area);
     genericEditor.setBounds (area);
     flowDiagram.setBounds (area);
+    guidePage.setBounds (area);
 }
 
 juce::File AvaruusradioEditor::getPresetFolder()
@@ -231,6 +236,7 @@ void AvaruusradioEditor::showTab (Tab tab)
 {
     mainPanel.setVisible (tab == Tab::main);
     flowDiagram.setVisible (tab == Tab::flow);
+    guidePage.setVisible (tab == Tab::guide);
     genericEditor.setVisible (tab == Tab::all);
     if (scopeView != nullptr && scopeView->isVisible())
         scopeView->toFront (false);   // skooppi pysyy päällimmäisenä

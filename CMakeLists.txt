@@ -83,6 +83,7 @@ target_sources(Avaruusradio
         Source/ScopeBuffer.h
         Source/ScopeView.h
         Source/FlowDiagram.h
+        Source/GuidePage.h
         Source/ParamHelp.h
         Source/TunerFilter.h
 )

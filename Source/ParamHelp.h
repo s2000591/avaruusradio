@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_core/juce_core.h>
+#include <vector>
 
 #include "Parameters.h"
 
@@ -120,4 +121,60 @@ inline juce::String paramHelp (Param p)
         default:
             return {};
     }
+}
+
+// -----------------------------------------------------------------------------
+// GUIDE-välilehden teksti (M-34): yksi sivu vinkkejä, kehityksen aikana
+// löydetyt ongelmakohdat ratkaisuineen. Englanniksi kuten muukin UI.
+// -----------------------------------------------------------------------------
+struct GuideSection
+{
+    const char* heading;
+    std::vector<const char*> bullets;
+};
+
+inline const std::vector<GuideSection>& guideSections()
+{
+    static const std::vector<GuideSection> sections {
+        { "GETTING STARTED", {
+            "Play a note to open the sound, or switch MIDI to DRONE for a continuous sound. "
+            "The two lowest octaves (MIDI notes 0-23) are reserved and don't open the gate.",
+            "Start from a factory sound and change one knob at a time. OSC 6 is the main voice: "
+            "its frequency changes the sound most.",
+            "Global FM is the quickest way from calm to wild. At 0 % all FM and feedback stop.",
+            "Tap chooses where in the oscillator chain you listen. Osc / Logic / DAC set the levels "
+            "of the three sound sources.",
+            "Feedback A/B closes the loop. Start with small Amounts." } },
+        { "READING THE PANEL", {
+            "A dimmed panel or knob is not heard right now. Hover it to see why.",
+            "Gate title: OUT ... Hz shows how fast the gate output changes. STATIC means it never "
+            "changes, so it makes no sound.",
+            "Register title: CLOCK ... Hz and the 8 bit LEDs. Bits that don't move = no sound from the DAC.",
+            "Tuner title: CUT -nn dB means the filter removes most of the sound.",
+            "LIMIT lights when the safety limiter is working.",
+            "S (solo) and M (mute) pulse while on. They are not saved.",
+            "SCOPE shows the output or any internal signal." } },
+        { "WHEN SOMETHING SOUNDS WRONG", {
+            "Clicks or snapping -> switch to CLEAN. In RAW, slow gates and DAC steps click. "
+            "On the register, Slew also helps.",
+            "Only pops, or very quiet -> check the Tuner: is there a CUT reading? Raise Freq, "
+            "move Mode towards LP or lower Tuner Drift.",
+            "Booming bass with the Tuner in BP at a low Freq -> raise Freq or lower Reso.",
+            "No FM arrows, nothing moves -> Global FM is at 0 %.",
+            "Gate shows STATIC -> its inputs never combine into a change for this logic type. "
+            "Try other inputs or another type.",
+            "Register gives low bass bursts, then silence -> Data is much slower than Clock and Loop "
+            "is high. Speed up Data or lower Loop.",
+            "Register stuck -> Clock and Data are the same oscillator, or Data is a multiple of Clock. "
+            "Pick another pair.",
+            "A gate or the DAC only ticks -> its oscillators are in LO (LFO range). The ticks are "
+            "rhythm, not tone. Use HI for a tone.",
+            "Too wild, just noise -> lower Global FM or the Feedback Amounts, or turn Drift down.",
+            "LIMIT is often lit -> lower Volume or the Osc / Logic / DAC levels." } },
+        { "SAFETY", {
+            "The output always passes a safety chain (DC blocker, limiter at -1 dBFS, hard clip) that "
+            "cannot be switched off. Still, start at a low volume when exploring: this instrument can "
+            "jump from quiet to loud." } },
+    };
+    return sections;
 }
