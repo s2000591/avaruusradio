@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-053**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-060**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -34,6 +34,13 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-025 Visualisoinnit käyttöohjeeseen** (20.11.2026, kehittäjä; ei top priority) – ymmärrettävät kuvat/kaaviot: signaalivirta, FM-ketju, skannaus ja ristihäivytys, rekisterin bittien kulku, **kaaoksen synty** (HOW-IT-WORKS.md:n Chaos-osio tarvitsee kuvan). Voi hyödyntää FLOW-välilehden vuokaaviota ja Design-kankaan mockupeja. *Liittyy:* `docs/HOW-IT-WORKS.md`, GUIDE-välilehti, I-024. **Tila: uusi.**
 - **I-028 Rekisterin Loopin XOR-tila** (20.11.2026, Claude Code) – alkuperäinen XOR-kierrätys korvattiin Turing Machine -tyylisellä Loopilla; XOR voisi palata SETUP-valintana (LOCK / XOR). **Tila: uusi.**
 - **I-047 Visuaalisuuden lisäideat, myös Gate A/B:n visualisointi** (21.11.2026, kehittäjä: "kaipaisi edelleen ehkä jotain ideoita paremmaksi visuaalisuudeksi vaikka jo parantunut paljon"; "mietittäväksi parempi visualisointi gate a ja b") – käsitellään seuraavassa sessiossa. Claude Coden alustavat ideat porteille: (1) tulojen ja lähdön tila-LEDit (In 1, In 2, Out syttyvät, kun arvo on 1); (2) pieni totuustaulu valitulle tyypille, voimassa oleva rivi korostettuna; (3) minioskilloskooppi: tulot ja lähtö kanttikäyrinä allekkain. *Liittyy:* I-023, I-024. **Tila: uusi.**
+- **I-053 EME-kuukaikuefekti** (21.11.2026, selain-Claude): n. 2,5 s viive, kaistanrajaus, hidas häipyminen ja pieni taajuushuojunta palaavaan signaaliin. *Liittyy:* I-008, I-009. **Tila: uusi.**
+- **I-054 WHISTLER-dispersioefekti** (21.11.2026, selain-Claude): all-pass-ketju muuttaa transientit laskeviksi vihellyksiksi (VLF-whistlerit). *Liittyy:* I-008. **Tila: uusi.**
+- **I-055 SSB-taajuussiirto** (21.11.2026, selain-Claude): Hilbert-taajuussiirto, Drift heiluttaa siirtoa ("väärin viritetty SSB"). *Liittyy:* I-008. **Tila: uusi.**
+- **I-056 AGC-pumppaus** (21.11.2026, selain-Claude): vastaanottimen automaattinen vahvistus nostaa kohinaa hiljaisissa kohdissa. *Liittyy:* I-009. **Tila: uusi.**
+- **I-057 DEEP SPACE LINK** (21.11.2026, selain-Claude): satunnaiset katkot, bittivirheet ja näytetaajuuden pudotukset, Signal-nuppi. *Liittyy:* I-008. **Tila: uusi.**
+- **I-058 SFERICS-rätinä** (21.11.2026, selain-Claude): Poisson-jakautuneet ilmastolliset napsahdukset kerroksena. *Liittyy:* I-008. **Tila: uusi.**
+- **I-059 RX-efektipaikka moodeilla** (21.11.2026, selain-Claude): yksi sisäänrakennettu efektipaikka, moodit IONO/EME/WHISTLER/SSB…; sovittaa I-008-linjauksen (korkeintaan yksi efekti) ja useamman teemaefektin. *Liittyy:* I-008, I-009, I-053–I-058. **Tila: uusi.**
 
 ## Harkinnassa
 
