@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: HI-alue 50 Hz – 5 kHz ja 50 Hz:n alaraja (M-19), Tap (I-030)
-    Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift,
+    // Testi: Global FM (Chaos) -nimi (I-063), Osc 6 aina HI (I-064, M-30)
+    Param::chaos, Param::osc6Freq,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

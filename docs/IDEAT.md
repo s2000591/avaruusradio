@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-063**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-065**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -86,6 +86,8 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-048 Oskillaattorin todellinen taajuus** (21.11.2026, kehittäjä) – nupin alla "now 312 Hz", kun todellinen taajuus (FM, takaisinkytkentä, Tune, Drift) poikkeaa nupin arvosta yli n. 1 %; muuten rivi tyhjä → näkyy vain se, mitä jokin oikeasti liikuttaa (kehittäjän valinta). *Liittyy:* I-040. **Tila: toteutettu** (21.11.2026).
 - **I-049 Mute-painikkeet** (21.11.2026, kehittäjä) – M Gate A:lle, Gate B:lle ja rekisterin DAC:lle (S-painikkeen vieressä). Kuuntelutyökalu kuten solo: ei tallennu; mute voittaa solon. Tapille ei mutea (Osc Level hoitaa). *Liittyy:* I-045. **Tila: toteutettu** (21.11.2026).
 - **I-050 Käyttöliittymän siistiminen** (21.11.2026, kehittäjä) – FM-syvyysnuppien alta pois "1>2" yms. (paikka ja ketjun nuolet kertovat sen, tooltip selittää); Tap-nupin arvoteksti pois (LEDit ja hehku näyttävät kohdan, "katsotaan myöhemmin, jos kaipaisi"); LO/HI-kytkimet allekkain (kokeilu). *Liittyy:* I-046, M-24. **Tila: toteutettu** (21.11.2026).
+- **I-063 Chaos-nuppi nimellä "Global FM (Chaos)"** (21.11.2026, kehittäjä) – kehittäjä säätöi Chaosin nollaan ja ihmetteli, miksi FM-ketjun nuolet katosivat (`presets/osc_modulation_arrows_disappeared.avr`); nimi ei kertonut, että nuppi kertoo kaikki FM-syvyydet ja takaisinkytkennät. Näyttönimi "Global FM (Chaos)", pääpaneelin nuppi "Global FM", tooltipit päivitetty. ID `chaos` ennallaan. *Liittyy:* M-31. **Tila: toteutettu** (21.11.2026).
+- **I-064 Osc 6:n LO-tila pois** (21.11.2026, kehittäjä) – Osc 6 on pääääni; LO-tilaa ei käytetty yhdessäkään tallennetussa soundissa. Osc 6 on aina HI, LO/HI-kytkin piilotettu. Parametri `osc6Range` jää (ID:tä ei poisteta), näyttönimi "Osc 6 Range (unused)", eikä sitä lueta. *Liittyy:* M-30. **Tila: toteutettu** (21.11.2026).
 
 ## Hylätty
 

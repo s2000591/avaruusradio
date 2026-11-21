@@ -30,7 +30,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
     // --- CONTROL ----------------------------------------------------------------
     tune     = &addKnob (control, Param::tune, "Tune", 44);
-    chaos    = &addKnob (control, Param::chaos, "Chaos", 44);
+    chaos    = &addKnob (control, Param::chaos, "Global FM", 44);
     cleanRaw = &addSwitch (control, Param::aliasMode, { "CLEAN", "RAW" });
 
     // --- OSCILLATORS: 6 taajuusnuppia, väleissä FM-syvyydet ----------------------
@@ -40,6 +40,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         oscKnobs[index] = &addKnob (oscillators, oscFreqParams[index], "Osc " + juce::String (i + 1), 40);
         rangeSwitches[index] = &addSwitch (oscillators, oscRangeParams[index], { "LO", "HI" });
         rangeSwitches[index]->setVertical (true);   // kokeilu 21.11.2026: allekkain
+        rangeSwitches[index]->setVisible (oscHasRangeSwitch (index));   // Osc 6 aina HI
         oscKnobs[index]->setInfoText ({});          // varaa rivin todelliselle taajuudelle
 
         // Syvyys oktaaveina ilman yksikköä, jotta arvo mahtuu kapeaan väliin.
@@ -519,7 +520,8 @@ void MainPanel::timerCallback()
         if (i < oscFreqParams.size())
         {
             const auto& freqSpec = spec (oscFreqParams[i]);
-            const bool lowRange = toRealValue (spec (oscRangeParams[i]),
+            const bool lowRange = oscHasRangeSwitch (i)
+                                  && toRealValue (spec (oscRangeParams[i]),
                                                state.getRawParameterValue (spec (oscRangeParams[i]).id)->load()) < 0.5f;
             const float hz = toRealValue (activeSpec (freqSpec, lowRange),
                                           state.getRawParameterValue (freqSpec.id)->load()) * tuneMultiplier;

@@ -24,7 +24,7 @@ inline juce::String paramHelp (Param p)
         if (i < numOscillators - 1 && p == fmDepthParams[static_cast<std::size_t> (i)])
             return "FM depth " + n + " > " + juce::String (i + 2) + ": how many octaves OSC " + n
                    + " pushes OSC " + juce::String (i + 2) + " up and down. 0 = no modulation. "
-                   "Multiplied by Chaos.";
+                   "Multiplied by Global FM.";
     }
 
     // Skannausjoukkojen kytkimet.
@@ -54,7 +54,7 @@ inline juce::String paramHelp (Param p)
         case Param::release:
             return "Gate release: how long the sound takes to fade after the last note is released.";
         case Param::chaos:
-            return "Master amount for all FM depths and feedback amounts. "
+            return "Global FM (Chaos): master amount for all FM depths and feedback amounts. "
                    "100 % = knobs as set, 0 % = no modulation, 200 % = double. The quickest way from calm to wild.";
         case Param::tune:
             return "Transposes all six oscillators together (+/- 24 semitones), keeping their ratios.";
@@ -88,7 +88,7 @@ inline juce::String paramHelp (Param p)
             return "Feedback destination: scans the selected oscillators' FM inputs and splits the signal "
                    "between neighbours. Click the DST LEDs to choose which are scanned.";
         case Param::fbAAmount: case Param::fbBAmount:
-            return "Feedback depth in octaves (multiplied by Chaos). Feedback closes the loop - "
+            return "Feedback depth in octaves (multiplied by Global FM). Feedback closes the loop - "
                    "this is where real chaos starts.";
         case Param::tap:
             return "Where in the oscillator chain you listen: OSC 1-6 or ALL (sum). "

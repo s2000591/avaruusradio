@@ -63,7 +63,8 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     {
         // Oskillaattorin oma Range: LO = LFO-alue (0,05–50 Hz), HI = audioalue
         // (20–5000 Hz). Nupin 0–1-asento tulkitaan valitun alueen mukaan.
-        const bool lowRange = juce::roundToInt (paramValue (oscRangeParams[i])) == 0;
+        const bool lowRange = oscHasRangeSwitch (i)
+                              && juce::roundToInt (paramValue (oscRangeParams[i])) == 0;
         params.oscLowRange[i] = lowRange;
 
         const auto index = static_cast<std::size_t> (oscFreqParams[i]);

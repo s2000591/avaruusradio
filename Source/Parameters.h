@@ -297,7 +297,7 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // Kaaos-makro: kerroin kaikille modulaatiosyvyyksille (myöhemmin myös
     // takaisinkytkentöjen määrille). 100 % = nupit sellaisinaan, 0 % = ei
     // modulaatiota, 200 % = kaksinkertainen. Lineaarinen.
-    { ParamIDs::chaos,        1,   "Chaos",      0.0f,   200.0f,   100.0f,   0.0f, 100.0f,  "%",  0.05f },
+    { ParamIDs::chaos,        1,   "Global FM (Chaos)", 0.0f,   200.0f,   100.0f,   0.0f, 100.0f,  "%",  0.05f },
 
     // Yleisviritys puolisävelaskelina (st): siirtää kaikkia kuutta oskillaattoria
     // yhtä paljon, joten niiden keskinäiset suhteet (= soundin luonne) säilyvät.
@@ -339,7 +339,7 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::osc3Range,    1,   "Osc 3 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
     { ParamIDs::osc4Range,    1,   "Osc 4 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
     { ParamIDs::osc5Range,    1,   "Osc 5 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
-    { ParamIDs::osc6Range,    1,   "Osc 6 Range", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
+    { ParamIDs::osc6Range,    1,   "Osc 6 Range (unused)", 0.0f,  1.0f,     0.5f,     1.0f, 1.0f,    "",   0.0f,       rangeChoices },
 
     // Takaisinkytkennät A ja B (Trace/Path).
     // Source: skannauspaikka 0–100 % lähteiden OSC 1–6, GATE A, GATE B, DAC yli
@@ -474,9 +474,17 @@ constexpr std::span<const Param> scanSelectionFor (Param p)
 }
 
 // Taajuusparametrin oma Range-kytkin; Param::count, jos parametrilla ei ole sellaista.
+// Osc 6 on aina HI (päätetty 21.11.2026, M-30): se on pääääni, LO-tilaa ei
+// käytetty. Parametri osc6Range jää taulukkoon (ID:tä ei poisteta), mutta sitä
+// ei lueta eikä näytetä pääpaneelilla.
+constexpr bool oscHasRangeSwitch (std::size_t oscIndex)
+{
+    return oscIndex + 1 < numOscillators;
+}
+
 constexpr Param rangeParamFor (Param p)
 {
-    for (std::size_t i = 0; i < oscFreqParams.size(); ++i)
+    for (std::size_t i = 0; i + 1 < oscFreqParams.size(); ++i)   // ei Osc 6:ta
         if (oscFreqParams[i] == p)
             return oscRangeParams[i];
     return Param::count;
