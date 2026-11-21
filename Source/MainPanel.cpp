@@ -26,8 +26,8 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     // --- DRIFT ------------------------------------------------------------------
     drift.addAndMakeVisible (driftScope);
     driftScope.setTooltip ("Drift orbit: the slow chaotic X/Y motion that moves the tuning and the feedback scan knobs.");
-    driftAmount = &addKnob (drift, Param::driftAmount, "Amount", 30);
-    driftCycle  = &addKnob (drift, Param::driftRate, "Cycle", 30);
+    driftAmount = &addKnob (drift, Param::driftAmount, "Amount", 28);
+    driftCycle  = &addKnob (drift, Param::driftRate, "Cycle", 28);
 
     // --- CONTROL ----------------------------------------------------------------
     tune     = &addKnob (control, Param::tune, "Tune", 44);
@@ -40,7 +40,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         const auto index = static_cast<std::size_t> (i);
         oscKnobs[index] = &addKnob (oscillators, oscFreqParams[index], "Osc " + juce::String (i + 1), 40);
         rangeSwitches[index] = &addSwitch (oscillators, oscRangeParams[index], { "LO", "HI" });
-        rangeSwitches[index]->setVertical (true);   // kokeilu 21.11.2026: allekkain
+        rangeSwitches[index]->setVertical (false);  // v2-tiivistys: vierekkäin (oli allekkain)
         rangeSwitches[index]->setVisible (oscHasRangeSwitch (index));   // Osc 6 aina HI
         oscKnobs[index]->setInfoText ({});          // varaa rivin todelliselle taajuudelle
 
@@ -55,8 +55,8 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
     // --- MIDI -------------------------------------------------------------------
     gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
-    attack   = &addKnob (midi, Param::attack, "Attack", 30);
-    release  = &addKnob (midi, Param::release, "Release", 30);
+    attack   = &addKnob (midi, Param::attack, "Attack", 26);
+    release  = &addKnob (midi, Param::release, "Release", 26);
     setupSmallLabel (noteLabel, "NOTE");
     midi.addAndMakeVisible (noteLabel);
     midi.addAndMakeVisible (noteLed);
@@ -77,24 +77,24 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     volume     = &addKnob (output, Param::volume, "Volume", 40);
 
     // --- TUNER (vaihe 10) ---------------------------------------------------------
-    tunerFreq  = &addKnob (tunerPanel, Param::tunerFreq, "Freq", 32);
+    tunerFreq  = &addKnob (tunerPanel, Param::tunerFreq, "Freq", 30);
     tunerReso  = &addKnob (tunerPanel, Param::tunerReso, "Reso", 26);
     tunerMode  = &addKnob (tunerPanel, Param::tunerMode, "Mode", 26);
     tunerDrift = &addKnob (tunerPanel, Param::tunerDrift, "Drift", 26);
 
     // --- GATE A / GATE B ----------------------------------------------------------
-    gateAKnobs = { &addKnob (gateA, Param::gateAIn1, "In 1", 28),
-                   &addKnob (gateA, Param::gateAIn2, "In 2", 28),
-                   &addKnob (gateA, Param::gateAType, "Type", 28) };
-    gateBKnobs = { &addKnob (gateB, Param::gateBIn1, "In 1", 28),
-                   &addKnob (gateB, Param::gateBIn2, "In 2", 28),
-                   &addKnob (gateB, Param::gateBType, "Type", 28) };
+    gateAKnobs = { &addKnob (gateA, Param::gateAIn1, "In 1", 26),
+                   &addKnob (gateA, Param::gateAIn2, "In 2", 26),
+                   &addKnob (gateA, Param::gateAType, "Type", 26) };
+    gateBKnobs = { &addKnob (gateB, Param::gateBIn1, "In 1", 26),
+                   &addKnob (gateB, Param::gateBIn2, "In 2", 26),
+                   &addKnob (gateB, Param::gateBType, "Type", 26) };
 
     // --- REGISTER -------------------------------------------------------------------
-    registerKnobs = { &addKnob (shiftRegister, Param::regClock, "Clock", 28),
-                      &addKnob (shiftRegister, Param::regData, "Data", 28),
-                      &addKnob (shiftRegister, Param::regLoop, "Loop", 28),
-                      &addKnob (shiftRegister, Param::regSlew, "Slew", 28) };
+    registerKnobs = { &addKnob (shiftRegister, Param::regClock, "Clock", 26),
+                      &addKnob (shiftRegister, Param::regData, "Data", 26),
+                      &addKnob (shiftRegister, Param::regLoop, "Loop", 26),
+                      &addKnob (shiftRegister, Param::regSlew, "Slew", 26) };
     for (auto& bitLed : registerBitLeds)
     {
         shiftRegister.addAndMakeVisible (bitLed);
@@ -155,9 +155,9 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         ui.panel->addAndMakeVisible (ui.destLabel);
 
         const bool a = (k == 0);
-        ui.source = &addKnob (*ui.panel, a ? Param::fbASource : Param::fbBSource, "Source", 34);
-        ui.dest   = &addKnob (*ui.panel, a ? Param::fbADest : Param::fbBDest, "Dest", 34);
-        ui.amount = &addKnob (*ui.panel, a ? Param::fbAAmount : Param::fbBAmount, "Amount", 34);
+        ui.source = &addKnob (*ui.panel, a ? Param::fbASource : Param::fbBSource, "Source", 28);
+        ui.dest   = &addKnob (*ui.panel, a ? Param::fbADest : Param::fbBDest, "Dest", 28);
+        ui.amount = &addKnob (*ui.panel, a ? Param::fbAAmount : Param::fbBAmount, "Amount", 28);
     }
 
     for (auto& led : oscLeds)
@@ -264,7 +264,7 @@ void MainPanel::resized()
     top.removeFromRight (gap);
     oscillators.setBounds (top);   // 21.11.2026: MIDI siirretty alariville -> väljempi oskillaattoriosio
 
-    area.removeFromTop (gap);
+    area.removeFromTop (rowGap);
 
     // --- Logiikkarivi -------------------------------------------------------------
     auto logic = area.removeFromTop (logicRowHeight);
@@ -281,15 +281,21 @@ void MainPanel::resized()
                                        .withTrimmedTop (10).withHeight (Panel::titleHeight)
                                        .removeFromRight (110));
 
-    area.removeFromTop (gap);
+    area.removeFromTop (rowGap);
 
-    // --- Alarivi: takaisinkytkennät + MIDI ------------------------------------------
-    midi.setBounds (area.removeFromRight (140));
-    area.removeFromRight (gap);
-    const int half = (area.getWidth() - gap) / 2;
-    feedbackA.setBounds (area.removeFromLeft (half));
-    area.removeFromLeft (gap);
-    feedbackB.setBounds (area);
+    // --- Takaisinkytkennät + MIDI ----------------------------------------------------
+    auto fbRow = area.removeFromTop (feedbackRowHeight);
+    midi.setBounds (fbRow.removeFromRight (220));
+    fbRow.removeFromRight (gap);
+    const int half = (fbRow.getWidth() - gap) / 2;
+    feedbackA.setBounds (fbRow.removeFromLeft (half));
+    fbRow.removeFromLeft (gap);
+    feedbackB.setBounds (fbRow);
+
+    area.removeFromTop (rowGap);
+
+    // --- Modulaatiorivi (v2): MOD 1 / MOD 2 / ENV 1 / ENV 2 tulevat tähän ----------
+    modulationRow = area;
 
     layoutDrift();
     layoutControl();
@@ -352,22 +358,22 @@ void MainPanel::layoutRegister()
 void MainPanel::layoutFeedback (int index)
 {
     auto& ui = feedbackUi[static_cast<std::size_t> (index)];
-    auto area = ui.panel->getContentArea().withTrimmedTop (8);
+    auto area = ui.panel->getContentArea();
 
     // Vasemmalla LED-rivit (SRC: 9 lähdettä, DST: 6 kohdetta), oikealla nupit.
-    auto knobsArea = area.removeFromRight (220);
-    area.removeFromRight (16);
+    auto knobsArea = area.removeFromRight (200);
+    area.removeFromRight (12);
 
-    constexpr int ledWidth = 26;
+    constexpr int ledWidth = 24;
     constexpr int labelWidth = 36;
 
-    auto sourceRow = area.removeFromTop (30);
+    auto sourceRow = area.removeFromTop (26);
     ui.sourceLabel.setBounds (sourceRow.removeFromLeft (labelWidth).removeFromTop (14));
     for (auto* led : ui.sourceLeds)
         led->setBounds (sourceRow.removeFromLeft (ledWidth));
 
-    area.removeFromTop (10);
-    auto destRow = area.removeFromTop (30);
+    area.removeFromTop (4);
+    auto destRow = area.removeFromTop (26);
     ui.destLabel.setBounds (destRow.removeFromLeft (labelWidth).removeFromTop (14));
     for (auto* led : ui.destLeds)
         led->setBounds (destRow.removeFromLeft (ledWidth));
@@ -380,8 +386,8 @@ void MainPanel::layoutDrift()
     auto area = drift.getContentArea();
 
     // Ylhäällä X/Y-näyttö (kiertorata), alla nupit vierekkäin.
-    driftScope.setBounds (area.removeFromTop (84).withSizeKeepingCentre (juce::jmin (area.getWidth(), 120), 84));
-    area.removeFromTop (6);
+    driftScope.setBounds (area.removeFromTop (70).withSizeKeepingCentre (juce::jmin (area.getWidth(), 116), 70));
+    area.removeFromTop (4);
     layoutRow (area.removeFromTop (driftAmount->getPreferredHeight()), { driftAmount, driftCycle });
 }
 
@@ -412,15 +418,15 @@ void MainPanel::layoutOscillators()
 
         // Aktiivisuus-LED nupin yläpuolella (I-036).
         oscLeds[index].setBounds (column.removeFromTop (12).withSizeKeepingCentre (11, 11));
-        column.removeFromTop (4);
+        column.removeFromTop (2);
 
         auto* knob = oscKnobs[index];
         knob->setBounds (column.removeFromTop (knob->getPreferredHeight())
                                .withSizeKeepingCentre (oscColumn, knob->getPreferredHeight()));
-        column.removeFromTop (6);
-        rangeSwitches[index]->setBounds (column.removeFromTop (34).withSizeKeepingCentre (34, 34));
         column.removeFromTop (3);
-        oscRoleLabels[index].setBounds (column.removeFromTop (26).expanded (6, 0));
+        rangeSwitches[index]->setBounds (column.removeFromTop (16).withSizeKeepingCentre (48, 16));
+        column.removeFromTop (3);
+        oscRoleLabels[index].setBounds (column.removeFromTop (16).expanded (8, 0));
 
         if (i < numOscillators - 1)
         {
@@ -441,9 +447,11 @@ void MainPanel::layoutMidi()
     noteLed.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
     noteLabel.setBounds (titleRow.removeFromRight (40));
 
-    gateMode->setBounds (area.removeFromTop (24));
-    area.removeFromTop (10);
-    layoutRow (area.removeFromTop (attack->getPreferredHeight()), { attack, release });
+    // Vasemmalla GATE/DRONE allekkain, oikealla Attack ja Release.
+    gateMode->setVertical (true);
+    gateMode->setBounds (area.removeFromLeft (62).withSizeKeepingCentre (62, 40));
+    area.removeFromLeft (8);
+    layoutRow (area.withSizeKeepingCentre (area.getWidth(), attack->getPreferredHeight()), { attack, release });
 }
 
 void MainPanel::layoutOutput()
@@ -459,7 +467,7 @@ void MainPanel::layoutOutput()
     for (auto* led : tapLeds)
         led->setBounds (ledRow.removeFromLeft (ledWidth));
 
-    area.removeFromTop (6);
+    area.removeFromTop (2);
     layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
 
     // VU-mittarit tasonuppien alle (I-038).

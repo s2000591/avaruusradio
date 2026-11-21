@@ -185,8 +185,13 @@ private:
     juce::uint32 lastRegisterChangeMs = 0;
 
     // Rivien korkeudet (100 %:n skaalauksella).
-    static constexpr int topRowHeight = 200;
-    static constexpr int logicRowHeight = 124;
+    // v2:n tiivistys (M-35, luonnos docs/ui-mockups/v2-compact-layout-draft.png):
+    // 200 / 124 / 176 -> 180 / 110 / 100 + uusi modulaatiorivi (loput, n. 106).
+    static constexpr int topRowHeight = 180;
+    static constexpr int logicRowHeight = 110;
+    static constexpr int feedbackRowHeight = 100;
+    static constexpr int rowGap = 8;   // rivien väli (vaakasuunnassa UiTheme::gap)
+    juce::Rectangle<int> modulationRow;   // v2: MOD/ENV-paneelien paikka
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainPanel)
 };
