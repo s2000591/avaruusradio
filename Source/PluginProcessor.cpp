@@ -279,7 +279,9 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
 
         // Skooppi: moottorin sisäiset lähteet näyte kerrallaan (OUT kirjoitetaan
         // vasta turvaketjun jälkeen processBlockissa).
-        if (scopeSource != ScopeBuffer::out)
+        // (-1 = skooppi kiinni: ei mitään. Aiemmin ehto "!= out" päästi -1:n läpi
+        // ja luki oskillaattoria -2 -> kaatuminen käynnistyksessä, 21.11.2026.)
+        if (scopeSource > ScopeBuffer::out)
         {
             float tapValue = 0.0f;
             if (scopeSource <= ScopeBuffer::osc6)       tapValue = engine.getOscillatorOutput (scopeSource - ScopeBuffer::osc1);
