@@ -84,17 +84,20 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     allTabButton.setTooltip ("All parameters as a plain list");
 
     // Välilehdet: radio-ryhmä = vain yksi kerrallaan valittuna.
-    for (auto* tab : { &mainTabButton, &allTabButton })
+    for (auto* tab : { &mainTabButton, &flowTabButton, &allTabButton })
     {
         tab->setClickingTogglesState (true);
         tab->setRadioGroupId (1);
         content.addAndMakeVisible (tab);
     }
-    mainTabButton.onClick = [this] { showTab (true); };
-    allTabButton.onClick  = [this] { showTab (false); };
+    mainTabButton.onClick = [this] { showTab (Tab::main); };
+    flowTabButton.onClick = [this] { showTab (Tab::flow); };
+    allTabButton.onClick  = [this] { showTab (Tab::all); };
+    flowTabButton.setTooltip ("Signal flow: how the parts connect");
 
     content.addAndMakeVisible (mainPanel);
     content.addChildComponent (genericEditor);   // piilossa, kunnes ALL valitaan
+    content.addChildComponent (flowDiagram);
     mainTabButton.setToggleState (true, juce::dontSendNotification);
 
     // --- Koko ja skaalaus -------------------------------------------------------------
@@ -155,6 +158,7 @@ void AvaruusradioEditor::layoutContent()
     scopeButton.setBounds (header.removeFromLeft (60).reduced (0, 4));
 
     allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
+    flowTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     header.removeFromRight (24);
     limitLed.setBounds (header.removeFromRight (12).withSizeKeepingCentre (10, 10));
@@ -165,6 +169,7 @@ void AvaruusradioEditor::layoutContent()
 
     mainPanel.setBounds (area);
     genericEditor.setBounds (area);
+    flowDiagram.setBounds (area);
 }
 
 juce::File AvaruusradioEditor::getPresetFolder()
@@ -222,10 +227,13 @@ void AvaruusradioEditor::loadPresetFile()
     });
 }
 
-void AvaruusradioEditor::showTab (bool showMain)
+void AvaruusradioEditor::showTab (Tab tab)
 {
-    mainPanel.setVisible (showMain);
-    genericEditor.setVisible (! showMain);
+    mainPanel.setVisible (tab == Tab::main);
+    flowDiagram.setVisible (tab == Tab::flow);
+    genericEditor.setVisible (tab == Tab::all);
+    if (scopeView != nullptr && scopeView->isVisible())
+        scopeView->toFront (false);   // skooppi pysyy päällimmäisenä
 }
 
 void AvaruusradioEditor::timerCallback()

@@ -5,6 +5,7 @@
 #include "MainPanel.h"
 #include "UiComponents.h"
 #include "ScopeView.h"
+#include "FlowDiagram.h"
 
 class AvaruusradioProcessor;
 
@@ -31,7 +32,8 @@ public:
 
 private:
     void timerCallback() override;
-    void showTab (bool showMain);
+    enum class Tab { main, flow, all };
+    void showTab (Tab tab);
     void savePresetFile();
     void loadPresetFile();
     static juce::File getPresetFolder();
@@ -54,6 +56,8 @@ private:
     std::unique_ptr<juce::FileChooser> fileChooser;   // pidettävä elossa dialogin ajan
     juce::TextButton mainTabButton { "MAIN" };
     juce::TextButton allTabButton { "ALL" };
+    juce::TextButton flowTabButton { "FLOW" };
+    FlowDiagram flowDiagram;   // signaalikaavio (M-34)
 
     MainPanel mainPanel;
     juce::GenericAudioProcessorEditor genericEditor;
