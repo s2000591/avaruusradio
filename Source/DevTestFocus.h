@@ -16,8 +16,9 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: Global FM (Chaos) -nimi (I-063), Osc 6 aina HI (I-064, M-30)
-    Param::chaos, Param::osc6Freq,
+    // Testi: porttimittari ja STATIC-himmennys (ufo_engine_room)
+    Param::gateAIn1, Param::gateAIn2, Param::gateAType,
+    Param::gateBIn1, Param::gateBIn2, Param::gateBType, Param::logicLevel,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

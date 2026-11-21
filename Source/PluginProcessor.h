@@ -105,6 +105,9 @@ public:
         // Rekisterin kellon reunojen kokonaismäärä (UI laskee taajuuden, I-039).
         std::atomic<std::uint32_t> registerClockEdges { 0 };
 
+        // Porttien A/B lähdön nousevien reunojen kokonaismäärä (UI laskee taajuuden).
+        std::array<std::atomic<std::uint32_t>, 2> gateEdges {};
+
         // VU-mittarit (I-038): Osc, Logic, DAC – suurin huippu edellisen UI-luvun jälkeen.
         std::array<std::atomic<float>, 3> sourcePeak {};
         float takeSourcePeak (int i) noexcept { return sourcePeak[static_cast<std::size_t> (i)].exchange (0.0f); }

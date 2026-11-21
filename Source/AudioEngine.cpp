@@ -373,6 +373,10 @@ float AudioEngine::renderSample() noexcept
         const bool b = outputs[static_cast<std::size_t> (gate.input2)] > 0.0f;
         const float gateOutput = evaluateGate (gate.type, a, b) ? 1.0f : -1.0f;
 
+        // Nouseva reuna -> laskuri UI:n porttimittarille (vaihteleeko lähtö oikeasti).
+        if (gateOutput > 0.0f && previousGateOutputs[g] <= 0.0f)
+            ++gateEdges[g];
+
         previousGateOutputs[g] = gateOutput;   // takaisinkytkennälle seuraavalla näytteellä
     }
 

@@ -106,6 +106,17 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     clockRateLabel.setTooltip ("Real register clock rate (rising edges of the clock oscillator, 2 s average, after FM and feedback)");
     shiftRegister.addAndMakeVisible (clockRateLabel);
 
+    for (std::size_t g = 0; g < gateRateLabels.size(); ++g)
+    {
+        auto& label = gateRateLabels[g];
+        setupSmallLabel (label, "");
+        label.setJustificationType (juce::Justification::centredRight);
+        label.setColour (juce::Label::textColourId, UiTheme::value);
+        label.setTooltip ("Real gate output rate (rising edges, 2 s average). "
+                          "A gate that never changes outputs a constant level, which the DC blocker removes.");
+        (g == 0 ? gateA : gateB).addAndMakeVisible (label);
+    }
+
     // --- FEEDBACK A / B ---------------------------------------------------------------
     const juce::StringArray sourceNames { "1", "2", "3", "4", "5", "6", "A", "B", "D" };
     const juce::StringArray destNames   { "1", "2", "3", "4", "5", "6" };
@@ -275,6 +286,15 @@ void MainPanel::resized()
     layoutSoloButton (0, output, 0);
     layoutSoloButton (1, gateA, 0);
     layoutSoloButton (2, gateB, 0);
+    for (std::size_t g = 0; g < gateRateLabels.size(); ++g)
+    {
+        // Mittari otsikkorivillä mute- ja solo-painikkeiden vasemmalla puolella.
+        auto& panel = (g == 0 ? gateA : gateB);
+        auto titleRow = panel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                             .withTrimmedTop (10).withHeight (Panel::titleHeight);
+        titleRow.removeFromRight (22 + 4 + 22 + 8);
+        gateRateLabels[g].setBounds (titleRow.removeFromRight (90));
+    }
     layoutSoloButton (3, shiftRegister, 8 * 17 + 12 + 100 + 8);   // bittien ja kellomittarin vasemmalle puolelle
 }
 
@@ -679,8 +699,9 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         osc[i] = oscLevelOn && (tapWeights[i] > tiny || (allTapped && oscAudible[i]));
 
     const bool logicOn = value (Param::logicLevel) > tiny;
-    std::array<bool, 2> gate { anySolo ? soloed (AvaruusradioProcessor::soloGateA) : logicOn,
-                               anySolo ? soloed (AvaruusradioProcessor::soloGateB) : logicOn };
+    // Portti kuuluu suoraan vain, jos sen lähtö myös vaihtuu (vakiolähtö = DC, poistetaan).
+    std::array<bool, 2> gate { (anySolo ? soloed (AvaruusradioProcessor::soloGateA) : logicOn) && gateChanging[0],
+                               (anySolo ? soloed (AvaruusradioProcessor::soloGateB) : logicOn) && gateChanging[1] };
     bool dac = anySolo ? soloed (AvaruusradioProcessor::soloDac) : value (Param::dacLevel) > tiny;
     gate[0] = gate[0] && ! processorRef.mute[AvaruusradioProcessor::soloGateA].load();
     gate[1] = gate[1] && ! processorRef.mute[AvaruusradioProcessor::soloGateB].load();
@@ -776,8 +797,14 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
     }
 
     // --- 3. Himmennys ja syyt ----------------------------------------------------
-    gateA.setInactive (! gate[0], "Gate A is not heard: Logic level is 0 and Gate A is not used by a feedback path that reaches the output.");
-    gateB.setInactive (! gate[1], "Gate B is not heard: Logic level is 0 and Gate B is not used by a feedback path that reaches the output.");
+    for (std::size_t g = 0; g < gate.size(); ++g)
+    {
+        const juce::String name = g == 0 ? "Gate A" : "Gate B";
+        (g == 0 ? gateA : gateB).setInactive (! gate[g], ! gateChanging[g]
+            ? name + " is not heard: its output has not changed for 2 s (a constant level is removed by the DC blocker). "
+                     "Try other inputs or another type."
+            : name + " is not heard: Logic level is 0 and " + name + " is not used by a feedback path that reaches the output.");
+    }
 
     // Rekisteri "jumissa": bitit eivät ole muuttuneet kahteen sekuntiin.
     const int bits = processorRef.uiMeters.registerBits.load();
@@ -861,6 +888,39 @@ void MainPanel::updateClockMeter()
 
     if (clockRateLabel.getText() != text)
         clockRateLabel.setText (text, juce::dontSendNotification);
+
+    // Porttimittarit.
+    for (std::size_t g = 0; g < gateRates.size(); ++g)
+    {
+        const double hz = gateRates[g].update (now, processorRef.uiMeters.gateEdges[g].load());
+        gateChanging[g] = hz != 0.0;   // < 0 = ei vielä dataa -> oletetaan vaihtuvaksi
+        const juce::String gateText = hz < 0.0 ? juce::String()
+                                    : hz == 0.0 ? juce::String ("STATIC")
+                                                : "OUT " + formatFrequency (static_cast<float> (hz));
+        if (gateRateLabels[g].getText() != gateText)
+            gateRateLabels[g].setText (gateText, juce::dontSendNotification);
+    }
+}
+
+double MainPanel::EdgeRate::update (juce::uint32 now, std::uint32_t edges)
+{
+    history[static_cast<std::size_t> (index)] = { now, edges };
+    const int size = static_cast<int> (history.size());
+    index = (index + 1) % size;
+    count = juce::jmin (count + 1, size);
+
+    // Vanhin näyte, joka on enintään 2 s vanha (kuten kellomittarissa).
+    for (int n = count; n >= 1; --n)
+    {
+        const auto& sample = history[static_cast<std::size_t> ((index - n + size) % size)];
+        if (now - sample.ms <= 2000)
+        {
+            if (now - sample.ms < 1500)   // liian lyhyt ikkuna -> ei vielä päätöstä
+                return -1.0;
+            return static_cast<double> (edges - sample.edges) / ((now - sample.ms) / 1000.0);
+        }
+    }
+    return -1.0;
 }
 
 // =============================================================================

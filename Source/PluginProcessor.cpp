@@ -229,6 +229,8 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     }
     uiMeters.oscHighBits.store (highBits);
     uiMeters.registerClockEdges.store (engine.getRegisterClockEdges());
+    for (int g = 0; g < 2; ++g)
+        uiMeters.gateEdges[static_cast<std::size_t> (g)].store (engine.getGateEdges (g));
 
     // VU-mittarit: suurin huippu talteen, kunnes UI lukee sen ("ota suurempi" ilman lukkoa).
     for (int m = 0; m < 3; ++m)

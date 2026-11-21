@@ -150,6 +150,20 @@ private:
     int clockHistoryCount = 0;
     void updateClockMeter();
 
+    // Porttimittarit: lähdön todellinen vaihtotaajuus n. 2 s:n ikkunassa.
+    // Jos lähtö ei vaihdu lainkaan, se on tasajännitettä, jonka DC-esto poistaa
+    // -> portti ei kuulu suoraan (vain takaisinkytkennän kautta voi vaikuttaa).
+    struct EdgeRate
+    {
+        std::array<ClockSample, 64> history {};
+        int index = 0, count = 0;
+        // Palauttaa taajuuden (Hz) tai < 0, jos dataa ei vielä ole tarpeeksi.
+        double update (juce::uint32 now, std::uint32_t edges);
+    };
+    std::array<EdgeRate, 2> gateRates;
+    std::array<juce::Label, 2> gateRateLabels;
+    std::array<bool, 2> gateChanging { true, true };
+
     // --- Takaisinkytkennät A ja B --------------------------------------------
     struct FeedbackUi
     {

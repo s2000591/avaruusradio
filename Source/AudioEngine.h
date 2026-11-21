@@ -111,6 +111,9 @@ public:
     // Rekisterin kellon nousevien reunojen kokonaismäärä (kellomittari, I-039).
     std::uint32_t getRegisterClockEdges() const noexcept { return registerClockEdges; }
 
+    // Porttien A/B lähdön nousevien reunojen kokonaismäärä (porttimittari).
+    std::uint32_t getGateEdges (int g) const noexcept { return gateEdges[static_cast<std::size_t> (g)]; }
+
     // VU-mittarin huippu (0 = Osc, 1 = Logic, 2 = DAC) edellisen luvun jälkeen; nollaa.
     float takeMeterPeak (int source) noexcept;
 
@@ -160,6 +163,7 @@ private:
     std::array<float, numOscillators> previousOutputs {};
     std::array<float, numOscillators> currentFrequencies {};   // UI:lle (aktiivisuus-LEDit, kellomittari)
     std::array<float, 2> previousGateOutputs {};
+    std::array<std::uint32_t, 2> gateEdges {};   // kasvaa porttilähdön noustessa
 
     double sampleRate = 44100.0;
 
