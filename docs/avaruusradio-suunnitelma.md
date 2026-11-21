@@ -151,6 +151,8 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 - 20.11.2026, **rekisterin/DAC:n hiljaiset alueet** (kehittäjä): sopimattomilla Clock/Data-yhdistelmillä juuri mitään ei kuulu (selitys ja ehdotus: `IDEAT.md` I-023).
 - 20.11.2026: **geneerinen editori alkaa käydä riittämättömäksi** (~37 parametria pitkänä listana); visuaalisempi ja selkeämpi käyttöliittymä alkaa olla tarpeen. Jatketaan geneerisellä vielä hetki; harkittava kevyttä väliaikaista ryhmiteltyä editoria ennen vaihetta 10.
 - 21.11.2026, **rätinää, jota voisi suodattaa** (kehittäjä, `presets/some_crackle_can_it_be_filtered.avr`; tiedostonimi alun perin suomeksi "vähän rätinää, voiko filtteröidä"): DRONE, Chaos 124 %, Osc 0 %, Logic 48 %, DAC 100 %, FB B 3,0 okt, rekisteri Clock OSC 3 / Data OSC 1. Testitapaus vaiheen 10 Tuner-filtterille. Samasta tilanteesta muut tallennukset: `funny_chip_arpeggios.avr`, `broken_robot_arpeggio.avr`, `quiet_space_instrument_chirps.avr`.
+- 21.11.2026, **porttien napsunta korjaantui CLEAN-tilalla kokonaan** (`gate_b_soloed_snapping_noise_how_to_get_rid_of.avr`, I-067) – kehittäjä: tooltipiin maininta, että CLEANia kannattaa kokeilla napsuntaan (I-069).
+- 21.11.2026, **`no_sound_really_just_pops`: Tuner leikkaa → nyt erittäin voimakas basso** – kapea BP n. 58 Hz:ssä, Reso n. 50 %, BP-tasonkorjaus +6 dB (I-068 näyttää CUT-lukeman). Avoin: pitäisikö matalien taajuuksien BP-korostusta hillitä (esim. tasonkorjaus pienemmäksi matalilla Freq-arvoilla tai resonanssin mukaan)? Käsitellään filtterin jatkohienosäädössä.
 
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
