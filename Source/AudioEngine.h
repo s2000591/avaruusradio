@@ -268,6 +268,7 @@ private:
     // hitaasti vaihtuva portti ei napsahda (kehittäjän havainto 21.11.2026).
     // Logiikka ja takaisinkytkentä käyttävät edelleen raakaa ±1-arvoa. RAW: raaka.
     std::array<float, 2> smoothedGateOutputs {};
+    float smoothedDacOutput = 0.0f;   // sama DAC:n portaille (Slew 0 napsahti, 21.11.2026)
     float gateEdgeCoefficient = 1.0f;
     static constexpr double gateEdgeSeconds = 0.0015;
 

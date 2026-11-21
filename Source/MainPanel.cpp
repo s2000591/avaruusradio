@@ -163,8 +163,9 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     {
         auto& label = oscRoleLabels[i];
         label.setJustificationType (juce::Justification::centredTop);
-        label.setColour (juce::Label::textColourId, UiTheme::muted);
-        label.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.0f, juce::Font::plain));
+        // Hieman näkyvämpi kuin muut pienet tekstit (I-072): tummempi väri, 10,5 pt.
+        label.setColour (juce::Label::textColourId, UiTheme::text);
+        label.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.5f, juce::Font::plain));
         label.setMinimumHorizontalScale (0.7f);
         label.setInterceptsMouseClicks (false, false);
         oscillators.addAndMakeVisible (label);
@@ -505,12 +506,24 @@ void MainPanel::timerCallback()
     updateClockMeter();
     updateRoles();
 
+    // Päällä olevat solo- ja mute-painikkeet sykkivät hitaasti (I-071), jotteivät
+    // jää huomaamatta: läpinäkyvyys 0,45–1,0 n. 0,7 Hz:n tahdissa.
+    const double seconds = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+    const float pulse = 0.45f + 0.55f * (0.5f + 0.5f * static_cast<float> (std::cos (juce::MathConstants<double>::twoPi * 0.7 * seconds)));
+
     for (std::size_t i = 0; i < soloButtons.size(); ++i)
     {
         if (soloButtons[i].getToggleState() != processorRef.solo[i].load())
             soloButtons[i].setToggleState (processorRef.solo[i].load(), juce::dontSendNotification);
         if (muteButtons[i].getToggleState() != processorRef.mute[i].load())
             muteButtons[i].setToggleState (processorRef.mute[i].load(), juce::dontSendNotification);
+
+        for (auto* button : { &soloButtons[i], &muteButtons[i] })
+        {
+            const float alpha = button->getToggleState() ? pulse : 1.0f;
+            if (std::abs (button->getAlpha() - alpha) > 0.01f)
+                button->setAlpha (alpha);
+        }
     }
 
     // Valitun oskillaattorin todellinen taajuus Clock/Data- ja porttien tulonuppien alle.

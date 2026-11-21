@@ -99,8 +99,9 @@ inline juce::String paramHelp (Param p)
         case Param::driftRate:
             return "Drift Cycle: length of one Drift orbit in seconds (1-15 s). Larger = slower.";
         case Param::aliasMode:
-            return "CLEAN: band-limited squares, smoothed FM jumps and softened gate edges (no clicks from slow gates). "
-                   "RAW: naive squares, raw jumps and hard gate edges (aliasing, harsher).";
+            return "CLEAN: band-limited squares, smoothed FM jumps and softened gate and DAC edges. "
+                   "RAW: naive squares, raw jumps and hard edges (aliasing, harsher). "
+                   "Hearing clicks or snapping? Try CLEAN first.";
         case Param::tunerFreq:
             return "Tuner frequency: the filter's cutoff / centre (20 Hz - 20 kHz). "
                    "Fully open in LP = no filtering. Turning it down in LP softens crackle and hiss.";

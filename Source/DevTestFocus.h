@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: porttien reunojen pehmennys CLEAN-tilassa + Tuner CUT -mittari
-    Param::aliasMode, Param::gateBIn1, Param::gateBIn2, Param::tunerFreq, Param::tunerMode,
+    // Testi: DAC:n portaat CLEAN-tilassa (dac_is_snapping), Slew
+    Param::aliasMode, Param::regSlew, Param::dacLevel,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

@@ -191,6 +191,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     previousOutputs.fill (0.0f);
     previousGateOutputs.fill (0.0f);
     smoothedGateOutputs.fill (0.0f);
+    smoothedDacOutput = 0.0f;
     smoothedFmOctaves.fill (0.0f);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
@@ -419,6 +420,13 @@ float AudioEngine::renderSample() noexcept
     const float dacTarget = static_cast<float> (registerBits) / 255.0f * 2.0f - 1.0f;
     dacOutput = dacTarget + slewCoefficient * (dacOutput - dacTarget);
 
+    // Miksaukseen menevä versio: CLEAN pehmentää portaat (kuten porttien reunat),
+    // RAW ei. Takaisinkytkentä käyttää edelleen dacOutputia.
+    if (rawMode)
+        smoothedDacOutput = dacOutput;
+    else
+        smoothedDacOutput += gateEdgeCoefficient * (dacOutput - smoothedDacOutput);
+
     // Logiikkasignaali = porttien A ja B keskiarvo. DAC:lla on oma tasonsa,
     // koska sen porrastettu ääni on omanlaisensa ja kuului 1/3-osuutena huonosti.
 
@@ -442,7 +450,7 @@ float AudioEngine::renderSample() noexcept
         oscSignal * smoothedOscLevel.getNextValue(),
         smoothedGateOutputs[0] * smoothedGateLevels[0].getNextValue()
             + smoothedGateOutputs[1] * smoothedGateLevels[1].getNextValue(),
-        dacOutput * smoothedDacLevel.getNextValue()
+        smoothedDacOutput * smoothedDacLevel.getNextValue()
     };
 
     // VU-mittarit (I-038): huippu vaihtelevasta osasta – tasajännite (esim.
