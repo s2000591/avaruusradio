@@ -136,8 +136,11 @@ private:
         return toRealValue (paramTable[i], normalisedValues[i]->load());
     }
 
-    // Oskillaattorin suurin amplitudi: -24 dBFS ≈ 0,0631.
-    static constexpr float maxAmplitude = 0.0630957f;
+    // Suurin amplitudi Volume 100 %:lla: -12 dBFS = 0,25 (21.11.2026, M-33;
+    // aiemmin -24 dBFS, liian hiljainen: lähes kaikki presetit Volume 100 %:ssa).
+    // Oletus Volume 25 % = -24 dBFS -> käynnistys yhä matalalla tasolla.
+    // Limitteri (-1 dBFS) ja leikkuri suojaavat aina, jos miksaus summautuu yli.
+    static constexpr float maxAmplitude = 0.25f;
 
     // Ensimmäinen gaten avaava nuotti. Tätä alemmat (0–23, FL:ssä C0–B1) ovat
     // laukaisuoktaaveja (v2: envelopet, resetit). Myöhemmin SETUP-asetus.
