@@ -264,13 +264,55 @@ private:
     float fmSmoothingCoefficient = 1.0f;
     static constexpr double fmSmoothingSeconds = 0.0002;
 
-    // CLEAN: porttien lähtöjen reunat pehmennetään miksaukseen (n. 1,5 ms), jotta
-    // hitaasti vaihtuva portti ei napsahda (kehittäjän havainto 21.11.2026).
-    // Logiikka ja takaisinkytkentä käyttävät edelleen raakaa ±1-arvoa. RAW: raaka.
-    std::array<float, 2> smoothedGateOutputs {};
-    float smoothedDacOutput = 0.0f;   // sama DAC:n portaille (Slew 0 napsahti, 21.11.2026)
-    float gateEdgeCoefficient = 1.0f;
-    static constexpr double gateEdgeSeconds = 0.0015;
+    // CLEAN: porttien lähtöjen reunat ja DAC:n portaat pehmennetään miksaukseen,
+    // jotta hitaasti vaihtuva portti / DAC ei napsahda (I-067, I-073).
+    // Mukautuva lineaarinen liukuma: 10 % edellisten muutosten välisestä ajasta,
+    // enintään 1,5 ms. Hidas portti -> 1,5 ms (napsahdus pehmenee), nopea
+    // audiotaajuinen portti -> lähes terävä (ei vaimene). Kiinteä 1,5 ms:n
+    // pehmennys toimi n. 100 Hz:n alipäästönä ja hiljensi nopeat portit
+    // (ufo_rock_crushing_plant, 21.11.2026). Logiikka ja takaisinkytkentä
+    // käyttävät raakoja arvoja. RAW: ei pehmennystä.
+    struct AdaptiveEdge
+    {
+        float out = 0.0f, target = 0.0f, increment = 0.0f;
+        int remaining = 0;
+        int sinceChange = 1 << 20;   // näytteitä edellisestä muutoksesta
+
+        float process (float input, bool raw, float maxRampSamples) noexcept
+        {
+            if (sinceChange < (1 << 20))
+                ++sinceChange;
+
+            if (input != target)
+            {
+                target = input;
+                const float ramp = juce::jlimit (1.0f, maxRampSamples, 0.1f * static_cast<float> (sinceChange));
+                sinceChange = 0;
+                remaining = static_cast<int> (ramp);
+                increment = (target - out) / ramp;
+            }
+
+            if (raw || remaining <= 0)
+            {
+                out = target;
+                remaining = 0;
+            }
+            else
+            {
+                out += increment;
+                if (--remaining == 0)
+                    out = target;
+            }
+            return out;
+        }
+
+        void reset() noexcept { *this = {}; }
+    };
+    std::array<AdaptiveEdge, 2> gateEdgeSmoothers;
+    AdaptiveEdge dacEdgeSmoother;
+    float dacMixOutput = 0.0f;        // pehmennetty porras + Slew (miksaukseen)
+    float edgeMaxRampSamples = 1.0f;
+    static constexpr double edgeMaxRampSeconds = 0.0015;
 
     // Tuner-mittari (ks. getTunerGainDb).
     float tunerInMean = 0.0f, tunerOutMean = 0.0f;

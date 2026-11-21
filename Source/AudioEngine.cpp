@@ -40,7 +40,7 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
     // Yksinapaisen alipäästön kerroin: kuinka suuren osan matkasta kohti
     // uutta arvoa liu'utaan yhden näytteen aikana.
     fmSmoothingCoefficient = static_cast<float> (1.0 - std::exp (-1.0 / (fmSmoothingSeconds * sampleRate)));
-    gateEdgeCoefficient    = static_cast<float> (1.0 - std::exp (-1.0 / (gateEdgeSeconds * sampleRate)));
+    edgeMaxRampSamples     = static_cast<float> (juce::jmax (1.0, edgeMaxRampSeconds * sampleRate));
     tunerPowerCoefficient  = static_cast<float> (1.0 - std::exp (-1.0 / (0.3 * sampleRate)));
 }
 
@@ -190,8 +190,10 @@ void AudioEngine::reset (const EngineParams& params) noexcept
 
     previousOutputs.fill (0.0f);
     previousGateOutputs.fill (0.0f);
-    smoothedGateOutputs.fill (0.0f);
-    smoothedDacOutput = 0.0f;
+    for (auto& smoother : gateEdgeSmoothers)
+        smoother.reset();
+    dacEdgeSmoother.reset();
+    dacMixOutput = 0.0f;
     smoothedFmOctaves.fill (0.0f);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
@@ -384,11 +386,7 @@ float AudioEngine::renderSample() noexcept
         previousGateOutputs[g] = gateOutput;   // takaisinkytkennälle seuraavalla näytteellä
 
         // Miksaukseen menevä versio: CLEAN pehmentää reunat, RAW ei.
-        auto& smoothedGate = smoothedGateOutputs[g];
-        if (rawMode)
-            smoothedGate = gateOutput;
-        else
-            smoothedGate += gateEdgeCoefficient * (gateOutput - smoothedGate);
+        gateEdgeSmoothers[g].process (gateOutput, rawMode, edgeMaxRampSamples);
     }
 
     // --- Siirtorekisteri ----------------------------------------------------
@@ -422,10 +420,9 @@ float AudioEngine::renderSample() noexcept
 
     // Miksaukseen menevä versio: CLEAN pehmentää portaat (kuten porttien reunat),
     // RAW ei. Takaisinkytkentä käyttää edelleen dacOutputia.
-    if (rawMode)
-        smoothedDacOutput = dacOutput;
-    else
-        smoothedDacOutput += gateEdgeCoefficient * (dacOutput - smoothedDacOutput);
+    // Porras pehmennetään ennen Slew'ta (porras muuttuu vain kellon tahdissa).
+    const float dacStep = dacEdgeSmoother.process (dacTarget, rawMode, edgeMaxRampSamples);
+    dacMixOutput = dacStep + slewCoefficient * (dacMixOutput - dacStep);
 
     // Logiikkasignaali = porttien A ja B keskiarvo. DAC:lla on oma tasonsa,
     // koska sen porrastettu ääni on omanlaisensa ja kuului 1/3-osuutena huonosti.
@@ -448,9 +445,9 @@ float AudioEngine::renderSample() noexcept
 
     const std::array<float, 3> contributions {
         oscSignal * smoothedOscLevel.getNextValue(),
-        smoothedGateOutputs[0] * smoothedGateLevels[0].getNextValue()
-            + smoothedGateOutputs[1] * smoothedGateLevels[1].getNextValue(),
-        smoothedDacOutput * smoothedDacLevel.getNextValue()
+        gateEdgeSmoothers[0].out * smoothedGateLevels[0].getNextValue()
+            + gateEdgeSmoothers[1].out * smoothedGateLevels[1].getNextValue(),
+        dacMixOutput * smoothedDacLevel.getNextValue()
     };
 
     // VU-mittarit (I-038): huippu vaihtelevasta osasta – tasajännite (esim.

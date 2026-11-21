@@ -16,7 +16,7 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: DAC:n portaat CLEAN-tilassa (dac_is_snapping), Slew
+    // Testi: CLEAN/RAW-tasoero (ufo_rock_crushing_plant) + napsunta (dac_is_snapping)
     Param::aliasMode, Param::regSlew, Param::dacLevel,
 };
 
