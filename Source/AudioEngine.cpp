@@ -40,6 +40,8 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
     // Yksinapaisen alipäästön kerroin: kuinka suuren osan matkasta kohti
     // uutta arvoa liu'utaan yhden näytteen aikana.
     fmSmoothingCoefficient = static_cast<float> (1.0 - std::exp (-1.0 / (fmSmoothingSeconds * sampleRate)));
+    gateEdgeCoefficient    = static_cast<float> (1.0 - std::exp (-1.0 / (gateEdgeSeconds * sampleRate)));
+    tunerPowerCoefficient  = static_cast<float> (1.0 - std::exp (-1.0 / (0.3 * sampleRate)));
 }
 
 template <std::size_t N>
@@ -188,6 +190,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
 
     previousOutputs.fill (0.0f);
     previousGateOutputs.fill (0.0f);
+    smoothedGateOutputs.fill (0.0f);
     smoothedFmOctaves.fill (0.0f);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
@@ -378,6 +381,13 @@ float AudioEngine::renderSample() noexcept
             ++gateEdges[g];
 
         previousGateOutputs[g] = gateOutput;   // takaisinkytkennälle seuraavalla näytteellä
+
+        // Miksaukseen menevä versio: CLEAN pehmentää reunat, RAW ei.
+        auto& smoothedGate = smoothedGateOutputs[g];
+        if (rawMode)
+            smoothedGate = gateOutput;
+        else
+            smoothedGate += gateEdgeCoefficient * (gateOutput - smoothedGate);
     }
 
     // --- Siirtorekisteri ----------------------------------------------------
@@ -430,8 +440,8 @@ float AudioEngine::renderSample() noexcept
 
     const std::array<float, 3> contributions {
         oscSignal * smoothedOscLevel.getNextValue(),
-        previousGateOutputs[0] * smoothedGateLevels[0].getNextValue()
-            + previousGateOutputs[1] * smoothedGateLevels[1].getNextValue(),
+        smoothedGateOutputs[0] * smoothedGateLevels[0].getNextValue()
+            + smoothedGateOutputs[1] * smoothedGateLevels[1].getNextValue(),
         dacOutput * smoothedDacLevel.getNextValue()
     };
 
@@ -448,8 +458,18 @@ float AudioEngine::renderSample() noexcept
     const float mix = contributions[0] + contributions[1] + contributions[2];
     const float cutoffOctave = smoothedTunerOctave.getNextValue()
                              + tunerDriftOctaves * smoothedTunerDrift.getNextValue();
-    return tuner.process (mix, std::exp2 (cutoffOctave),
-                          smoothedTunerReso.getNextValue(), smoothedTunerMode.getNextValue());
+    const float filtered = tuner.process (mix, std::exp2 (cutoffOctave),
+                                          smoothedTunerReso.getNextValue(), smoothedTunerMode.getNextValue());
+
+    // Tuner-mittari: filtterin sisään- ja ulostulon teho (tasajännite poistettu,
+    // koska DC-esto poistaa sen joka tapauksessa), n. 0,3 s keskiarvo.
+    tunerInMean  += meterMeanCoefficient * (mix - tunerInMean);
+    tunerOutMean += meterMeanCoefficient * (filtered - tunerOutMean);
+    const float inAc = mix - tunerInMean, outAc = filtered - tunerOutMean;
+    tunerInPower  += tunerPowerCoefficient * (inAc * inAc - tunerInPower);
+    tunerOutPower += tunerPowerCoefficient * (outAc * outAc - tunerOutPower);
+
+    return filtered;
 }
 
 float AudioEngine::takeMeterPeak (int source) noexcept

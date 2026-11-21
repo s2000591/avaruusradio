@@ -108,6 +108,9 @@ public:
         // Porttien A/B lähdön nousevien reunojen kokonaismäärä (UI laskee taajuuden).
         std::array<std::atomic<std::uint32_t>, 2> gateEdges {};
 
+        // Tuner-filtterin vaikutus tasoon dB:nä (< 0 = leikkaa).
+        std::atomic<float> tunerGainDb { 0.0f };
+
         // VU-mittarit (I-038): Osc, Logic, DAC – suurin huippu edellisen UI-luvun jälkeen.
         std::array<std::atomic<float>, 3> sourcePeak {};
         float takeSourcePeak (int i) noexcept { return sourcePeak[static_cast<std::size_t> (i)].exchange (0.0f); }

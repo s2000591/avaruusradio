@@ -106,6 +106,13 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     clockRateLabel.setTooltip ("Real register clock rate (rising edges of the clock oscillator, 2 s average, after FM and feedback)");
     shiftRegister.addAndMakeVisible (clockRateLabel);
 
+    setupSmallLabel (tunerCutLabel, "");
+    tunerCutLabel.setJustificationType (juce::Justification::centredRight);
+    tunerCutLabel.setColour (juce::Label::textColourId, UiTheme::led);
+    tunerCutLabel.setTooltip ("The Tuner filter removes most of the sound (level after vs. before the filter). "
+                              "Raise Freq, move Mode towards LP, or lower Drift.");
+    tunerPanel.addAndMakeVisible (tunerCutLabel);
+
     for (std::size_t g = 0; g < gateRateLabels.size(); ++g)
     {
         auto& label = gateRateLabels[g];
@@ -261,6 +268,9 @@ void MainPanel::resized()
     logic.removeFromRight (gap);
     shiftRegister.setBounds (logic);
     layoutRow (tunerPanel.getContentArea(), { tunerFreq, tunerReso, tunerMode, tunerDrift });
+    tunerCutLabel.setBounds (tunerPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                                       .withTrimmedTop (10).withHeight (Panel::titleHeight)
+                                       .removeFromRight (110));
 
     area.removeFromTop (gap);
 
@@ -888,6 +898,13 @@ void MainPanel::updateClockMeter()
 
     if (clockRateLabel.getText() != text)
         clockRateLabel.setText (text, juce::dontSendNotification);
+
+    // Tuner-mittari: varoitus vasta, kun filtteri vie yli 12 dB.
+    const float tunerDb = processorRef.uiMeters.tunerGainDb.load();
+    const juce::String tunerText = tunerDb < -12.0f ? "CUT " + juce::String (juce::roundToInt (tunerDb)) + " dB"
+                                                    : juce::String();
+    if (tunerCutLabel.getText() != tunerText)
+        tunerCutLabel.setText (tunerText, juce::dontSendNotification);
 
     // Porttimittarit.
     for (std::size_t g = 0; g < gateRates.size(); ++g)

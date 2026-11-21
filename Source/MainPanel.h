@@ -164,6 +164,9 @@ private:
     std::array<juce::Label, 2> gateRateLabels;
     std::array<bool, 2> gateChanging { true, true };
 
+    // Tuner-mittari: näkyy, kun filtteri leikkaa suurimman osan äänestä.
+    juce::Label tunerCutLabel;
+
     // --- Takaisinkytkennät A ja B --------------------------------------------
     struct FeedbackUi
     {

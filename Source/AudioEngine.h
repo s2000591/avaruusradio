@@ -114,6 +114,15 @@ public:
     // Porttien A/B lähdön nousevien reunojen kokonaismäärä (porttimittari).
     std::uint32_t getGateEdges (int g) const noexcept { return gateEdges[static_cast<std::size_t> (g)]; }
 
+    // Tuner-filtterin vaikutus tasoon (dB, < 0 = leikkaa). Jos sisään ei tule
+    // juuri mitään, palauttaa 0 (ei voi sanoa mitään).
+    float getTunerGainDb() const noexcept
+    {
+        if (tunerInPower < 1.0e-8f)
+            return 0.0f;
+        return 10.0f * std::log10 (std::max (tunerOutPower, 1.0e-12f) / tunerInPower);
+    }
+
     // VU-mittarin huippu (0 = Osc, 1 = Logic, 2 = DAC) edellisen luvun jälkeen; nollaa.
     float takeMeterPeak (int source) noexcept;
 
@@ -254,6 +263,18 @@ private:
     std::array<float, numOscillators> smoothedFmOctaves {};
     float fmSmoothingCoefficient = 1.0f;
     static constexpr double fmSmoothingSeconds = 0.0002;
+
+    // CLEAN: porttien lähtöjen reunat pehmennetään miksaukseen (n. 1,5 ms), jotta
+    // hitaasti vaihtuva portti ei napsahda (kehittäjän havainto 21.11.2026).
+    // Logiikka ja takaisinkytkentä käyttävät edelleen raakaa ±1-arvoa. RAW: raaka.
+    std::array<float, 2> smoothedGateOutputs {};
+    float gateEdgeCoefficient = 1.0f;
+    static constexpr double gateEdgeSeconds = 0.0015;
+
+    // Tuner-mittari (ks. getTunerGainDb).
+    float tunerInMean = 0.0f, tunerOutMean = 0.0f;
+    float tunerInPower = 0.0f, tunerOutPower = 0.0f;
+    float tunerPowerCoefficient = 1.0f;
 
     // --- Taajuuden alaraja FM:n, takaisinkytkennän ja Driftin jälkeen ----------
     // HI-alue on audioaluetta: ilman rajaa syvä FM painaisi oskillaattorin

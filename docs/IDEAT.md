@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-066**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-069**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -89,6 +89,9 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-050 Käyttöliittymän siistiminen** (21.11.2026, kehittäjä) – FM-syvyysnuppien alta pois "1>2" yms. (paikka ja ketjun nuolet kertovat sen, tooltip selittää); Tap-nupin arvoteksti pois (LEDit ja hehku näyttävät kohdan, "katsotaan myöhemmin, jos kaipaisi"); LO/HI-kytkimet allekkain (kokeilu). *Liittyy:* I-046, M-24. **Tila: toteutettu** (21.11.2026).
 - **I-063 Chaos-nuppi nimellä "Global FM (Chaos)"** (21.11.2026, kehittäjä) – kehittäjä säätöi Chaosin nollaan ja ihmetteli, miksi FM-ketjun nuolet katosivat (`presets/osc_modulation_arrows_disappeared.avr`); nimi ei kertonut, että nuppi kertoo kaikki FM-syvyydet ja takaisinkytkennät. Näyttönimi "Global FM (Chaos)", pääpaneelin nuppi "Global FM", tooltipit päivitetty. ID `chaos` ennallaan. *Liittyy:* M-31. **Tila: toteutettu** (21.11.2026).
 - **I-064 Osc 6:n LO-tila pois** (21.11.2026, kehittäjä) – Osc 6 on pääääni; LO-tilaa ei käytetty yhdessäkään tallennetussa soundissa. Osc 6 on aina HI, LO/HI-kytkin piilotettu. Parametri `osc6Range` jää (ID:tä ei poisteta), näyttönimi "Osc 6 Range (unused)", eikä sitä lueta. *Liittyy:* M-30. **Tila: toteutettu** (21.11.2026).
+- **I-066 Porttimittari ja STATIC-himmennys** (21.11.2026, kehittäjä: "gate a ja b ei himmene silloin kun eivät tuota mitään ainakaan kuultavaa ääntä (esim ufo engine room)") – himmennys katsoi vain asetuksia (Logic Level > 0 → kuuluu). Nyt moottori laskee porttien lähdön nousevat reunat; otsikkorivillä `OUT … Hz` tai `STATIC` (2 s keskiarvo). STATIC-portti himmenee, ellei se vaikuta takaisinkytkennän kautta (vakioarvokin siirtää sävelkorkeutta). Avoin: himmennetäänkö myös hitaasti vaihtuva (< 20 Hz) portti. *Liittyy:* I-023. **Tila: toteutettu** (21.11.2026).
+- **I-067 Porttien reunojen pehmennys CLEAN-tilassa** (21.11.2026, kehittäjä, `presets/gate_b_soloed_snapping_noise_how_to_get_rid_of.avr`) – hitaasti vaihtuva portti (tulot LO-oskillaattoreita) napsahti joka vaihdossa. CLEAN: miksaukseen menevän porttilähdön reunat liukuvat n. 1,5 ms (yksinapainen); logiikka ja takaisinkytkentä raakoja. RAW ennallaan. *Liittyy:* CLEAN/RAW, I-026, I-027. **Tila: toteutettu** (21.11.2026).
+- **I-068 Tuner CUT -mittari** (21.11.2026, kehittäjä, `presets/no_sound_really_just_pops.avr`) – kapea BP 58 Hz:ssä + Drift leikkasi lähes kaiken, jäljelle jäi poksahduksia. Moottori vertaa filtterin sisään- ja ulostulon tehoa (DC poistettu, 0,3 s); Tuner-paneelin otsikkorivillä `CUT −nn dB`, kun filtteri vie yli 12 dB, tooltip kertoo keinot. *Liittyy:* Tuner (vaihe 10), I-023. **Tila: toteutettu** (21.11.2026).
 
 ## Hylätty
 

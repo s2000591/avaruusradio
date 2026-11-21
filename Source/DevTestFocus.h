@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: Tuner Mode tasonkorjaus BP-alueella (+6 dB)
-    Param::tunerMode, Param::tunerFreq,
+    // Testi: porttien reunojen pehmennys CLEAN-tilassa + Tuner CUT -mittari
+    Param::aliasMode, Param::gateBIn1, Param::gateBIn2, Param::tunerFreq, Param::tunerMode,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)
