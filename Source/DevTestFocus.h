@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: lähtötaso +12 dB (M-33)
-    Param::volume,
+    // Testi: Tuner Mode tasatehoinen häivytys
+    Param::tunerMode, Param::tunerFreq,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

@@ -48,10 +48,15 @@ public:
         const float hp = input - k * v1 - v2;
 
         // Liukuma: 0..0,5 = LP -> BP, 0,5..1 = BP -> HP.
+        // Tasatehoinen häivytys (cos/sin): vierekkäiset lähdöt ovat SVF:ssä aina
+        // 90° eri vaiheessa, joten lineaarinen häivytys notkahti puolivälissä
+        // n. 3 dB (kehittäjän havainto 21.11.2026). cos² + sin² = 1 -> teho pysyy.
         const float m = juce::jlimit (0.0f, 1.0f, mode) * 2.0f;
+        const float t = (m <= 1.0f ? m : m - 1.0f) * juce::MathConstants<float>::halfPi;
+        const float from = std::cos (t), to = std::sin (t);
         if (m <= 1.0f)
-            return lp + (bp - lp) * m;
-        return bp + (hp - bp) * (m - 1.0f);
+            return lp * from + bp * to;
+        return bp * from + hp * to;
     }
 
 private:
