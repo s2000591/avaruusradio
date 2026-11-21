@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-060**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-063**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -41,6 +41,9 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-057 DEEP SPACE LINK** (21.11.2026, selain-Claude): satunnaiset katkot, bittivirheet ja näytetaajuuden pudotukset, Signal-nuppi. *Liittyy:* I-008. **Tila: uusi.**
 - **I-058 SFERICS-rätinä** (21.11.2026, selain-Claude): Poisson-jakautuneet ilmastolliset napsahdukset kerroksena. *Liittyy:* I-008. **Tila: uusi.**
 - **I-059 RX-efektipaikka moodeilla** (21.11.2026, selain-Claude): yksi sisäänrakennettu efektipaikka, moodit IONO/EME/WHISTLER/SSB…; sovittaa I-008-linjauksen (korkeintaan yksi efekti) ja useamman teemaefektin. *Liittyy:* I-008, I-009, I-053–I-058. **Tila: uusi.**
+- **I-060 DFS – Digital Filter Simulator -tyylinen kellotettu filtteri** (21.11.2026, kehittäjä + selain-Claude): NLC Digital Filter Simulatorin digitaalinen versio: kellotettu 4-tasoinen (unaarinen) kvantisointi → 4-vaiheinen viive → hanat kertoimin (−1…+1) ulostuloon ja takaisinkytkentään; ulostulo porrastettu tikkien välillä. Kello oskillaattorista kuten rekisterissä. Säätimet Clock, Range, Feedback + Taps-nuppi, joka liukuu valmiiden kerroinkuvioiden läpi (nuppimäärän rajaus). Kevyt toteuttaa (~30 riviä). *Liittyy:* rekisteri/DAC, I-003, I-059. **Tila: uusi.**
+- **I-061 DEMUX-phaser (NLC Demux Phaser -henkinen)** (21.11.2026, kehittäjä + selain-Claude): 6 ensimmäisen kertaluvun all-pass-astetta; kolme bittiä (Gate A/B, rekisteri) muodostavat 3-bittisen osoitteen, joka valitsee kahdeksasta taulukoidusta taajuudesta → lovet hyppäävät rytmisesti kaaoksen tahdissa. Takaisinkytkentä 6. asteesta (−1…+1), Mix, valinnainen liukuma hyppyihin. Bittilähde valittavissa (GATES / REGISTER). Kevyt (~40 riviä). *Liittyy:* logiikkaportit, rekisteri, I-059, I-060. **Tila: uusi.**
+- **I-062 Ulkoisen audion injektointi** (21.11.2026, kehittäjä + selain-Claude): sivuketjun sisääntuloväylä + renderSample(in). Kohteet: FM-ketjun alku, logiikkaporttien tulo komparaattorin kautta, rekisterin Data/Clock, Feedbackin lähde, pelkkä prosessointi (Tuner/RX). Oma In Level -nuppi; kulkee aina turvaketjun läpi. Avoin: FL Studion generaattorisivuketju → varalla erillinen efektiversio "Avaruusradio FX". Tekninen muutos pieni. *Liittyy:* I-059, I-061. **Tila: uusi.**
 
 ## Harkinnassa
 
