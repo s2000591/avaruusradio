@@ -489,7 +489,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 
 **Päivitetty laajuus ja toteutusjärjestys (21.11.2026, M-36) – teema: soitettavuus.** Tämä korvaa alla olevan vaihtoehtolistan siltä osin kuin ne ovat ristiriidassa; alla oleva teksti jää yksityiskohtien viitteeksi.
 1. **MOD 1 / MOD 2** (From · To · Amount · Smooth) + **modulaation näkyminen nupeissa** (rengas/osoitin moduloidun nupin ympärillä – linjaus I-070). Lähteet: oskillaattorit 1–6 (LO-alueella valmiita LFO:ita), Drift X/Y, portit A/B, DAC, velocity, modulaatiopyörä, aftertouch. Kohteet: jatkuvat nupit (myös Tuner), ei turvaan liittyviä.
-2. **Envelopet DECAY ja AHD**, laukaisu laukaisuoktaavin nuoteista; oma Target + bipolaarinen Amount, LED.
+2. **Envelopet DECAY ja AHD**, laukaisu laukaisuoktaavin nuoteista **ja manuaalisella painikkeella heti alusta (I-076)**; oma Target + bipolaarinen Amount, LED. Modulaatio lisätään pehmennyksen jälkeen (ratkaistu 21.11.2026), joten nopeat iskut säilyvät.
 3. **Oskillaattorien reset nuoteista** (toistettavat iskut kaaoksessa).
 4. **v1:stä siirretyt (M-34):** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
 5. **Kokeilu:** oskillaattorien aaltomuodot (I-075) – otetaanko pysyvästi, päätetään kuuntelun perusteella.
