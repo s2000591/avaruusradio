@@ -99,6 +99,12 @@ public:
     // Uudet tavoitearvot; pehmentimet liukuvat niihin.
     void setTargets (const EngineParams& params) noexcept;
 
+    // Modulaation kanssa (v2): base = nuppien perusarvot (pehmennetään kuten
+    // ennen), modulated = modulaatio mukana. Erotus lisätään vasta pehmennyksen
+    // jälkeen, jotta nopea modulaatio (envelopet, LFO:t) ei laimene parametrien
+    // 50 ms:n pehmennyksessä. Pehmentämättömät asetukset tulevat modulatedista.
+    void setTargets (const EngineParams& base, const EngineParams& modulated) noexcept;
+
     // Laskee yhden näytteen ja edistää kaikkia oskillaattoreita.
     // Taso enintään n. ±1 (osc + logiikka voivat yhdessä olla n. ±2).
     float renderSample() noexcept;
@@ -195,6 +201,20 @@ private:
 
     // Tuner: taajuus pehmennetään oktaaveina (log2), jolloin liuku kuulostaa tasaiselta.
     TunerFilter tuner;
+
+    // Modulaation erotukset (v2), lisätään pehmennettyjen arvojen päälle.
+    struct ModulationDeltas
+    {
+        std::array<double, numOscillators> frequencyRatio;   // kerroin (1 = ei muutosta)
+        std::array<float, numOscillators - 1> depthOctaves {};
+        std::array<float, 2> feedbackAmount {};
+        float oscLevel = 0.0f, dacLevel = 0.0f, driftAmount = 0.0f;
+        std::array<float, 2> gateLevels {};
+        float tunerOctave = 0.0f, tunerReso = 0.0f, tunerMode = 0.0f, tunerDrift = 0.0f;
+
+        ModulationDeltas() { frequencyRatio.fill (1.0); }
+    };
+    ModulationDeltas modDeltas;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedTunerOctave, smoothedTunerReso,
                                                                   smoothedTunerMode, smoothedTunerDrift;
     float tunerDriftOctaves = 0.0f;   // Driftin siirtymä, päivitetään 32 näytteen välein

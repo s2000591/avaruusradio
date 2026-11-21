@@ -150,8 +150,13 @@ private:
     float modulatedNormalised (Param p) const noexcept
     {
         const auto i = static_cast<std::size_t> (p);
-        return juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + modOffset[i]);
+        const float offset = applyModulation ? modOffset[i] : 0.0f;
+        return juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + offset);
     }
+
+    // Lähettää moottorille perusarvot ja moduloidut arvot (ks. AudioEngine::setTargets).
+    void pushEngineTargets() noexcept;
+    bool applyModulation = true;   // false = readEngineParams ilman modulaatiota
 
     // --- Modulaatio (v2, M-36) -------------------------------------------------
     // Lasketaan äänisäikeessä controlInterval näytteen välein: lähteen arvo ->

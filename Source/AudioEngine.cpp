@@ -160,6 +160,8 @@ void AudioEngine::updateDrift() noexcept
 
 void AudioEngine::reset (const EngineParams& params) noexcept
 {
+    modDeltas = {};
+
     for (std::size_t i = 0; i < oscillators.size(); ++i)
     {
         oscillators[i].reset();
@@ -265,6 +267,49 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
     updateScanTargets (false);
 }
 
+void AudioEngine::setTargets (const EngineParams& base, const EngineParams& modulated) noexcept
+{
+    // Kaikki (myös pehmentämättömät asetukset) moduloiduista arvoista...
+    setTargets (modulated);
+
+    // ...mutta pehmennetyt arvot liukuvat perusarvoihin, ja modulaatio lisätään
+    // erotuksena pehmennyksen jälkeen (renderSample).
+    for (std::size_t i = 0; i < smoothedFrequencies.size(); ++i)
+    {
+        smoothedFrequencies[i].setTargetValue (base.oscFrequencyHz[i]);
+        modDeltas.frequencyRatio[i] = base.oscFrequencyHz[i] > 0.0f
+            ? static_cast<double> (modulated.oscFrequencyHz[i]) / base.oscFrequencyHz[i] : 1.0;
+    }
+    for (std::size_t i = 0; i < smoothedDepths.size(); ++i)
+    {
+        smoothedDepths[i].setTargetValue (base.fmDepthOctaves[i]);
+        modDeltas.depthOctaves[i] = modulated.fmDepthOctaves[i] - base.fmDepthOctaves[i];
+    }
+    for (std::size_t k = 0; k < 2; ++k)
+        modDeltas.feedbackAmount[k] = modulated.feedback[k].amountOctaves - base.feedback[k].amountOctaves;
+
+    smoothedOscLevel.setTargetValue (base.oscLevel);
+    modDeltas.oscLevel = modulated.oscLevel - base.oscLevel;
+    for (std::size_t g = 0; g < smoothedGateLevels.size(); ++g)
+    {
+        smoothedGateLevels[g].setTargetValue (base.gateLevels[g]);
+        modDeltas.gateLevels[g] = modulated.gateLevels[g] - base.gateLevels[g];
+    }
+    smoothedDacLevel.setTargetValue (base.dacLevel);
+    modDeltas.dacLevel = modulated.dacLevel - base.dacLevel;
+    smoothedDriftAmount.setTargetValue (base.driftAmount);
+    modDeltas.driftAmount = modulated.driftAmount - base.driftAmount;
+
+    smoothedTunerOctave.setTargetValue (std::log2 (base.tunerCutoffHz));
+    modDeltas.tunerOctave = std::log2 (modulated.tunerCutoffHz) - std::log2 (base.tunerCutoffHz);
+    smoothedTunerReso.setTargetValue (base.tunerResonance);
+    modDeltas.tunerReso = modulated.tunerResonance - base.tunerResonance;
+    smoothedTunerMode.setTargetValue (base.tunerMode);
+    modDeltas.tunerMode = modulated.tunerMode - base.tunerMode;
+    smoothedTunerDrift.setTargetValue (base.tunerDrift);
+    modDeltas.tunerDrift = modulated.tunerDrift - base.tunerDrift;
+}
+
 bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
 {
     switch (type)
@@ -282,7 +327,7 @@ bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
 float AudioEngine::renderSample() noexcept
 {
     // --- Drift: askel 32 näytteen välein (hidas liike, kevyt laskea) ---------
-    currentDriftAmount = smoothedDriftAmount.getNextValue();
+    currentDriftAmount = juce::jlimit (0.0f, 1.0f, smoothedDriftAmount.getNextValue() + modDeltas.driftAmount);
 
     if (--driftCountdown <= 0)
     {
@@ -304,11 +349,13 @@ float AudioEngine::renderSample() noexcept
 
     std::array<float, numOscillators> feedbackOctaves {};
 
-    for (auto& fb : smoothedFeedback)
+    for (std::size_t k = 0; k < smoothedFeedback.size(); ++k)
     {
+        auto& fb = smoothedFeedback[k];
+
         // Kaikkia pehmentimiä edistetään joka näytteellä (myös Amountin
         // ollessa 0), jotta ne pysyvät ajassa.
-        const float amount = fb.amount.getNextValue();
+        const float amount = fb.amount.getNextValue() + modDeltas.feedbackAmount[k];
 
         float signal = 0.0f;
         for (std::size_t i = 0; i < sources.size(); ++i)
@@ -332,7 +379,7 @@ float AudioEngine::renderSample() noexcept
 
     for (std::size_t i = 0; i < oscillators.size(); ++i)
     {
-        const double baseFrequency = smoothedFrequencies[i].getNextValue();
+        const double baseFrequency = smoothedFrequencies[i].getNextValue() * modDeltas.frequencyRatio[i];
 
         // FM-siirtymä oktaaveina: ketjun edellinen oskillaattori + takaisinkytkennät.
         // + Driftin hidas viritysvaellus (oktaaveina, kuten FM).
@@ -340,7 +387,7 @@ float AudioEngine::renderSample() noexcept
 
         if (i > 0)
         {
-            const float depth = smoothedDepths[i - 1].getNextValue();
+            const float depth = smoothedDepths[i - 1].getNextValue() + modDeltas.depthOctaves[i - 1];
             fmOctaves += depth * outputs[i - 1];
         }
 
@@ -444,10 +491,10 @@ float AudioEngine::renderSample() noexcept
     previousOutputs = outputs;   // takaisinkytkennälle seuraavalla näytteellä
 
     const std::array<float, 3> contributions {
-        oscSignal * smoothedOscLevel.getNextValue(),
-        gateEdgeSmoothers[0].out * smoothedGateLevels[0].getNextValue()
-            + gateEdgeSmoothers[1].out * smoothedGateLevels[1].getNextValue(),
-        dacMixOutput * smoothedDacLevel.getNextValue()
+        oscSignal * juce::jmax (0.0f, smoothedOscLevel.getNextValue() + modDeltas.oscLevel),
+        gateEdgeSmoothers[0].out * juce::jmax (0.0f, smoothedGateLevels[0].getNextValue() + modDeltas.gateLevels[0])
+            + gateEdgeSmoothers[1].out * juce::jmax (0.0f, smoothedGateLevels[1].getNextValue() + modDeltas.gateLevels[1]),
+        dacMixOutput * juce::jmax (0.0f, smoothedDacLevel.getNextValue() + modDeltas.dacLevel)
     };
 
     // VU-mittarit (I-038): huippu vaihtelevasta osasta – tasajännite (esim.
@@ -461,10 +508,11 @@ float AudioEngine::renderSample() noexcept
 
     // Tuner-filtteri miksauksen jälkeen (ennen voimakkuutta, gatea ja turvaketjua).
     const float mix = contributions[0] + contributions[1] + contributions[2];
-    const float cutoffOctave = smoothedTunerOctave.getNextValue()
-                             + tunerDriftOctaves * smoothedTunerDrift.getNextValue();
+    const float cutoffOctave = smoothedTunerOctave.getNextValue() + modDeltas.tunerOctave
+                             + tunerDriftOctaves * juce::jlimit (0.0f, 1.0f, smoothedTunerDrift.getNextValue() + modDeltas.tunerDrift);
     const float filtered = tuner.process (mix, std::exp2 (cutoffOctave),
-                                          smoothedTunerReso.getNextValue(), smoothedTunerMode.getNextValue());
+                                          smoothedTunerReso.getNextValue() + modDeltas.tunerReso,
+                                          smoothedTunerMode.getNextValue() + modDeltas.tunerMode);
 
     // Tuner-mittari: filtterin sisään- ja ulostulon teho (tasajännite poistettu,
     // koska DC-esto poistaa sen joka tapauksessa), n. 0,3 s keskiarvo.

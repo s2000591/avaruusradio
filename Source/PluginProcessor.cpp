@@ -189,7 +189,7 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     buffer.clear(); // tuotamme kaiken äänen itse
 
     smoothedVolume.setTargetValue (paramValue (Param::volume));
-    engine.setTargets (readEngineParams());
+    pushEngineTargets();
 
     // Skoopin lähde luetaan kerran lohkossa (-1 = skooppi kiinni, ei kirjoiteta).
     scopeSource = scope.enabled.load() ? juce::jlimit (0, ScopeBuffer::numSources - 1, scope.source.load()) : -1;
@@ -281,7 +281,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         {
             controlCounter = controlInterval;
             updateModulation();
-            engine.setTargets (readEngineParams());
+            pushEngineTargets();
         }
 
         // Moottori pyörii aina, myös gaten ollessa kiinni: ääni on kuin
@@ -557,4 +557,12 @@ void AvaruusradioProcessor::updateModulation() noexcept
         if (target != Param::count && source != modNone)
             modOffset[static_cast<std::size_t> (target)] += amount * modSmoothed[k];
     }
+}
+
+void AvaruusradioProcessor::pushEngineTargets() noexcept
+{
+    applyModulation = false;
+    const auto base = readEngineParams();
+    applyModulation = true;
+    engine.setTargets (base, readEngineParams());
 }
