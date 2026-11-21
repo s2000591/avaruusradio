@@ -48,6 +48,7 @@ private:
     juce::Component content;
 
     juce::Label titleLabel;
+    juce::Label versionLabel;   // esim. "v2.0.0 dev": näkee heti, kumpi versio on auki
     juce::ComboBox presetBox;
     juce::Label limitLabel;
     Led limitLed;

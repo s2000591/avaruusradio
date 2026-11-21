@@ -18,6 +18,18 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     titleLabel.setColour (juce::Label::textColourId, UiTheme::title);
     content.addAndMakeVisible (titleLabel);
 
+    // Versio otsikon perään (CMakeLists.txt:n project VERSION). Debug = "dev".
+   #if JUCE_DEBUG
+    versionLabel.setText ("v" JucePlugin_VersionString " dev", juce::dontSendNotification);
+   #else
+    versionLabel.setText ("v" JucePlugin_VersionString, juce::dontSendNotification);
+   #endif
+    versionLabel.setFont (juce::FontOptions (11.0f));
+    versionLabel.setColour (juce::Label::textColourId, UiTheme::muted);
+    versionLabel.setJustificationType (juce::Justification::bottomLeft);
+    versionLabel.setTooltip ("Version. 2.x = version 2 (development), 1.x = version 1");
+    content.addAndMakeVisible (versionLabel);
+
     // ComboBoxin id:t alkavat 1:stä (0 = "ei valintaa"), presettien indeksit 0:sta.
     for (int i = 0; i < processorRef.getNumPrograms(); ++i)
         presetBox.addItem (processorRef.getProgramName (i), i + 1);
@@ -148,7 +160,8 @@ void AvaruusradioEditor::layoutContent()
 
     // Yläpalkki
     auto header = area.removeFromTop (headerHeight);
-    titleLabel.setBounds (header.removeFromLeft (220));
+    titleLabel.setBounds (header.removeFromLeft (165));
+    versionLabel.setBounds (header.removeFromLeft (55).withTrimmedBottom (6));
     header.removeFromLeft (gap);
     presetBox.setBounds (header.removeFromLeft (260).reduced (0, 3));
     header.removeFromLeft (8);

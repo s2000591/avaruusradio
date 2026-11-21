@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 3.22)
 
-project(Avaruusradio VERSION 0.1.0 LANGUAGES C CXX)
+project(Avaruusradio VERSION 2.0.0 LANGUAGES C CXX)   # main = versio 2 (kehitys); v1 julkaistaan haarasta release-v1
 
 # JUCE 8 requires C++17; we use C++20 for nicer language features.
 set(CMAKE_CXX_STANDARD 20)

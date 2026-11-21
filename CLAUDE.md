@@ -65,6 +65,7 @@ cmake --build build --config Debug --target AudioPluginHost
 - Git Bashissa MSBuild-liput annetaan muodossa `-v:minimal`, ei `/v:minimal` (Git Bash muuttaa `/`-alkuiset argumentit poluiksi).
 - Jos VST3:n linkitys epäonnistuu virheellä LNK1168, AudioPluginHost (tai DAW) pitää pluginia auki: pyydä kehittäjää sulkemaan se.
 - Testaus aluksi Standalonella ja JUCEn AudioPluginHostilla (`start-standalone.bat`, `start-host.bat`); FL Studio myöhemmin. Ennen julkaisua pluginval.
+- **Versiot (M-35):** `main` = versio 2 (kehitys, CMake `VERSION 2.x`), haara `release-v1` = version 1 julkaisu. Version 2 testaus: **`start-host-V2.bat`** ja **`start-standalone-V2.bat`** (varoittavat, jos haara ei ole `main`). Plugin näyttää versionsa otsikon vieressä (esim. `v2.0.0 dev`). Kun annat testiohjeen versiolle 2, viittaa näihin bat-tiedostoihin.
 
 Tuotokset (Debug):
 - VST3: `build/Avaruusradio_artefacts/Debug/VST3/Avaruusradio.vst3`

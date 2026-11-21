@@ -1,0 +1,481 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600" width="1600.0" height="750.0">
+<rect width="1280" height="600" fill="#dcd7cc"/>
+<text x="20" y="42" font-size="15" font-family="sans-serif" letter-spacing="3" text-anchor="start" fill="#1f1f1d">AVARUUSRADIO</text>
+<rect x="220" y="26" width="220" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="226" y="39" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">Drifting Squeal</text>
+<text x="432" y="39" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<rect x="450" y="26" width="50" height="18" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="475.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">SAVE</text>
+<rect x="506" y="26" width="50" height="18" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="531.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">LOAD</text>
+<rect x="562" y="26" width="50" height="18" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="587.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">TIPS</text>
+<rect x="618" y="26" width="50" height="18" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="643.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">SCOPE</text>
+<text x="990" y="39" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#4a4740">LIMIT</text>
+<circle cx="1022" cy="36" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<rect x="1040" y="26" width="52" height="18" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="1066.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">MAIN</text>
+<rect x="1095" y="26" width="52" height="18" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="1121.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">FLOW</text>
+<rect x="1150" y="26" width="52" height="18" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="1176.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">GUIDE</text>
+<rect x="1205" y="26" width="52" height="18" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="1231.0" y="38.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">ALL</text>
+<rect x="20" y="56" width="140" height="180" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="32" y="73" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">DRIFT</text>
+<rect x="32" y="82" width="116" height="80" rx="3" fill="#262626"/>
+<ellipse cx="90" cy="122" rx="34" ry="20" fill="none" stroke="#3c8f5a"/>
+<circle cx="58" cy="184" r="15" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="58" cy="184" r="13" fill="#262626"/>
+<line x1="58" y1="184" x2="65.8" y2="176.2" stroke="#f4f1ea" stroke-width="2"/>
+<text x="58" y="210" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">40 %</text>
+<text x="58" y="221" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">AMOUNT</text>
+<circle cx="122" cy="184" r="15" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="122" cy="184" r="13" fill="#262626"/>
+<line x1="122" y1="184" x2="129.8" y2="176.2" stroke="#f4f1ea" stroke-width="2"/>
+<text x="122" y="210" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">3.1 s</text>
+<text x="122" y="221" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">CYCLE</text>
+<rect x="168" y="56" width="124" height="180" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="180" y="73" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">CONTROL</text>
+<circle cx="200" cy="108" r="18" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="200" cy="108" r="16" fill="#262626"/>
+<line x1="200" y1="108" x2="209.6" y2="98.4" stroke="#f4f1ea" stroke-width="2"/>
+<text x="200" y="137" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0.00 st</text>
+<text x="200" y="148" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">TUNE</text>
+<circle cx="260" cy="108" r="18" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="260" cy="108" r="16" fill="#262626"/>
+<line x1="260" y1="108" x2="269.6" y2="98.4" stroke="#f4f1ea" stroke-width="2"/>
+<text x="260" y="137" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">78 %</text>
+<text x="260" y="148" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">GLOBAL FM</text>
+<rect x="182" y="186" width="48" height="20" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="206.0" y="199.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">CLEAN</text>
+<rect x="232" y="186" width="48" height="20" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="256.0" y="199.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">RAW</text>
+<rect x="300" y="56" width="700" height="180" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="312" y="73" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">OSCILLATORS</text>
+<text x="988" y="73" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">FM chain 1 > 6</text>
+<circle cx="350" cy="88" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<line x1="358" y1="88" x2="462" y2="88" stroke="#c8641b" stroke-width="1.0"/>
+<circle cx="350" cy="124" r="19" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="350" cy="124" r="17" fill="#262626"/>
+<line x1="350" y1="124" x2="360.2" y2="113.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="350" y="154" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">207 Hz</text>
+<text x="350" y="165" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">OSC 1</text>
+<rect x="328" y="184" width="22" height="15" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="339.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">LO</text>
+<rect x="350" y="184" width="22" height="15" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="361.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">HI</text>
+<circle cx="410" cy="132" r="12" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="410" cy="132" r="10" fill="#262626"/>
+<line x1="410" y1="132" x2="416.0" y2="126.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="410" y="155" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">1.22</text>
+<text x="350" y="220" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">FM>2 CLK</text>
+<circle cx="470" cy="88" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<line x1="478" y1="88" x2="582" y2="88" stroke="#c8641b" stroke-width="1.4"/>
+<circle cx="470" cy="124" r="19" fill="none" stroke="#3a7ca5" stroke-width="2"/>
+<circle cx="470" cy="124" r="17" fill="#262626"/>
+<line x1="470" y1="124" x2="480.2" y2="113.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="470" y="154" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">87 Hz</text>
+<text x="470" y="165" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">OSC 2</text>
+<rect x="448" y="184" width="22" height="15" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="459.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">LO</text>
+<rect x="470" y="184" width="22" height="15" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="481.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">HI</text>
+<circle cx="530" cy="132" r="12" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="530" cy="132" r="10" fill="#262626"/>
+<line x1="530" y1="132" x2="536.0" y2="126.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="530" y="155" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">1.80</text>
+<text x="470" y="220" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">FM>3 DATA</text>
+<circle cx="590" cy="88" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<line x1="598" y1="88" x2="702" y2="88" stroke="#c8641b" stroke-width="1.8"/>
+<circle cx="590" cy="124" r="19" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="590" cy="124" r="17" fill="#262626"/>
+<line x1="590" y1="124" x2="600.2" y2="113.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="590" y="154" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">149 Hz</text>
+<text x="590" y="165" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">OSC 3</text>
+<rect x="568" y="184" width="22" height="15" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="579.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">LO</text>
+<rect x="590" y="184" width="22" height="15" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="601.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">HI</text>
+<circle cx="650" cy="132" r="12" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="650" cy="132" r="10" fill="#262626"/>
+<line x1="650" y1="132" x2="656.0" y2="126.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="650" y="155" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0.27</text>
+<text x="590" y="220" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">FM>4 GB</text>
+<circle cx="710" cy="88" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<line x1="718" y1="88" x2="822" y2="88" stroke="#c8641b" stroke-width="2.2"/>
+<circle cx="710" cy="124" r="19" fill="none" stroke="#3a7ca5" stroke-width="2"/>
+<circle cx="710" cy="124" r="17" fill="#262626"/>
+<line x1="710" y1="124" x2="720.2" y2="113.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="710" y="154" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">758 Hz</text>
+<text x="710" y="165" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">OSC 4</text>
+<rect x="688" y="184" width="22" height="15" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="699.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">LO</text>
+<rect x="710" y="184" width="22" height="15" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="721.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">HI</text>
+<circle cx="770" cy="132" r="12" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="770" cy="132" r="10" fill="#262626"/>
+<line x1="770" y1="132" x2="776.0" y2="126.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="770" y="155" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0.15</text>
+<text x="710" y="220" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">FM>5 GB</text>
+<circle cx="830" cy="88" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<line x1="838" y1="88" x2="942" y2="88" stroke="#c8641b" stroke-width="2.6"/>
+<circle cx="830" cy="124" r="19" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="830" cy="124" r="17" fill="#262626"/>
+<line x1="830" y1="124" x2="840.2" y2="113.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="830" y="154" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">192 Hz</text>
+<text x="830" y="165" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">OSC 5</text>
+<rect x="808" y="184" width="22" height="15" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="819.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">LO</text>
+<rect x="830" y="184" width="22" height="15" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="841.0" y="195.0" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">HI</text>
+<circle cx="890" cy="132" r="12" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="890" cy="132" r="10" fill="#262626"/>
+<line x1="890" y1="132" x2="896.0" y2="126.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="890" y="155" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">4.00</text>
+<text x="830" y="220" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">FM>6 GA</text>
+<circle cx="950" cy="88" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<circle cx="950" cy="124" r="22" fill="none" stroke="#2f8f5b" stroke-width="2" stroke-dasharray="3,2"/>
+<circle cx="950" cy="124" r="19" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="950" cy="124" r="17" fill="#262626"/>
+<line x1="950" y1="124" x2="960.2" y2="113.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="950" y="154" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">341 Hz</text>
+<text x="950" y="165" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">OSC 6</text>
+<text x="950" y="178" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#6b675e">now 3200 Hz</text>
+<text x="950" y="220" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">TAP GA FBA</text>
+<rect x="1008" y="56" width="252" height="180" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="1020" y="73" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">OUTPUT</text>
+<circle cx="1040" cy="108" r="18" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1040" cy="108" r="16" fill="#262626"/>
+<line x1="1040" y1="108" x2="1049.6" y2="98.4" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1040" y="148" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">TAP</text>
+<circle cx="1078" cy="98" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="1078" y="114" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">1</text>
+<circle cx="1100" cy="98" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="1100" y="114" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">2</text>
+<circle cx="1122" cy="98" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="1122" y="114" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">3</text>
+<circle cx="1144" cy="98" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="1144" y="114" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">4</text>
+<circle cx="1166" cy="98" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="1166" y="114" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">5</text>
+<circle cx="1188" cy="98" r="4.5" fill="#c8641b" stroke="#c8641b" stroke-width="1.2"/>
+<text x="1188" y="114" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">6</text>
+<circle cx="1210" cy="98" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="1210" y="114" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">ALL</text>
+<circle cx="1042" cy="174" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1042" cy="174" r="14" fill="#262626"/>
+<line x1="1042" y1="174" x2="1050.4" y2="165.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1042" y="201" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">100 %</text>
+<text x="1042" y="212" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">OSC</text>
+<circle cx="1100" cy="174" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1100" cy="174" r="14" fill="#262626"/>
+<line x1="1100" y1="174" x2="1108.4" y2="165.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1100" y="201" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0 %</text>
+<text x="1100" y="212" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">LOGIC</text>
+<circle cx="1158" cy="174" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1158" cy="174" r="14" fill="#262626"/>
+<line x1="1158" y1="174" x2="1166.4" y2="165.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1158" y="201" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0 %</text>
+<text x="1158" y="212" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">DAC</text>
+<circle cx="1216" cy="174" r="19" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1216" cy="174" r="17" fill="#262626"/>
+<line x1="1216" y1="174" x2="1226.2" y2="163.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1216" y="204" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">1.00</text>
+<text x="1216" y="215" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">VOLUME</text>
+<rect x="20" y="244" width="232" height="104" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="32" y="261" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">GATE A</text>
+<text x="240" y="261" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">OUT 177 Hz   M  S</text>
+<circle cx="62" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="62" cy="290" r="14" fill="#262626"/>
+<line x1="62" y1="290" x2="70.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="62" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 5</text>
+<text x="62" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">IN 1</text>
+<circle cx="134" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="134" cy="290" r="14" fill="#262626"/>
+<line x1="134" y1="290" x2="142.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="134" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 6</text>
+<text x="134" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">IN 2</text>
+<circle cx="206" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="206" cy="290" r="14" fill="#262626"/>
+<line x1="206" y1="290" x2="214.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="206" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">XOR</text>
+<text x="206" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">TYPE</text>
+<rect x="260" y="244" width="232" height="104" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="272" y="261" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">GATE B</text>
+<text x="480" y="261" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">STATIC   M  S</text>
+<circle cx="302" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="302" cy="290" r="14" fill="#262626"/>
+<line x1="302" y1="290" x2="310.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="302" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 3</text>
+<text x="302" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">IN 1</text>
+<circle cx="374" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="374" cy="290" r="14" fill="#262626"/>
+<line x1="374" y1="290" x2="382.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="374" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 4</text>
+<text x="374" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">IN 2</text>
+<circle cx="446" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="446" cy="290" r="14" fill="#262626"/>
+<line x1="446" y1="290" x2="454.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="446" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">AND</text>
+<text x="446" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">TYPE</text>
+<rect x="500" y="244" width="500" height="104" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="512" y="261" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">REGISTER  8 BIT</text>
+<text x="988" y="261" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">CLOCK 216 Hz   o o o o o o o o   M  S</text>
+<circle cx="560" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="560" cy="290" r="14" fill="#262626"/>
+<line x1="560" y1="290" x2="568.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="560" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 1</text>
+<text x="560" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">CLOCK</text>
+<circle cx="670" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="670" cy="290" r="14" fill="#262626"/>
+<line x1="670" y1="290" x2="678.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="670" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 2</text>
+<text x="670" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">DATA</text>
+<circle cx="780" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="780" cy="290" r="14" fill="#262626"/>
+<line x1="780" y1="290" x2="788.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="780" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0 %</text>
+<text x="780" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">LOOP</text>
+<circle cx="890" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="890" cy="290" r="14" fill="#262626"/>
+<line x1="890" y1="290" x2="898.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="890" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0 %</text>
+<text x="890" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">SLEW</text>
+<rect x="1008" y="244" width="252" height="104" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="1020" y="261" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">TUNER</text>
+<text x="1248" y="261" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">CUT -18 dB</text>
+<circle cx="1042" cy="290" r="19" fill="none" stroke="#2f8f5b" stroke-width="2" stroke-dasharray="3,2"/>
+<circle cx="1042" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1042" cy="290" r="14" fill="#262626"/>
+<line x1="1042" y1="290" x2="1050.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1042" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">20k Hz</text>
+<text x="1042" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">FREQ</text>
+<circle cx="1100" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1100" cy="290" r="14" fill="#262626"/>
+<line x1="1100" y1="290" x2="1108.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1100" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">10 %</text>
+<text x="1100" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">RESO</text>
+<circle cx="1158" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1158" cy="290" r="14" fill="#262626"/>
+<line x1="1158" y1="290" x2="1166.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1158" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">LP</text>
+<text x="1158" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">MODE</text>
+<circle cx="1216" cy="290" r="16" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1216" cy="290" r="14" fill="#262626"/>
+<line x1="1216" y1="290" x2="1224.4" y2="281.6" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1216" y="317" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0 %</text>
+<text x="1216" y="328" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">DRIFT</text>
+<rect x="20" y="356" width="484" height="104" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="32" y="373" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">FEEDBACK A</text>
+<text x="34" y="396" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#4a4740">SRC</text>
+<text x="34" y="428" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#4a4740">DST</text>
+<circle cx="72" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="72" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">1</text>
+<circle cx="96" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="96" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">2</text>
+<circle cx="120" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="120" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">3</text>
+<circle cx="144" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="144" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">4</text>
+<circle cx="168" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="168" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">5</text>
+<circle cx="192" cy="392" r="4.5" fill="#c8641b" stroke="#c8641b" stroke-width="1.2"/>
+<text x="192" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">6</text>
+<circle cx="216" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="216" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">A</text>
+<circle cx="240" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="240" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">B</text>
+<circle cx="264" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="264" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">D</text>
+<circle cx="72" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="72" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">1</text>
+<circle cx="96" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="96" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">2</text>
+<circle cx="120" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="120" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">3</text>
+<circle cx="144" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="144" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">4</text>
+<circle cx="168" cy="424" r="4.5" fill="#c8641b" stroke="#c8641b" stroke-width="1.2"/>
+<text x="168" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">5</text>
+<circle cx="192" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="192" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">6</text>
+<circle cx="320" cy="404" r="17" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="320" cy="404" r="15" fill="#262626"/>
+<line x1="320" y1="404" x2="329.0" y2="395.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="320" y="432" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 6</text>
+<text x="320" y="443" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">SOURCE</text>
+<circle cx="386" cy="404" r="17" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="386" cy="404" r="15" fill="#262626"/>
+<line x1="386" y1="404" x2="395.0" y2="395.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="386" y="432" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 5</text>
+<text x="386" y="443" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">DEST</text>
+<circle cx="452" cy="404" r="17" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="452" cy="404" r="15" fill="#262626"/>
+<line x1="452" y1="404" x2="461.0" y2="395.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="452" y="432" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0.50 oct</text>
+<text x="452" y="443" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">AMOUNT</text>
+<rect x="512" y="356" width="484" height="104" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="524" y="373" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">FEEDBACK B</text>
+<text x="526" y="396" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#4a4740">SRC</text>
+<text x="526" y="428" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#4a4740">DST</text>
+<circle cx="564" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="564" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">1</text>
+<circle cx="588" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="588" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">2</text>
+<circle cx="612" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="612" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">3</text>
+<circle cx="636" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="636" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">4</text>
+<circle cx="660" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="660" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">5</text>
+<circle cx="684" cy="392" r="4.5" fill="#c8641b" stroke="#c8641b" stroke-width="1.2"/>
+<text x="684" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">6</text>
+<circle cx="708" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="708" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">A</text>
+<circle cx="732" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="732" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">B</text>
+<circle cx="756" cy="392" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="756" y="408" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">D</text>
+<circle cx="564" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="564" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">1</text>
+<circle cx="588" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="588" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">2</text>
+<circle cx="612" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="612" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">3</text>
+<circle cx="636" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="636" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">4</text>
+<circle cx="660" cy="424" r="4.5" fill="#c8641b" stroke="#c8641b" stroke-width="1.2"/>
+<text x="660" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">5</text>
+<circle cx="684" cy="424" r="4.5" fill="none" stroke="#c8641b" stroke-width="1.2"/>
+<text x="684" y="440" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">6</text>
+<circle cx="812" cy="404" r="17" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="812" cy="404" r="15" fill="#262626"/>
+<line x1="812" y1="404" x2="821.0" y2="395.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="812" y="432" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 6</text>
+<text x="812" y="443" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">SOURCE</text>
+<circle cx="878" cy="404" r="17" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="878" cy="404" r="15" fill="#262626"/>
+<line x1="878" y1="404" x2="887.0" y2="395.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="878" y="432" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">OSC 5</text>
+<text x="878" y="443" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">DEST</text>
+<circle cx="944" cy="404" r="17" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="944" cy="404" r="15" fill="#262626"/>
+<line x1="944" y1="404" x2="953.0" y2="395.0" stroke="#f4f1ea" stroke-width="2"/>
+<text x="944" y="432" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">0.50 oct</text>
+<text x="944" y="443" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">AMOUNT</text>
+<rect x="1004" y="356" width="256" height="104" rx="6" fill="#f4f1ea" stroke="#c9c3b6" stroke-width="1"/>
+<text x="1016" y="373" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">MIDI</text>
+<text x="1248" y="373" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">NOTE o</text>
+<rect x="1018" y="384" width="52" height="18" rx="3" fill="none" stroke="#bdb6a8"/>
+<text x="1044.0" y="396.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#4a4740">GATE</text>
+<rect x="1070" y="384" width="52" height="18" rx="3" fill="#262626" stroke="#bdb6a8"/>
+<text x="1096.0" y="396.5" font-size="9.5" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#f4f1ea">DRONE</text>
+<circle cx="1172" cy="400" r="15" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1172" cy="400" r="13" fill="#262626"/>
+<line x1="1172" y1="400" x2="1179.8" y2="392.2" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1172" y="426" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">774 ms</text>
+<text x="1172" y="437" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">ATTACK</text>
+<circle cx="1226" cy="400" r="15" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1226" cy="400" r="13" fill="#262626"/>
+<line x1="1226" y1="400" x2="1233.8" y2="392.2" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1226" y="426" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">154 ms</text>
+<text x="1226" y="437" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">RELEASE</text>
+<text x="1018" y="424" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">Trigger notes C0-B1:</text>
+<text x="1018" y="436" font-size="8.5" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">envelopes, resets</text>
+<rect x="20.0" y="468" width="304.0" height="112" rx="6" fill="#f4f1ea" stroke="#2f8f5b" stroke-width="2"/>
+<text x="32.0" y="485" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">MOD 1</text>
+<text x="312.0" y="485" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">v2 step 1</text>
+<text x="34.0" y="505" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">FROM</text>
+<rect x="34.0" y="508" width="110" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="40.0" y="521" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">OSC 2 (LFO)</text>
+<text x="136.0" y="521" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<text x="34.0" y="541" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">TO</text>
+<rect x="34.0" y="544" width="110" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="40.0" y="557" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">OSC 6 FREQ</text>
+<text x="136.0" y="557" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<circle cx="190.0" cy="520" r="18" fill="none" stroke="#2f8f5b" stroke-width="2"/>
+<circle cx="190.0" cy="520" r="16" fill="#262626"/>
+<line x1="190.0" y1="520" x2="199.6" y2="510.4" stroke="#f4f1ea" stroke-width="2"/>
+<text x="190.0" y="549" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">+35 %</text>
+<text x="190.0" y="560" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">AMOUNT</text>
+<circle cx="258.0" cy="520" r="15" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="258.0" cy="520" r="13" fill="#262626"/>
+<line x1="258.0" y1="520" x2="265.8" y2="512.2" stroke="#f4f1ea" stroke-width="2"/>
+<text x="258.0" y="546" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">10 ms</text>
+<text x="258.0" y="557" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">SMOOTH</text>
+<rect x="332.0" y="468" width="304.0" height="112" rx="6" fill="#f4f1ea" stroke="#2f8f5b" stroke-width="2"/>
+<text x="344.0" y="485" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">MOD 2</text>
+<text x="624.0" y="485" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">v2 step 1</text>
+<text x="346.0" y="505" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">FROM</text>
+<rect x="346.0" y="508" width="110" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="352.0" y="521" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">DRIFT X</text>
+<text x="448.0" y="521" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<text x="346.0" y="541" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">TO</text>
+<rect x="346.0" y="544" width="110" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="352.0" y="557" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">TUNER FREQ</text>
+<text x="448.0" y="557" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<circle cx="502.0" cy="520" r="18" fill="none" stroke="#2f8f5b" stroke-width="2"/>
+<circle cx="502.0" cy="520" r="16" fill="#262626"/>
+<line x1="502.0" y1="520" x2="511.6" y2="510.4" stroke="#f4f1ea" stroke-width="2"/>
+<text x="502.0" y="549" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">-60 %</text>
+<text x="502.0" y="560" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">AMOUNT</text>
+<circle cx="570.0" cy="520" r="15" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="570.0" cy="520" r="13" fill="#262626"/>
+<line x1="570.0" y1="520" x2="577.8" y2="512.2" stroke="#f4f1ea" stroke-width="2"/>
+<text x="570.0" y="546" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">200 ms</text>
+<text x="570.0" y="557" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">SMOOTH</text>
+<rect x="644.0" y="468" width="304.0" height="112" rx="6" fill="#f4f1ea" stroke="#2f8f5b" stroke-width="2"/>
+<text x="656.0" y="485" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">ENV 1  DECAY</text>
+<text x="936.0" y="485" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">v2 step 2</text>
+<text x="658.0" y="505" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">TRIGGER NOTE</text>
+<rect x="658.0" y="508" width="96" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="664.0" y="521" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">C0</text>
+<text x="746.0" y="521" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<text x="658.0" y="541" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">TO</text>
+<rect x="658.0" y="544" width="96" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="664.0" y="557" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">TUNER FREQ</text>
+<text x="746.0" y="557" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<circle cx="782.0" cy="520" r="14" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="782.0" cy="520" r="12" fill="#262626"/>
+<line x1="782.0" y1="520" x2="789.2" y2="512.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="782.0" y="545" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">2 ms</text>
+<text x="782.0" y="556" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">ATT</text>
+<circle cx="832.0" cy="520" r="14" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="832.0" cy="520" r="12" fill="#262626"/>
+<line x1="832.0" y1="520" x2="839.2" y2="512.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="832.0" y="545" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">400 ms</text>
+<text x="832.0" y="556" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">DECAY</text>
+<circle cx="882.0" cy="520" r="14" fill="none" stroke="#2f8f5b" stroke-width="2"/>
+<circle cx="882.0" cy="520" r="12" fill="#262626"/>
+<line x1="882.0" y1="520" x2="889.2" y2="512.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="882.0" y="545" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">+50 %</text>
+<text x="882.0" y="556" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">AMOUNT</text>
+<rect x="956.0" y="468" width="304.0" height="112" rx="6" fill="#f4f1ea" stroke="#2f8f5b" stroke-width="2"/>
+<text x="968.0" y="485" font-size="9.5" font-family="sans-serif" letter-spacing="2" text-anchor="start" fill="#1f1f1d" font-weight="bold">ENV 2  AHD</text>
+<text x="1248.0" y="485" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="end" fill="#6b675e">v2 step 2</text>
+<text x="970.0" y="505" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">TRIGGER NOTE</text>
+<rect x="970.0" y="508" width="96" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="976.0" y="521" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">D0</text>
+<text x="1058.0" y="521" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<text x="970.0" y="541" font-size="8" font-family="sans-serif" letter-spacing="1" text-anchor="start" fill="#6b675e">TO</text>
+<rect x="970.0" y="544" width="96" height="18" rx="3" fill="#fff" stroke="#bdb6a8"/>
+<text x="976.0" y="557" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#1f1f1d">GLOBAL FM</text>
+<text x="1058.0" y="557" font-size="9" font-family="sans-serif" letter-spacing="0" text-anchor="start" fill="#6b675e">v</text>
+<circle cx="1094.0" cy="520" r="14" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1094.0" cy="520" r="12" fill="#262626"/>
+<line x1="1094.0" y1="520" x2="1101.2" y2="512.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1094.0" y="545" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">1 s</text>
+<text x="1094.0" y="556" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">ATT</text>
+<circle cx="1144.0" cy="520" r="14" fill="none" stroke="#c8641b" stroke-width="2"/>
+<circle cx="1144.0" cy="520" r="12" fill="#262626"/>
+<line x1="1144.0" y1="520" x2="1151.2" y2="512.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1144.0" y="545" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">2 s</text>
+<text x="1144.0" y="556" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">HOLD</text>
+<circle cx="1194.0" cy="520" r="14" fill="none" stroke="#2f8f5b" stroke-width="2"/>
+<circle cx="1194.0" cy="520" r="12" fill="#262626"/>
+<line x1="1194.0" y1="520" x2="1201.2" y2="512.8" stroke="#f4f1ea" stroke-width="2"/>
+<text x="1194.0" y="545" font-size="10" font-family="sans-serif" letter-spacing="0" text-anchor="middle" fill="#a3520a">+30 %</text>
+<text x="1194.0" y="556" font-size="8.5" font-family="sans-serif" letter-spacing="1" text-anchor="middle" fill="#4a4740">AMOUNT</text>
+</svg>
