@@ -118,6 +118,16 @@ inline juce::String paramHelp (Param p)
         case Param::tunerDrift:
             return "How much the Drift moves the Tuner frequency (+/- 2 octaves at 100 %). "
                    "Works even when Drift Amount is 0.";
+        case Param::mod1Amount: case Param::mod2Amount:
+            return "Modulation depth, +/- 100 % of the target knob's full range. "
+                   "Negative = the source moves the target the other way.";
+        case Param::mod1Smooth: case Param::mod2Smooth:
+            return "Smooths the source (0 = raw). Rounds square LFOs and steps, "
+                   "and tames fast audio-rate sources.";
+        case Param::mod1From: case Param::mod2From:
+            return "Modulation source.";
+        case Param::mod1To: case Param::mod2To:
+            return "Modulation target.";
         default:
             return {};
     }

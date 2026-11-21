@@ -494,6 +494,8 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 4. **v1:stä siirretyt (M-34):** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
 5. **Kokeilu:** oskillaattorien aaltomuodot (I-075) – otetaanko pysyvästi, päätetään kuuntelun perusteella.
 
+**Avoin (21.11.2026, MOD-askel 1):** parametrien oma pehmennys (n. 50 ms, `smoothingSeconds`) tasoittaa nopeaa modulaatiota → yli n. 10 Hz:n modulaatio jää laimeaksi. Kehittäjä: "muistuta tuosta parametrien pehmennyksestä sopivassa kohdassa niin katsotaan" → **Claude Code muistuttaa ennen envelopeja (askel 2)**. Ratkaisuvaihtoehto: modulaatio lisätään vasta pehmennyksen jälkeen (perusarvo pehmennetään, modulaatio ei).
+
 **Pois v2:sta (M-36):** Morph (→ v3 / harkinta; kevyempi vaihtoehto Sweet spot -kirjanmerkit I-020) · LFO DAW-tahdistuksella (myöhemmin mod-lähteeksi, jos tarve) · Randomize (→ harkinta "Mutate"-muodossa ilman TUNE-dataa) · logiikan morph (PROB/FUZZY, rekisterin Mutate) ja oskillaattorien FREEZE (→ v3 / harkinta) · efekti-ideat I-053–I-062 (eivät v2:een). **Käyttöliittymä:** nykyistä tiivistetään, ikkunaa ei kasvateta (M-35).
 
 Kaikki alla olevat ovat vaihtoehtoja, joita kokeillaan; ei vielä päätetty mitkä jäävät (paitsi erikseen merkityt).

@@ -74,6 +74,23 @@ private:
     Panel feedbackA  { "FEEDBACK A" };
     Panel feedbackB  { "FEEDBACK B" };
 
+    // --- Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36) ---------------------------------
+    Panel mod1Panel  { "MOD 1" };
+    Panel mod2Panel  { "MOD 2" };
+    struct ModUi
+    {
+        Panel* panel = nullptr;
+        juce::Label fromLabel, toLabel;
+        juce::ComboBox from, to;   // vain käytössä olevat vaihtoehdot (ei varattuja "-")
+        Knob* amount = nullptr;
+        Knob* smooth = nullptr;
+        Led led;                   // lähteen hetkellinen arvo
+    };
+    std::array<ModUi, numModSlots> modUi;
+    void setupModSlot (std::size_t k);
+    void layoutModSlot (std::size_t k);
+    void syncModSlots();   // parametrit -> valikot (DAW, presetit) ja LEDit
+
     // Kaikki palikat omistetaan täällä (OwnedArray tuhoaa ne lopuksi).
     juce::OwnedArray<Knob> knobs;
     juce::OwnedArray<ChoiceSwitch> switches;

@@ -20,8 +20,12 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
       state (p.apvts)
 {
     for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
-                         &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB })
+                         &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB,
+                         &mod1Panel, &mod2Panel })
         addAndMakeVisible (panel);
+
+    for (std::size_t k = 0; k < modUi.size(); ++k)
+        setupModSlot (k);
 
     // --- DRIFT ------------------------------------------------------------------
     drift.addAndMakeVisible (driftScope);
@@ -294,8 +298,17 @@ void MainPanel::resized()
 
     area.removeFromTop (rowGap);
 
-    // --- Modulaatiorivi (v2): MOD 1 / MOD 2 / ENV 1 / ENV 2 tulevat tähän ----------
+    // --- Modulaatiorivi (v2): MOD 1 / MOD 2 / (ENV 1 / ENV 2 myöhemmin) -------------
     modulationRow = area;
+    {
+        auto row = modulationRow;
+        const int quarter = (row.getWidth() - 3 * gap) / 4;
+        mod1Panel.setBounds (row.removeFromLeft (quarter));
+        row.removeFromLeft (gap);
+        mod2Panel.setBounds (row.removeFromLeft (quarter));
+        for (std::size_t k = 0; k < modUi.size(); ++k)
+            layoutModSlot (k);
+    }
 
     layoutDrift();
     layoutControl();
@@ -521,6 +534,7 @@ void MainPanel::timerCallback()
 
     updateClockMeter();
     updateRoles();
+    syncModSlots();
 
     // Päällä olevat solo- ja mute-painikkeet sykkivät hitaasti (I-071), jotteivät
     // jää huomaamatta: läpinäkyvyys 0,45–1,0 n. 0,7 Hz:n tahdissa.
@@ -1151,5 +1165,114 @@ void MainPanel::paintChain (juce::Graphics& g)
         arrow.addArrow ({ startX, y, endX, y }, thickness, thickness + 6.0f, 6.0f);
         g.setColour (colour);
         g.fillPath (arrow);
+    }
+}
+
+// =============================================================================
+// Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36)
+// =============================================================================
+
+void MainPanel::setupModSlot (std::size_t k)
+{
+    auto& ui = modUi[k];
+    const auto& slot = modSlotParams[k];
+    ui.panel = (k == 0) ? &mod1Panel : &mod2Panel;
+
+    setupSmallLabel (ui.fromLabel, "FROM");
+    setupSmallLabel (ui.toLabel, "TO");
+    for (auto* label : { &ui.fromLabel, &ui.toLabel })
+    {
+        label->setJustificationType (juce::Justification::bottomLeft);
+        label->setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 9.5f, juce::Font::plain));
+        ui.panel->addAndMakeVisible (*label);
+    }
+
+    // Valikoissa vain käytössä olevat vaihtoehdot; id = indeksi + 1.
+    const auto sourceNames = juce::StringArray::fromTokens (modSourceChoices, "|", "");
+    for (int i = 0; i < numModSources; ++i)
+        ui.from.addItem (sourceNames[i], i + 1);
+    const auto targetNames = juce::StringArray::fromTokens (modTargetChoices, "|", "");
+    for (int i = 0; i < numModTargets; ++i)
+        ui.to.addItem (targetNames[i], i + 1);
+
+    ui.from.setTooltip ("Modulation source. Oscillators in LO are ready-made LFOs (square: use Smooth to round them). "
+                        "Velocity, mod wheel and aftertouch come from MIDI.");
+    ui.to.setTooltip ("What the source moves. Amount is a share of that knob's full range.");
+
+    // Valinta -> parametri (todellinen arvo = indeksi, DAW näkee 0–1).
+    auto attachCombo = [this] (juce::ComboBox& box, Param param)
+    {
+        box.onChange = [this, &box, param]
+        {
+            if (auto* p = state.getParameter (spec (param).id))
+            {
+                p->beginChangeGesture();
+                p->setValueNotifyingHost (toNormalised (spec (param), static_cast<float> (box.getSelectedId() - 1)));
+                p->endChangeGesture();
+            }
+        };
+    };
+    attachCombo (ui.from, slot.from);
+    attachCombo (ui.to, slot.to);
+    ui.panel->addAndMakeVisible (ui.from);
+    ui.panel->addAndMakeVisible (ui.to);
+
+    ui.amount = &addKnob (*ui.panel, slot.amount, "Amount", 28);
+    ui.smooth = &addKnob (*ui.panel, slot.smooth, "Smooth", 26);
+
+    ui.led.setTooltip ("Current value of the modulation source (after Smooth)");
+    ui.panel->addAndMakeVisible (ui.led);
+
+    syncModSlots();
+}
+
+void MainPanel::layoutModSlot (std::size_t k)
+{
+    auto& ui = modUi[k];
+    auto area = ui.panel->getContentArea();
+
+    // LED otsikkorivin oikeaan reunaan.
+    auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
+                              .withTrimmedTop (10).withHeight (Panel::titleHeight);
+    ui.led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
+
+    // Vasemmalla FROM / TO -valikot, oikealla Amount ja Smooth.
+    auto menus = area.removeFromLeft (126);
+    ui.fromLabel.setBounds (menus.removeFromTop (11));
+    ui.from.setBounds (menus.removeFromTop (19));
+    menus.removeFromTop (3);
+    ui.toLabel.setBounds (menus.removeFromTop (11));
+    ui.to.setBounds (menus.removeFromTop (19));
+
+    area.removeFromLeft (6);
+    layoutRow (area.withSizeKeepingCentre (area.getWidth(), ui.amount->getPreferredHeight()), { ui.amount, ui.smooth });
+}
+
+void MainPanel::syncModSlots()
+{
+    for (std::size_t k = 0; k < modUi.size(); ++k)
+    {
+        auto& ui = modUi[k];
+        const auto& slot = modSlotParams[k];
+
+        auto index = [this] (Param p)
+        {
+            return juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load()));
+        };
+
+        // Varattu ("-") tai tuntematon arvo näytetään NONE:na.
+        const int from = index (slot.from);
+        const int to = index (slot.to);
+        const int fromId = (from >= 0 && from < numModSources) ? from + 1 : 1;
+        const int toId = (to >= 0 && to < numModTargets) ? to + 1 : 1;
+        if (ui.from.getSelectedId() != fromId)
+            ui.from.setSelectedId (fromId, juce::dontSendNotification);
+        if (ui.to.getSelectedId() != toId)
+            ui.to.setSelectedId (toId, juce::dontSendNotification);
+
+        // LED: lähteen arvo -1..1 -> kirkkaus 0..1 (keskikohta puolikirkas).
+        const bool active = from != modNone && to != 0;
+        const float v = processorRef.uiMeters.modValue[k].load();
+        ui.led.setBrightness (active ? juce::jlimit (0.0f, 1.0f, 0.5f + 0.5f * v) : 0.0f);
     }
 }
