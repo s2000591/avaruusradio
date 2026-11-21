@@ -58,9 +58,9 @@ Takaisinkytkennät ja kaaos voivat räjähtää hetkessä täysille, joten läht
 8. **Perus-käyttöliittymä (lisätty 20.11.2026, kehittäjän päätös):** soundia ei voi viimeistellä geneerisellä editorilla (~60 parametria pitkänä listana) → yksinkertainen oma käyttöliittymä mockupin (v3, `docs/ui-mockups/V3.dc.html`) asettelun pohjalta **ennen TUNE-työkalua ja soundin hiontaa**: paneelit signaalivirran mukaan, nupit/kytkimet/valikot, skannausjoukkojen LEDit klikattavina, selkeät arvot. Ei vielä viimeisteltyä grafiikkaa, animaatioita, täyttä skooppia, reitityksen korostusta eikä ohjeita. Rakennetaan niin, että vaiheen 11 viimeistelty käyttöliittymä jatkaa samaa koodia (ei heitetä pois).
 9. **Käyttöliittymän informatiivisuus (lisätty 20.11.2026, kehittäjän päätös):** perus-UI:n hienosäätö niin, että käyttäjä näkee, mitä koneessa tapahtuu: vaikutuksettomien paneelien/nuppien himmennys (I-023), infraääni-oskillaattorit pois Tapista (I-030), mahdollisesti taajuuskaistat (I-024). Ei uusia moduuleja.
 10. **Tuner-filtteri** (SVF: LP → BP → HP, taajuus, resonanssi, drift-määrä) – aikaistettu vanhasta vaiheesta 10; auttaa myös rätinään.
-11. *(Ennen tätä käyttöliittymän hienosäätökierros, M-29.)* **TUNE-kehitystyökalu** (ks. oma osio) + yksinkertainen skooppi, ja sen jälkeen **soundin ja arvoalueiden hionta**: lähtömiksaus (difference rectifier), CLEAN/RAW-hienosäätö (I-026), rätinäpäätös, mahdollisesti Spread + Coupling (stereo) – useita iltoja (suurin epävarmuus). Aloitetaan, kun syntikka on siinä vaiheessa, että hienosäätöä voi alkaa tehdä.
+11. *(Ennen tätä käyttöliittymän hienosäätökierros, M-29.)* ~~TUNE-kehitystyökalu~~ (pois v1:stä, M-32) **Yksinkertainen skooppi** ja **soundin ja arvoalueiden hionta**: lähtömiksaus (difference rectifier), CLEAN/RAW-hienosäätö (I-026), rätinäpäätös, mahdollisesti Spread + Coupling (stereo) – useita iltoja (suurin epävarmuus). Aloitetaan, kun syntikka on siinä vaiheessa, että hienosäätöä voi alkaa tehdä.
 12. Viimeistelty käyttöliittymä (perus-UI:n päälle: grafiikka, fontit, täysi skooppi: monikanava, X/Y, jälkihehku; reitityksen korostus) – noin yhtä paljon kuin äänimoottori yhteensä
-13. Julkaisukunto: alueiden lukitus, presetit (mm. globaaleista sweet spoteista), **ohjeet pluginin sisään** (tooltipit, help-tila, FLOW- ja GUIDE-välilehdet), testaus muissa DAWeissa + pluginval, jakelu – muutama ilta (+ ohjetekstien kirjoitus)
+13. Julkaisukunto: alueiden lukitus, presetit (kehittäjän tallentamista preseteistä harkiten, M-32), **ohjeet pluginin sisään** (tooltipit, help-tila, FLOW- ja GUIDE-välilehdet), testaus muissa DAWeissa + pluginval, jakelu – muutama ilta (+ ohjetekstien kirjoitus)
 
 Kokonaisuus: äänimoottori ~1–2 kk iltoja, GUI + julkaisu toinen samanmoinen. Arvio karkea. (v2 ja v3 tämän jälkeen.)
 
@@ -100,8 +100,11 @@ Jokainen muutos 19.11.2026 lukittuun suunnitelmaan kirjataan tähän: **mitä mu
 | M-29 | 21.11.2026 | Käyttöliittymän hienosäätökierros ennen TUNE-työkalua (vaihe 11): kehittäjän tallentamien presettien havainnot (bugit, visuaaliset vihjeet kuten solo/mute-tila ja porttien himmennys) käsitellään ensin | Kehittäjän päätös: UI:n pitää olla selkeä ennen soundin hiontaa | Vaihe 11 alkaa myöhemmin; vaihe 12 (viimeistelty UI) ennallaan |
 | M-30 | 21.11.2026 | Osc 6:n LO-tila poistettu: Osc 6 aina HI, kytkin piilotettu, `osc6Range` jää taulukkoon käyttämättömänä (I-064) | Osc 6 on pääääni; LO-tilaa ei käytetty missään tallennetussa soundissa | Ei vaikutusta tallennettuihin soundeihin. Vanha projekti, jossa Osc 6 olisi LO, soisi nyt HI-alueella |
 | M-31 | 21.11.2026 | Chaos-nupin näyttönimi "Global FM (Chaos)", paneelissa "Global FM" (I-063); ID `chaos` ennallaan | Nimi ei kertonut, että nuppi kertoo kaikki FM-syvyydet ja takaisinkytkennät (Chaos 0 % katkaisee FM-ketjun) | Vain näyttönimi ja tooltipit |
+| M-32 | 21.11.2026 | TUNE-kehitystyökalu pois v1:stä (siirretty idealistaan, I-065). Vaihe 11 = yksinkertainen skooppi + soundin ja arvoalueiden hionta; tehdaspresetit (vaihe 13) kehittäjän tallentamista preseteistä harkiten | Kehittäjä ei näe tarvetta: alueet muutetaan taulukkoon ja käännetään, sweet spotit tallentuvat SAVE/LOAD-presetteinä | Vähemmän työtä vaiheessa 11. TUNE-osio jää suunnitelmaan viitteeksi, jos tarve ilmenee |
 
 ## Kehitystyökalu: TUNE-välilehti (vain kehitysversiossa)
+**Pois v1:stä (21.11.2026, M-32, I-065).** Osio jää viitteeksi, jos selkeä tarve ilmenee.
+
 Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelleenkääntämistä jokaisen alueen muutoksen jälkeen. Näkyy vain kehitysbuildissa (kääntäjäasetus), julkaisussa piilotettu. Toimii Standalonessa ja FL:n sisällä.
 
 **Parametrilista**
