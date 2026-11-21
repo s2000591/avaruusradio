@@ -54,6 +54,22 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     tipsButton.setToggleState (tipsOn, juce::dontSendNotification);
     setTooltipsEnabled (tipsOn);
 
+    // Skooppi: asetukset käyttäjän asetuksista (ei presettiin).
+    scopeView = std::make_unique<ScopeView> (processorRef.scope, [this] { return processorRef.getSampleRate(); });
+    auto* user = settings.getUserSettings();
+    scopeView->setSettings (user->getIntValue ("scopeSource", ScopeBuffer::out),
+                            user->getIntValue ("scopeTimeMs", 20),
+                            user->getBoolValue ("scopeTrigger", true),
+                            user->getBoolValue ("scopeAuto", true));
+    scopeView->onSettingsChanged = [this] { saveScopeSettings(); };
+    scopeView->onClose = [this] { setScopeVisible (false); };
+    content.addChildComponent (*scopeView);
+
+    scopeButton.setClickingTogglesState (true);
+    scopeButton.setTooltip ("Open or close the scope");
+    scopeButton.onClick = [this] { setScopeVisible (scopeButton.getToggleState()); };
+    content.addAndMakeVisible (scopeButton);
+
     limitLabel.setText ("LIMIT", juce::dontSendNotification);
     limitLabel.setFont (juce::FontOptions (11.0f).withKerningFactor (0.12f));
     limitLabel.setJustificationType (juce::Justification::centredRight);
@@ -90,6 +106,10 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
                                    UiTheme::baseWidth * 2, UiTheme::baseHeight * 2);
     }
     setSize (UiTheme::baseWidth, UiTheme::baseHeight);
+
+    // Skooppi auki, jos se jäi auki edellisellä kerralla.
+    if (settings.getUserSettings()->getBoolValue ("scopeOpen", false))
+        setScopeVisible (true);
 
     startTimerHz (15);
 }
@@ -131,6 +151,8 @@ void AvaruusradioEditor::layoutContent()
     loadButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
     header.removeFromLeft (4);
     tipsButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    header.removeFromLeft (4);
+    scopeButton.setBounds (header.removeFromLeft (60).reduced (0, 4));
 
     allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
@@ -241,4 +263,31 @@ void AvaruusradioEditor::setTooltipsEnabled (bool enabled)
 
     if (auto* user = settings.getUserSettings())
         user->setValue ("showTooltips", enabled);
+}
+
+void AvaruusradioEditor::setScopeVisible (bool visible)
+{
+    // Ensimmäisellä avauksella paikka pääsivun oikeaan alakulmaan (Feedback B:n päälle).
+    if (visible && scopeView->getWidth() == 0)
+        scopeView->setBounds (UiTheme::baseWidth - UiTheme::padding - 140 - 12 - 460,
+                              UiTheme::baseHeight - UiTheme::padding - 220, 460, 220);
+
+    scopeView->setVisible (visible);
+    if (visible)
+        scopeView->toFront (false);
+    scopeButton.setToggleState (visible, juce::dontSendNotification);
+
+    if (auto* user = settings.getUserSettings())
+        user->setValue ("scopeOpen", visible);
+}
+
+void AvaruusradioEditor::saveScopeSettings()
+{
+    if (auto* user = settings.getUserSettings())
+    {
+        user->setValue ("scopeSource", scopeView->getSource());
+        user->setValue ("scopeTimeMs", scopeView->getTimeMs());
+        user->setValue ("scopeTrigger", scopeView->getTrigger());
+        user->setValue ("scopeAuto", scopeView->getAutoScale());
+    }
 }

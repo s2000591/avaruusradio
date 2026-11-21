@@ -4,6 +4,7 @@
 
 #include "MainPanel.h"
 #include "UiComponents.h"
+#include "ScopeView.h"
 
 class AvaruusradioProcessor;
 
@@ -61,6 +62,12 @@ private:
     // TIPS-painike: kun ikkunaa ei ole, tooltipit eivät näy (JUCE tarvitsee sen).
     std::unique_ptr<juce::TooltipWindow> tooltipWindow;
     juce::TextButton tipsButton { "TIPS" };
+
+    // Yksinkertainen skooppi (M-34): leijuu pääsivun päällä, SCOPE avaa/sulkee.
+    juce::TextButton scopeButton { "SCOPE" };
+    std::unique_ptr<ScopeView> scopeView;
+    void setScopeVisible (bool visible);
+    void saveScopeSettings();
 
     // Käyttäjäkohtaiset asetukset (ei tallennu presettiin/projektiin):
     // %APPDATA%\Avaruusradio\Avaruusradio.settings

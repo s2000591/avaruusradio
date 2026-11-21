@@ -188,6 +188,9 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     smoothedVolume.setTargetValue (paramValue (Param::volume));
     engine.setTargets (readEngineParams());
 
+    // Skoopin lähde luetaan kerran lohkossa (-1 = skooppi kiinni, ei kirjoiteta).
+    scopeSource = scope.enabled.load() ? juce::jlimit (0, ScopeBuffer::numSources - 1, scope.source.load()) : -1;
+
     // Gaten asetukset luetaan kerran lohkossa. Ajat ovat millisekunteja:
     // askel per näyte = 1 / (aika sekunteina * näytetaajuus).
     droneMode = juce::roundToInt (paramValue (Param::gateMode)) == 1;
@@ -213,6 +216,11 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // NaN-vahti -> fade -> DC-esto -> limitteri -1 dBFS -> kova leikkuri ±1,0
     if (safetyChain.process (buffer))
         resetVoiceState(); // NaN/Inf löytyi: myös oma tilamme voi olla rikki
+
+    // Skooppi: lopullinen lähtö (turvaketjun jälkeen), kanava 0.
+    if (scopeSource == ScopeBuffer::out)
+        for (int i = 0; i < numSamples; ++i)
+            scope.push (buffer.getSample (0, i));
 
     // --- Tila käyttöliittymän LEDeille (lukitukseton, ks. UiMeters) -----------
     uiMeters.gate.store (gate);
@@ -268,6 +276,18 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         // radio, jonka voimakkuus vain nostetaan (suunnitelma).
         const float volume = smoothedVolume.getNextValue();
         const float engineSample = engine.renderSample();
+
+        // Skooppi: moottorin sisäiset lähteet näyte kerrallaan (OUT kirjoitetaan
+        // vasta turvaketjun jälkeen processBlockissa).
+        if (scopeSource != ScopeBuffer::out)
+        {
+            float tapValue = 0.0f;
+            if (scopeSource <= ScopeBuffer::osc6)       tapValue = engine.getOscillatorOutput (scopeSource - ScopeBuffer::osc1);
+            else if (scopeSource == ScopeBuffer::gateA) tapValue = engine.getGateOutput (0);
+            else if (scopeSource == ScopeBuffer::gateB) tapValue = engine.getGateOutput (1);
+            else                                        tapValue = engine.getDacOutput();
+            scope.push (tapValue);
+        }
 
         const float sample = engineSample * gate * volume * maxAmplitude;
 

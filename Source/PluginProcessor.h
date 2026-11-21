@@ -7,6 +7,7 @@
 #include "SafetyChain.h"
 #include "AudioEngine.h"
 #include "Presets.h"
+#include "ScopeBuffer.h"
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
@@ -16,7 +17,7 @@
 // MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
 // Kaksi alinta oktaavia (MIDI 0–23) on varattu laukaisunuoteille, eivätkä ne
 // avaa gatea.
-// Hiljainen suunnitellusti: Volume = 1,0 antaa oskillaattorin huipuksi -24 dBFS.
+// Hiljainen suunnitellusti: Volume = 1,0 antaa huipuksi -12 dBFS (M-33).
 // SafetyChain on aina processBlockin viimeinen vaihe.
 // -----------------------------------------------------------------------------
 class AvaruusradioProcessor final : public juce::AudioProcessor
@@ -120,6 +121,9 @@ public:
     };
     UiMeters uiMeters;
 
+    // Skoopin data (äänisäie -> UI, lukitukseton).
+    ScopeBuffer scope;
+
 private:
     // Piirtää oskillaattorin puskurin näytteisiin [startSample, endSample).
     void renderVoice (juce::AudioBuffer<float>& buffer, int startSample, int endSample);
@@ -150,6 +154,7 @@ private:
     static constexpr int firstGateNote = 24;
 
     double sampleRate = 44100.0;
+    int scopeSource = -1;   // äänisäikeen kopio skoopin lähteestä (-1 = ei kirjoiteta)
 
     AudioEngine engine;
 

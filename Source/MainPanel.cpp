@@ -308,8 +308,8 @@ void MainPanel::resized()
     for (std::size_t g = 0; g < gateRateLabels.size(); ++g)
     {
         // Mittari otsikkorivillä mute- ja solo-painikkeiden vasemmalla puolella.
-        auto& panel = (g == 0 ? gateA : gateB);
-        auto titleRow = panel.getLocalBounds().reduced (Panel::innerPadding, 0)
+        auto& gatePanel = (g == 0 ? gateA : gateB);
+        auto titleRow = gatePanel.getLocalBounds().reduced (Panel::innerPadding, 0)
                              .withTrimmedTop (10).withHeight (Panel::titleHeight);
         titleRow.removeFromRight (22 + 4 + 22 + 8);
         gateRateLabels[g].setBounds (titleRow.removeFromRight (90));

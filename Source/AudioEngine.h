@@ -130,6 +130,10 @@ public:
     float getOscillatorFrequency (int i) const noexcept { return currentFrequencies[static_cast<std::size_t> (i)]; }
     float getOscillatorOutput (int i) const noexcept    { return previousOutputs[static_cast<std::size_t> (i)]; }
 
+    // Skoopin lähteet: porttien raaka lähtö (±1) ja DAC (Slew mukana).
+    float getGateOutput (int g) const noexcept { return previousGateOutputs[static_cast<std::size_t> (g)]; }
+    float getDacOutput() const noexcept        { return dacOutput; }
+
 private:
     // Porrastetut ja harvoin muuttuvat asetukset (portit, rekisteri, slew).
     void applyDiscreteParams (const EngineParams& params) noexcept;
