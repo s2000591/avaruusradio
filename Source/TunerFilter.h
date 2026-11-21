@@ -54,12 +54,18 @@ public:
         const float m = juce::jlimit (0.0f, 1.0f, mode) * 2.0f;
         const float t = (m <= 1.0f ? m : m - 1.0f) * juce::MathConstants<float>::halfPi;
         const float from = std::cos (t), to = std::sin (t);
-        if (m <= 1.0f)
-            return lp * from + bp * to;
-        return bp * from + hp * to;
+        const float mixed = m <= 1.0f ? lp * from + bp * to
+                                      : bp * from + hp * to;
+
+        // Tasonkorjaus BP-alueelle: kaistanpäästö päästää läpi vain kapean kaistan,
+        // joten laajakaistainen ääni hiljenee. +6 dB puhtaassa BP:ssä, liukuu
+        // 0 dB:iin LP:tä ja HP:tä kohti (sin-käyrä). Limitteri suojaa aina.
+        const float bpWeight = std::sin (juce::jlimit (0.0f, 1.0f, mode) * juce::MathConstants<float>::pi);
+        return mixed * (1.0f + bpMakeup * bpWeight);
     }
 
 private:
+    static constexpr float bpMakeup = 1.0f;   // 1,0 = ×2 = +6 dB puhtaassa BP:ssä
     double sampleRate = 44100.0;
     float ic1 = 0.0f, ic2 = 0.0f;   // integraattorien tilat
 };

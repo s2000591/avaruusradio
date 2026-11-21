@@ -16,7 +16,7 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: Tuner Mode tasatehoinen häivytys
+    // Testi: Tuner Mode tasonkorjaus BP-alueella (+6 dB)
     Param::tunerMode, Param::tunerFreq,
 };
 
