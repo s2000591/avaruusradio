@@ -170,6 +170,7 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 - 22.11.2026, **rekisterin sävy tulee ehkä paremmin esille, kun Global FM (Chaos) on 0** (kehittäjä). Selitys (Claude Code): ilman FM:ää kello- ja dataoskillaattori pysyvät vakaalla taajuudella → rekisterin kuvio toistuu tasaisesti ja kuuluu sävelenä; FM:n kanssa kellon tahti heiluu ja kuvio sotkeutuu kohinaksi.
 - 22.11.2026, **RESET ei käytännössä tee paljoa monessa presetissä** (kehittäjä). Todennäköinen syy (Claude Code): takaisinkytkentä ja FM-ketju hajottavat vaihesuhteet nopeasti, ja kun oskillaattorit ovat eri taajuuksilla, nollattu vaihe kuuluu vain hetken. Kuuluu parhaiten hitailla (LO) oskillaattoreilla ja vähäisellä kaaoksella.
 - 22.11.2026, **stereo (Spread + Coupling, M-43): "hieno efekti"**; MONO-kytkimellä ei korvakuulolla havaittu selkeitä ongelmia (vaiheiden kumoutumista) (kehittäjä).
+- 22.11.2026, **difference rectifier (DIFF, M-44): "kuulostaa oikein hyvältä"** (kehittäjä).
 
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
