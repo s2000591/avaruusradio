@@ -109,6 +109,8 @@ void AudioEngine::updateScanTargets (bool jumpImmediately) noexcept
         const auto& in = scanFeedback[k];
         auto& fb = smoothedFeedback[k];
 
+        liveScanPositions[1 + 2 * k] = in.sourcePosition + sourceOffsets[k];
+        liveScanPositions[2 + 2 * k] = in.destPosition + destOffsets[k];
         const auto sourceWeights = scanWeights (in.sourcePosition + sourceOffsets[k], in.sourceSelected);
         const auto destWeights   = scanWeights (in.destPosition + destOffsets[k], in.destSelected);
 
@@ -124,6 +126,7 @@ void AudioEngine::updateScanTargets (bool jumpImmediately) noexcept
     for (std::size_t i = 0; i < oscAudible.size(); ++i)
         tapSelectedAudible[i] = tapSelectedAudible[i] && oscAudible[i];
 
+    liveScanPositions[0] = scanTapPosition;
     const auto tapTargets = scanWeights (scanTapPosition, tapSelectedAudible);
     for (std::size_t i = 0; i < tapTargets.size(); ++i)
         set (tapWeights[i], tapTargets[i]);

@@ -96,6 +96,35 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     }
     showWave (0);
 
+    // --- LIVE / SET (I-089) ja Feedbackin S / M (I-088) ---------------------------
+    setupLiveButton (outputLiveButton, output);
+    for (std::size_t k = 0; k < 2; ++k)
+    {
+        auto& panel = (k == 0) ? feedbackA : feedbackB;
+        const juce::String name = (k == 0) ? "Feedback A" : "Feedback B";
+        setupLiveButton (feedbackLiveButtons[k], panel);
+
+        auto& soloButton = feedbackSoloButtons[k];
+        soloButton.setButtonText ("S");
+        soloButton.setClickingTogglesState (true);
+        soloButton.setTooltip ("Solo " + name + ": only soloed feedback paths are active, the other is switched off. Not saved.");
+        soloButton.onClick = [this, k] { processorRef.feedbackSolo[k].store (feedbackSoloButtons[k].getToggleState()); };
+        panel.addAndMakeVisible (soloButton);
+
+        auto& muteButton = feedbackMuteButtons[k];
+        muteButton.setButtonText ("M");
+        muteButton.setClickingTogglesState (true);
+        muteButton.setTooltip ("Mute " + name + ": the feedback path is switched off (Amount fades to 0). Overrides Solo. Not saved.");
+        muteButton.onClick = [this, k] { processorRef.feedbackMute[k].store (feedbackMuteButtons[k].getToggleState()); };
+        panel.addAndMakeVisible (muteButton);
+    }
+
+    // --- RESET (v2 askel 3) ----------------------------------------------------
+    resetAllButton.setTooltip ("Reset all oscillators: every phase restarts from the beginning, so the chaos starts "
+                               "from the same point (repeatable hits). MIDI note F0 (trigger octave) does the same.");
+    resetAllButton.onClick = [this] { processorRef.requestOscillatorReset(); };
+    oscillators.addAndMakeVisible (resetAllButton);
+
     // --- MIDI -------------------------------------------------------------------
     gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
     attack   = &addKnob (midi, Param::attack, "Attack", 26);
@@ -380,6 +409,7 @@ void MainPanel::resized()
     layoutRegister();
     layoutFeedback (0);
     layoutFeedback (1);
+    layoutFeedbackTitleButtons();
 
     layoutSoloButton (0, output, 0);
     layoutSoloButton (1, gateA, 0);
@@ -394,6 +424,43 @@ void MainPanel::resized()
         gateRateLabels[g].setBounds (titleRow.removeFromRight (90));
     }
     layoutSoloButton (3, shiftRegister, 8 * 17 + 12 + 100 + 8);   // bittien ja kellomittarin vasemmalle puolelle
+}
+
+void MainPanel::setupLiveButton (juce::TextButton& button, Panel& panel)
+{
+    // LIVE = LEDit näyttävät todellisen skannauskohdan (MOD, envelopet, Drift); SET = nupin asetus.
+    button.setButtonText ("LIVE");
+    button.setClickingTogglesState (true);
+    button.setToggleState (true, juce::dontSendNotification);
+    button.setTooltip ("LIVE: the LEDs show where the scan really is (MOD, envelopes and Drift included). "
+                       "SET: the LEDs show only the knob setting.");
+    button.onClick = [&button] { button.setButtonText (button.getToggleState() ? "LIVE" : "SET"); };
+    panel.addAndMakeVisible (button);
+}
+
+void MainPanel::layoutFeedbackTitleButtons()
+{
+    auto titleRowOf = [] (Panel& panel)
+    {
+        return panel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                    .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
+    };
+
+    // Output: LIVE solo-painikkeen vasemmalle puolelle.
+    auto outputRow = titleRowOf (output);
+    outputRow.removeFromRight (22 + 6);
+    outputLiveButton.setBounds (outputRow.removeFromRight (40));
+
+    // Feedback: oikealta S, M, LIVE.
+    for (std::size_t k = 0; k < 2; ++k)
+    {
+        auto row = titleRowOf (k == 0 ? feedbackA : feedbackB);
+        feedbackSoloButtons[k].setBounds (row.removeFromRight (22));
+        row.removeFromRight (4);
+        feedbackMuteButtons[k].setBounds (row.removeFromRight (22));
+        row.removeFromRight (6);
+        feedbackLiveButtons[k].setBounds (row.removeFromRight (40));
+    }
 }
 
 void MainPanel::layoutSoloButton (int index, Panel& panel, int rightInset)
@@ -438,11 +505,11 @@ void MainPanel::layoutFeedback (int index)
 
     // Vasemmalla LED-rivit (SRC: 9 lähdettä, DST: 6 kohdetta), oikealla nupit.
     // Tiivistetty 22.11.2026 (WAVES-paneelille tilaa).
-    auto knobsArea = area.removeFromRight (166);
-    area.removeFromRight (6);
+    auto knobsArea = area.removeFromRight (192);
+    area.removeFromRight (4);
 
-    constexpr int ledWidth = 18;
-    constexpr int labelWidth = 28;
+    constexpr int ledWidth = 16;
+    constexpr int labelWidth = 26;
 
     auto sourceRow = area.removeFromTop (26);
     ui.sourceLabel.setBounds (sourceRow.removeFromLeft (labelWidth).removeFromTop (14));
@@ -480,6 +547,11 @@ void MainPanel::layoutControl()
 
 void MainPanel::layoutOscillators()
 {
+    // RESET otsikon oikealle puolelle.
+    resetAllButton.setBounds (oscillators.getLocalBounds().reduced (Panel::innerPadding, 0)
+                                         .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
+                                         .withTrimmedLeft (110).withWidth (50));
+
     // Sarakkeet: Osc 1 | 1>2 | Osc 2 | 2>3 | ... | Osc 6.
     // Syvyysnupit ovat pienempiä ja hieman alempana (kuten mockupissa),
     // jolloin ketju 1 -> 6 näkyy suoraan.
@@ -657,6 +729,21 @@ void MainPanel::timerCallback()
     const double seconds = juce::Time::getMillisecondCounterHiRes() / 1000.0;
     const float pulse = 0.45f + 0.55f * (0.5f + 0.5f * static_cast<float> (std::cos (juce::MathConstants<double>::twoPi * 0.7 * seconds)));
 
+    // Feedbackin S / M (I-088): tila prosessorista, sykkivät päällä ollessaan.
+    for (std::size_t k = 0; k < feedbackSoloButtons.size(); ++k)
+    {
+        if (feedbackSoloButtons[k].getToggleState() != processorRef.feedbackSolo[k].load())
+            feedbackSoloButtons[k].setToggleState (processorRef.feedbackSolo[k].load(), juce::dontSendNotification);
+        if (feedbackMuteButtons[k].getToggleState() != processorRef.feedbackMute[k].load())
+            feedbackMuteButtons[k].setToggleState (processorRef.feedbackMute[k].load(), juce::dontSendNotification);
+        for (auto* button : { &feedbackSoloButtons[k], &feedbackMuteButtons[k] })
+        {
+            const float alpha = button->getToggleState() ? pulse : 1.0f;
+            if (std::abs (button->getAlpha() - alpha) > 0.01f)
+                button->setAlpha (alpha);
+        }
+    }
+
     for (std::size_t i = 0; i < soloButtons.size(); ++i)
     {
         if (soloButtons[i].getToggleState() != processorRef.solo[i].load())
@@ -747,8 +834,12 @@ void MainPanel::timerCallback()
     const auto tapWeights = computeScanWeights (
         toRealValue (spec (Param::tap), state.getRawParameterValue (spec (Param::tap).id)->load()) / 100.0f,
         tapSelected);
+    // LIVE (I-089): LEDit todellisesta paikasta; kuuluvuusanalyysi käyttää asetusta.
+    const auto tapLedWeights = outputLiveButton.getToggleState()
+        ? computeScanWeights (processorRef.uiMeters.scanPosition[0].load(), tapSelected)
+        : tapWeights;
     for (std::size_t i = 0; i < tapLeds.size(); ++i)
-        tapLeds[i]->setScanBrightness (tapWeights[i]);
+        tapLeds[i]->setScanBrightness (tapLedWeights[i]);
 
     updateAudibility (tapWeights, oscAudible);
 
@@ -758,8 +849,12 @@ void MainPanel::timerCallback()
     {
         auto& ui = feedbackUi[k];
         const bool a = (k == 0);
-        feedbackWeights[k * 2]     = updateScanLeds (a ? Param::fbASource : Param::fbBSource, fbSourceSelectParams[k], ui.sourceLeds);
-        feedbackWeights[k * 2 + 1] = updateScanLeds (a ? Param::fbADest : Param::fbBDest, fbDestSelectParams[k], ui.destLeds);
+        const bool live = feedbackLiveButtons[k].getToggleState();
+        auto livePosition = [this, live] (int s) { return live ? processorRef.uiMeters.scanPosition[static_cast<std::size_t> (s)].load() : -1.0f; };
+        feedbackWeights[k * 2]     = updateScanLeds (livePosition (1 + 2 * static_cast<int> (k)),
+                                                     a ? Param::fbASource : Param::fbBSource, fbSourceSelectParams[k], ui.sourceLeds);
+        feedbackWeights[k * 2 + 1] = updateScanLeds (livePosition (2 + 2 * static_cast<int> (k)),
+                                                     a ? Param::fbADest : Param::fbBDest, fbDestSelectParams[k], ui.destLeds);
     }
 
     updateScanGlow (tapWeights, tapSelected, feedbackWeights);
@@ -872,7 +967,7 @@ void MainPanel::updateWaveUsage()
     }
 }
 
-std::vector<float> MainPanel::updateScanLeds (Param positionParam, std::span<const Param> selectParams,
+std::vector<float> MainPanel::updateScanLeds (float livePosition, Param positionParam, std::span<const Param> selectParams,
                                               std::span<LedToggle* const> leds)
 {
     std::vector<bool> selected;
@@ -880,7 +975,8 @@ std::vector<float> MainPanel::updateScanLeds (Param positionParam, std::span<con
         selected.push_back (state.getRawParameterValue (spec (p).id)->load() >= 0.5f);
 
     const float normalised = state.getRawParameterValue (spec (positionParam).id)->load();
-    const auto weights = computeScanWeights (toRealValue (spec (positionParam), normalised) / 100.0f, selected);
+    const float position = livePosition >= 0.0f ? livePosition : toRealValue (spec (positionParam), normalised) / 100.0f;
+    const auto weights = computeScanWeights (position, selected);
 
     for (std::size_t i = 0; i < leds.size(); ++i)
         leds[i]->setScanBrightness (weights[i]);

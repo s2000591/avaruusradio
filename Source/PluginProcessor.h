@@ -68,6 +68,19 @@ public:
     // Soolattu lähde kuuluu vähintään 50 %:n tasolla, muut mykistetään.
     enum SoloSource { soloTap = 0, soloGateA, soloGateB, soloDac, numSoloSources };
 
+    // Feedback A/B: solo ja mute (I-088). Kuuntelutyökalu: ei parametri, ei tallennu.
+    // Mute = polku pois; Solo = vain soolatut polut päällä. Mute voittaa Solon.
+    std::array<std::atomic<bool>, 2> feedbackSolo {}, feedbackMute {};
+    bool isFeedbackActive (std::size_t k) const noexcept
+    {
+        const bool anySolo = feedbackSolo[0].load() || feedbackSolo[1].load();
+        return ! feedbackMute[k].load() && (! anySolo || feedbackSolo[k].load());
+    }
+
+    // Oskillaattorien RESET-painike (v2 askel 3): UI asettaa, äänisäie kuittaa.
+    void requestOscillatorReset() noexcept { oscResetRequest.store (true); }
+    std::atomic<bool> oscResetRequest { false };
+
     // Envelopen käsilaukaisu (TRIG-painike, I-076): UI asettaa, äänisäie kuittaa.
     void triggerEnvelope (int index) noexcept
     {
@@ -123,6 +136,9 @@ public:
         // Modulaatiopaikkojen (MOD 1/2) pehmennetty lähdearvo (-1..1) paneelien LEDeille
         // ja moduloitujen nuppien renkaille.
         std::array<std::atomic<float>, numModSlots> modValue {};
+
+        // Skannauskohtien todelliset paikat (I-089): Tap, FB A Src/Dst, FB B Src/Dst.
+        std::array<std::atomic<float>, 5> scanPosition {};
 
         // Envelopejen taso 0..1 (paneelien LEDit ja moduloitujen nuppien renkaat).
         std::array<std::atomic<float>, numEnvelopes> envValue {};
@@ -195,6 +211,7 @@ private:
     // Ensimmäinen gaten avaava nuotti. Tätä alemmat (0–23, FL:ssä C0–B1) ovat
     // laukaisuoktaaveja (v2: envelopet, resetit). Myöhemmin SETUP-asetus.
     static constexpr int firstGateNote = 24;
+    static constexpr int resetAllNote = 5;   // F0: kaikkien oskillaattorien reset
 
     double sampleRate = 44100.0;
     int scopeSource = -1;   // äänisäikeen kopio skoopin lähteestä (-1 = ei kirjoiteta)

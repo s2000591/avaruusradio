@@ -90,10 +90,11 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     // kaaos-makrolla (suunnitelma: kaaos kertoo myös takaisinkytkentöjen määrät).
     params.feedback[0].sourcePosition = paramValue (Param::fbASource) / 100.0f;
     params.feedback[0].destPosition   = paramValue (Param::fbADest) / 100.0f;
-    params.feedback[0].amountOctaves  = paramValue (Param::fbAAmount) * chaosMultiplier;
+    // Feedbackin mute/solo (I-088): pois kytketyn polun määrä 0 (liukuu pehmennyksellä).
+    params.feedback[0].amountOctaves  = isFeedbackActive (0) ? paramValue (Param::fbAAmount) * chaosMultiplier : 0.0f;
     params.feedback[1].sourcePosition = paramValue (Param::fbBSource) / 100.0f;
     params.feedback[1].destPosition   = paramValue (Param::fbBDest) / 100.0f;
-    params.feedback[1].amountOctaves  = paramValue (Param::fbBAmount) * chaosMultiplier;
+    params.feedback[1].amountOctaves  = isFeedbackActive (1) ? paramValue (Param::fbBAmount) * chaosMultiplier : 0.0f;
 
     // CLEAN (0) / RAW (1).
     params.rawMode = juce::roundToInt (paramValue (Param::aliasMode)) == 1;
@@ -313,6 +314,10 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         if (--controlCounter <= 0)
         {
             controlCounter = controlInterval;
+            if (oscResetRequest.exchange (false))
+                engine.resetOscillatorPhases();
+            for (int s = 0; s < 5; ++s)
+                uiMeters.scanPosition[static_cast<std::size_t> (s)].store (engine.getLiveScanPosition (s));
             updateModulation();
             pushEngineTargets();
         }
@@ -362,9 +367,15 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     if ((msg.isNoteOn() || msg.isNoteOff()) && msg.getNoteNumber() < firstGateNote)
     {
         if (msg.isNoteOn())
+        {
             for (std::size_t e = 0; e < envelopes.size(); ++e)
                 if (msg.getNoteNumber() == envelopeParams[e].triggerNote)
                     triggerEnvelopeNow (e);
+
+            // F0: kaikkien oskillaattorien reset, näytetarkasti (v2 askel 3).
+            if (msg.getNoteNumber() == resetAllNote)
+                engine.resetOscillatorPhases();
+        }
         return;
     }
 

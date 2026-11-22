@@ -122,6 +122,19 @@ public:
     // Nollaa vaiheet ja hyppää suoraan annettuihin arvoihin (ei liukumaa).
     void reset (const EngineParams& params) noexcept;
 
+    // Oskillaattorien reset (v2 askel 3): kaikkien vaihe alkuun -> kaaos lähtee
+    // samasta kohdasta, iskut toistettavia. Muut tilat (FM, rekisteri) jatkavat.
+    // Skannauskohtien todelliset paikat 0..1 (I-089, UI:n LIVE-näyttö):
+    // 0 = Tap, 1 = FB A Source, 2 = FB A Dest, 3 = FB B Source, 4 = FB B Dest.
+    // Modulaatio ja Drift mukana.
+    float getLiveScanPosition (int index) const noexcept { return liveScanPositions[static_cast<std::size_t> (index)]; }
+
+    void resetOscillatorPhases() noexcept
+    {
+        for (auto& oscillator : oscillators)
+            oscillator.reset();
+    }
+
     // Uudet tavoitearvot; pehmentimet liukuvat niihin.
     void setTargets (const EngineParams& params) noexcept;
 
@@ -315,6 +328,7 @@ private:
     // niihin oman siirtymänsä aina askeleen välein.
     std::array<EngineParams::Feedback, 2> scanFeedback {};
     float scanTapPosition = 5.0f / 6.0f;
+    std::array<float, 5> liveScanPositions {};   // ks. getLiveScanPosition
     std::array<bool, numTapPositions> scanTapSelected { true, true, true, true, true, true, true };
 
     // --- Drift ---------------------------------------------------------------

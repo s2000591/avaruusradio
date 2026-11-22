@@ -56,7 +56,8 @@ private:
     void updateAudibility (const std::vector<float>& tapWeights, const std::vector<bool>& oscAudible);
 
     // Päivittää skannausjoukon LEDien kirkkauden nupin paikan mukaan.
-    std::vector<float> updateScanLeds (Param positionParam, std::span<const Param> selectParams,
+    // livePosition >= 0: LEDit näyttävät tämän (todellisen) paikan asetuksen sijaan (I-089).
+    std::vector<float> updateScanLeds (float livePosition, Param positionParam, std::span<const Param> selectParams,
                          std::span<LedToggle* const> leds);
 
     AvaruusradioProcessor& processorRef;
@@ -65,6 +66,13 @@ private:
     Panel drift      { "DRIFT" };
     Panel control    { "CONTROL" };
     Panel oscillators { "OSCILLATORS", "FM chain 1 > 6" };
+    juce::TextButton resetAllButton { "RESET" };
+
+    // I-089: skannaus-LEDien LIVE / SET (Output Tap, Feedback A/B). I-088: Feedbackin S/M.
+    juce::TextButton outputLiveButton;
+    std::array<juce::TextButton, 2> feedbackLiveButtons, feedbackSoloButtons, feedbackMuteButtons;
+    void setupLiveButton (juce::TextButton& button, Panel& panel);
+    void layoutFeedbackTitleButtons();   // v2 askel 3: kaikkien oskillaattorien vaihe alkuun
     Panel midi       { "MIDI" };
     Panel output     { "OUTPUT" };
     Panel gateA      { "GATE A" };
