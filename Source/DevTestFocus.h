@@ -16,8 +16,9 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: difference rectifier SUM / DIFF (M-44)
-    Param::mixMode, Param::oscLevel, Param::logicLevel, Param::dacLevel,
+    // Testi: FLEX = AUTOMATA (M-44)
+    Param::flexRule, Param::flexClock, Param::flexClockDiv, Param::flexTrigTarget, Param::flexTap,
+    Param::env1Target, Param::env1Amount,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

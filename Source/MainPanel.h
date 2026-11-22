@@ -126,7 +126,14 @@ private:
 
     // FLEX-paikka (M-40, M-42): varattu v2:een, sisältö päätetään myöhemmin (nuotti E0).
     Panel flexPanel { "FLEX" };
-    juce::Label flexNote;
+    CellRow flexCells;
+    std::array<Knob*, 4> flexKnobs {};                 // Rule, Clock, Div, Trig
+    juce::TextButton flexStepButton { "STEP" }, flexSeedButton { "SEED" };
+    Led flexLed;                                        // välähtää triggerissä
+    std::uint32_t lastFlexTriggers = 0;
+    int flexFlashFrames = 0;
+    void layoutFlex();
+    void updateFlex();
     struct EnvUi
     {
         Panel* panel = nullptr;

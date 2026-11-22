@@ -155,6 +155,13 @@ namespace ParamIDs
 
     // Versio 2: lähtömiksauksen tila SUM / DIFF (difference rectifier, M-44).
     inline constexpr const char* mixMode        = "mixMode";
+
+    // Versio 2: FLEX = AUTOMATA-soluautomaatti (22.11.2026, M-44).
+    inline constexpr const char* flexRule       = "flexRule";
+    inline constexpr const char* flexClock      = "flexClock";
+    inline constexpr const char* flexClockDiv   = "flexClockDiv";
+    inline constexpr const char* flexTap        = "flexTap";
+    inline constexpr const char* flexTrigTarget = "flexTrigTarget";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -241,9 +248,9 @@ inline constexpr int numFeedbackDests = 6;
 // ensimmäisen "-":n, jolloin vanhat tallennukset osoittavat yhä oikeaan kohtaan.
 inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
-inline constexpr int numModSources = 17;   // käytössä olevat (0 = NONE)
+inline constexpr int numModSources = 18;   // käytössä olevat (0 = NONE)
 inline constexpr int numModTargets = 35;
-inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|FLEX|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
 inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
 
 // TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
@@ -379,6 +386,11 @@ enum class Param : std::size_t
     stereoCoupling,
     stereoMono,
     mixMode,
+    flexRule,
+    flexClock,
+    flexClockDiv,
+    flexTap,
+    flexTrigTarget,
     count
 };
 
@@ -609,6 +621,15 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // SUM = tavallinen summa (v1); DIFF = difference rectifier |osc - (portit + DAC)|.
     // Oletus SUM -> vanhat soundit ennallaan.
     { ParamIDs::mixMode,        4, "Mix Mode",        0.0f, 1.0f,   0.5f,  1.0f, 0.0f,  "",  0.0f, "SUM|DIFF" },
+
+    // FLEX = AUTOMATA (M-44): 16 solun 1D-soluautomaatti (Wolframin säännöt 0–255).
+    // Kellona oskillaattorin nouseva reuna (+ jakaja); Tap-solu elossa -> triggeri.
+    // Oletus Trig OFF -> vanhat soundit ennallaan.
+    { ParamIDs::flexRule,       4, "Flex Rule",       0.0f, 255.0f, 127.5f, 1.0f, 30.0f, "",  0.0f },
+    { ParamIDs::flexClock,      4, "Flex Clock",      0.0f, 5.0f,   2.5f,  1.0f, 0.0f,  "",  0.0f, oscChoices },
+    { ParamIDs::flexClockDiv,   4, "Flex Clock Div",  0.0f, 8.0f,   4.0f,  1.0f, 0.0f,  "",  0.0f, divChoices },
+    { ParamIDs::flexTap,        4, "Flex Tap Cell",   1.0f, 16.0f,  8.5f,  1.0f, 8.0f,  "",  0.0f },
+    { ParamIDs::flexTrigTarget, 4, "Flex Trig",       0.0f, 4.0f,   2.0f,  1.0f, 0.0f,  "",  0.0f, "OFF|ENV 1|ENV 2|ENV 1+2|RESET" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -745,6 +766,10 @@ namespace GroupData
         Param::mod2From, Param::mod2To, Param::mod2Amount, Param::mod2Smooth
     };
 
+    inline constexpr Param flex[] {
+        Param::flexRule, Param::flexClock, Param::flexClockDiv, Param::flexTap, Param::flexTrigTarget
+    };
+
     inline constexpr Param envelopes[] {
         Param::env1Decay, Param::env1Random, Param::env1Target, Param::env1Amount,
         Param::env2Attack, Param::env2Hold, Param::env2Decay, Param::env2Target, Param::env2Amount
@@ -765,7 +790,7 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 13> paramGroups {{
+inline constexpr std::array<ParamGroup, 14> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "waves",       "Waveforms",           GroupData::waves },
@@ -779,6 +804,7 @@ inline constexpr std::array<ParamGroup, 13> paramGroups {{
     { "output",      "Output",              GroupData::output },
     { "modulation",  "Modulation",          GroupData::modulation },
     { "envelopes",   "Envelopes",           GroupData::envelopes },
+    { "flex",        "Flex (Automata)",     GroupData::flex },
 }};
 
 // -----------------------------------------------------------------------------
@@ -892,7 +918,7 @@ inline constexpr std::array<ModSlotParams, numModSlots> modSlotParams {{
 // Lähteiden indeksit (modSourceChoices-järjestys).
 enum ModSource : int { modNone = 0, modOsc1, modOsc2, modOsc3, modOsc4, modOsc5, modOsc6,
                        modGateA, modGateB, modDac, modDriftX, modDriftY,
-                       modVelocity, modWheel, modAftertouch, modEnv1, modEnv2 };
+                       modVelocity, modWheel, modAftertouch, modEnv1, modEnv2, modFlex };
 
 // Kohdeindeksi -> parametri (modTargetChoices-järjestys). Param::count = ei kohdetta.
 inline constexpr std::array<Param, numModTargets> modTargetParams {

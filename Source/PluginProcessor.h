@@ -77,6 +77,10 @@ public:
         return ! feedbackMute[k].load() && (! anySolo || feedbackSolo[k].load());
     }
 
+    // FLEX-automaatin STEP- ja SEED-painikkeet: UI asettaa, äänisäie kuittaa.
+    void requestFlexStep() noexcept { flexStepRequest.store (true); }
+    void requestFlexSeed() noexcept { flexSeedRequest.store (true); }
+
     // Oskillaattorien RESET-painike (v2 askel 3): UI asettaa, äänisäie kuittaa.
     void requestOscillatorReset() noexcept { oscResetRequest.store (true); }
     std::atomic<bool> oscResetRequest { false };
@@ -139,6 +143,10 @@ public:
 
         // Skannauskohtien todelliset paikat (I-089): Tap, FB A Src/Dst, FB B Src/Dst.
         std::array<std::atomic<float>, 5> scanPosition {};
+
+        // FLEX-automaatti: solut (bitti i = solu i+1) ja triggerien kokonaismäärä (LED).
+        std::atomic<int> flexCells { 0 };
+        std::atomic<std::uint32_t> flexTriggers { 0 };
 
         // Envelopejen taso 0..1 (paneelien LEDit ja moduloitujen nuppien renkaat).
         std::array<std::atomic<float>, numEnvelopes> envValue {};
@@ -212,6 +220,21 @@ private:
     // laukaisuoktaaveja (v2: envelopet, resetit). Myöhemmin SETUP-asetus.
     static constexpr int firstGateNote = 24;
     static constexpr int resetAllNote = 5;   // F0: kaikkien oskillaattorien reset
+    static constexpr int flexStepNote = 4;   // E0: FLEX-automaatti yksi sukupolvi eteenpäin
+
+    // --- FLEX = AUTOMATA (M-44) ----------------------------------------------
+    // 16 solun rivi, reunat yhdessä. Uusi solu = säännön bitti (vasen, itse, oikea).
+    static constexpr int flexNumCells = 16;
+    static constexpr std::uint16_t flexSeedPattern = 1u << 7;   // yksi solu keskellä
+    std::uint16_t flexCells = flexSeedPattern;
+    int flexRuleValue = 30, flexClockOsc = 0, flexDivision = 1, flexTapCell = 7, flexTarget = 0;
+    int flexDivCounter = 0;
+    bool flexPreviousClockHigh = false;
+    float flexDensity = 1.0f / 16.0f;   // elävien solujen osuus (MOD-lähde FLEX)
+    std::atomic<bool> flexStepRequest { false }, flexSeedRequest { false };
+    void readFlexParams() noexcept;
+    void stepAutomaton() noexcept;
+    void seedAutomaton() noexcept;
 
     double sampleRate = 44100.0;
     int scopeSource = -1;   // äänisäikeen kopio skoopin lähteestä (-1 = ei kirjoiteta)

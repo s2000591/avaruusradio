@@ -120,10 +120,32 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     }
 
     // --- FLEX (varaus, M-42) -----------------------------------------------------
-    setupSmallLabel (flexNote, "RESERVED\nCONTENT LATER");
-    flexNote.setJustificationType (juce::Justification::centred);
-    flexPanel.addAndMakeVisible (flexNote);
-    flexPanel.setInactive (true, "FLEX: a reserved modulator slot. Its content will be decided later (trigger note E0).");
+    // FLEX = AUTOMATA (M-44): solurivi, nupit, STEP / SEED ja triggeri-LED.
+    flexKnobs = { &addKnob (flexPanel, Param::flexRule, "Rule", 20),
+                  &addKnob (flexPanel, Param::flexClock, "Clock", 20),
+                  &addKnob (flexPanel, Param::flexClockDiv, "Div", 20),
+                  &addKnob (flexPanel, Param::flexTrigTarget, "Trig", 20) };
+    flexCells.setTooltip ("Cellular automaton: 16 cells, a new generation on every clock step (Rule). "
+                          "Click a cell to choose the Tap cell: when it is alive, Trig fires.");
+    flexCells.onCellClicked = [this] (int cell)
+    {
+        if (auto* p = state.getParameter (spec (Param::flexTap).id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (toNormalised (spec (Param::flexTap), static_cast<float> (cell + 1)));
+            p->endChangeGesture();
+        }
+    };
+    flexPanel.addAndMakeVisible (flexCells);
+    flexStepButton.setTooltip ("Step one generation by hand. MIDI note E0 (trigger octave) does the same.");
+    flexStepButton.onClick = [this] { processorRef.requestFlexStep(); };
+    flexSeedButton.setTooltip ("Restart from a single cell in the middle.");
+    flexSeedButton.onClick = [this] { processorRef.requestFlexSeed(); };
+    flexLed.setTooltip ("Flashes on every trigger (Tap cell alive)");
+    for (juce::Component* c : { static_cast<juce::Component*> (&flexStepButton),
+                                static_cast<juce::Component*> (&flexSeedButton),
+                                static_cast<juce::Component*> (&flexLed) })
+        flexPanel.addAndMakeVisible (c);
 
     // --- RESET (v2 askel 3) ----------------------------------------------------
     resetAllButton.setTooltip ("Reset all oscillators: every phase restarts from the beginning, so the chaos starts "
@@ -401,18 +423,18 @@ void MainPanel::resized()
         auto row = modulationRow;
         // MOD-paneelit kapeammiksi, envelopeille enemmän tilaa (ENV 2:ssa 4 nuppia).
         // MOD 1 · MOD 2 · ENV 1 · ENV 2 · FLEX (varaus).
-        const int modWidth = 232;
+        const int modWidth = 220;
         mod1Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
         mod2Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
-        flexPanel.setBounds (row.removeFromRight (150));
+        flexPanel.setBounds (row.removeFromRight (214));
         row.removeFromRight (gap);
         const int env1Width = (row.getWidth() - gap) * 45 / 100;   // ENV 2:ssa yksi nuppi enemmän
         env1Panel.setBounds (row.removeFromLeft (env1Width));
         row.removeFromLeft (gap);
         env2Panel.setBounds (row);
-        flexNote.setBounds (flexPanel.getContentArea());
+        layoutFlex();
         for (std::size_t e = 0; e < envUi.size(); ++e)
             layoutEnvelope (e);
         for (std::size_t k = 0; k < modUi.size(); ++k)
@@ -752,6 +774,7 @@ void MainPanel::timerCallback()
     updateClockMeter();
     updateRoles();
     syncModSlots();
+    updateFlex();
 
     // Päällä olevat solo- ja mute-painikkeet sykkivät hitaasti (I-071), jotteivät
     // jää huomaamatta: läpinäkyvyys 0,45–1,0 n. 0,7 Hz:n tahdissa.
@@ -967,6 +990,54 @@ void MainPanel::repaintOverlay (const std::vector<juce::Component*>& components,
     for (auto* c : components)
         if (c != nullptr)
             repaint (overlayArea (c, margin));
+}
+
+void MainPanel::layoutFlex()
+{
+    // Otsikkorivin oikeaan reunaan LED, SEED ja STEP.
+    auto titleRow = flexPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                             .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
+    flexLed.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
+    titleRow.removeFromRight (4);
+    flexSeedButton.setBounds (titleRow.removeFromRight (38));
+    titleRow.removeFromRight (3);
+    flexStepButton.setBounds (titleRow.removeFromRight (38));
+
+    // Ylhäällä solurivi, alla nupit.
+    auto area = flexPanel.getContentArea();
+    flexCells.setBounds (area.removeFromTop (12));
+    area.removeFromTop (2);
+    layoutRow (area, { flexKnobs[0], flexKnobs[1], flexKnobs[2], flexKnobs[3] });
+}
+
+void MainPanel::updateFlex()
+{
+    // Solut, Tap-solu ja triggerin välähdys (n. 100 ms).
+    const auto triggers = processorRef.uiMeters.flexTriggers.load();
+    if (triggers != lastFlexTriggers)
+    {
+        lastFlexTriggers = triggers;
+        flexFlashFrames = 3;
+    }
+    else if (flexFlashFrames > 0)
+    {
+        --flexFlashFrames;
+    }
+
+    const int tapCell = juce::roundToInt (toRealValue (spec (Param::flexTap),
+                                                   state.getRawParameterValue (spec (Param::flexTap).id)->load())) - 1;
+    flexCells.setState (processorRef.uiMeters.flexCells.load(), tapCell, flexFlashFrames > 0);
+    flexLed.setBrightness (flexFlashFrames > 0 ? 1.0f : 0.0f);
+
+    // Himmeä, jos triggeri ei ohjaa mitään eikä FLEX ole MOD-lähteenä.
+    bool usedAsSource = false;
+    for (const auto& slot : modSlotParams)
+        usedAsSource = usedAsSource || juce::roundToInt (toRealValue (spec (slot.from),
+                                           state.getRawParameterValue (spec (slot.from).id)->load())) == modFlex;
+    const bool trigOff = juce::roundToInt (toRealValue (spec (Param::flexTrigTarget),
+                                           state.getRawParameterValue (spec (Param::flexTrigTarget).id)->load())) == 0;
+    flexPanel.setInactive (trigOff && ! usedAsSource,
+                           "FLEX does nothing yet: set Trig (envelopes or RESET) or use FLEX as a MOD source (live cell density).");
 }
 
 void MainPanel::updateWaveUsage()
@@ -1554,7 +1625,7 @@ void MainPanel::layoutModSlot (std::size_t k)
     ui.led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
 
     // Vasemmalla FROM / TO -valikot, oikealla Amount ja Smooth.
-    auto menus = area.removeFromLeft (110);
+    auto menus = area.removeFromLeft (100);
     ui.fromLabel.setBounds (menus.removeFromTop (11));
     ui.from.setBounds (menus.removeFromTop (19));
     menus.removeFromTop (3);

@@ -460,6 +460,42 @@ void XyScope::push (float x, float y)
     repaint();
 }
 
+void CellRow::setState (int cells, int tapCell, bool flash)
+{
+    if (cells == cellBits && tapCell == tap && flash == tapFlash)
+        return;
+    cellBits = cells;
+    tap = tapCell;
+    tapFlash = flash;
+    repaint();
+}
+
+void CellRow::paint (juce::Graphics& g)
+{
+    const auto bounds = getLocalBounds().toFloat();
+    const float cellWidth = bounds.getWidth() / static_cast<float> (numCells);
+    for (int i = 0; i < numCells; ++i)
+    {
+        const auto cell = juce::Rectangle<float> (bounds.getX() + cellWidth * static_cast<float> (i), bounds.getY(),
+                                                  cellWidth, bounds.getHeight()).reduced (1.0f, 1.0f);
+        const bool alive = ((cellBits >> i) & 1) != 0;
+        g.setColour (alive ? UiTheme::led : UiTheme::led.withAlpha (0.12f));
+        g.fillRoundedRectangle (cell, 2.0f);
+        if (i == tap)
+        {
+            g.setColour (tapFlash ? UiTheme::title : UiTheme::accent);
+            g.drawRoundedRectangle (cell.expanded (0.5f), 2.0f, 1.5f);
+        }
+    }
+}
+
+void CellRow::mouseDown (const juce::MouseEvent& e)
+{
+    const int i = juce::jlimit (0, numCells - 1, static_cast<int> (e.position.x / (static_cast<float> (getWidth()) / numCells)));
+    if (onCellClicked != nullptr)
+        onCellClicked (i);
+}
+
 void WaveDisplay::setShapes (float setShape, float setSkew, float liveShape, float liveSkew)
 {
     // Pienet erot eivät näy: ei turhia uudelleenpiirtoja 30 Hz:n ajastimessa.

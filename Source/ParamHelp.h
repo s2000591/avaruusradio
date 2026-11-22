@@ -160,6 +160,18 @@ inline juce::String paramHelp (Param p)
                    "Square: pulse width (narrow <-> wide).";
         case Param::mod1From: case Param::mod2From:
             return "Modulation source.";
+        case Param::flexRule:
+            return "Automaton rule (Wolfram 0-255): how each cell's next state follows from itself and its two neighbours. "
+                   "30 = chaotic, 90 = fractal (Sierpinski), 110 = complex, 184 = traffic flow, 150 = symmetric.";
+        case Param::flexClock:
+            return "Which oscillator clocks the automaton (one generation per rising edge). LO oscillators make slow rhythms.";
+        case Param::flexClockDiv:
+            return "Clock divider: one generation per N clock edges.";
+        case Param::flexTap:
+            return "Tap cell (click a cell in the FLEX panel): when it is alive in a new generation, Trig fires.";
+        case Param::flexTrigTarget:
+            return "What the automaton triggers: envelopes (ENV 1, ENV 2 or both) or RESET of all oscillators. "
+                   "The live cell density is also the MOD source FLEX.";
         case Param::stereoSpread:
             return "Stereo width: the right channel is a second engine with a slightly different tuning "
                    "(a few cents, opposite on odd and even oscillators) and Drift at a different phase. 0 % = mono.";

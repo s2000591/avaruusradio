@@ -112,6 +112,26 @@ private:
 };
 
 // -----------------------------------------------------------------------------
+// CellRow: FLEX-automaatin solut (v2, M-44). Elävät solut palavat; Tap-solu on
+// kehystetty. Solun klikkaus valitsee Tap-solun (onCellClicked).
+// -----------------------------------------------------------------------------
+class CellRow final : public juce::Component,
+                      public juce::SettableTooltipClient
+{
+public:
+    std::function<void (int)> onCellClicked;   // solun indeksi 0..numCells-1
+    void setState (int cells, int tapCell, bool flash);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+
+    static constexpr int numCells = 16;
+
+private:
+    int cellBits = 0, tap = 7;
+    bool tapFlash = false;
+};
+
+// -----------------------------------------------------------------------------
 // LevelMeter: ohut vaakapalkki (VU-mittari, I-038). Taso dB-asteikolla
 // -48…0 dB; nousee heti, laskee rauhallisesti (n. 24 dB/s) ja huipun pito.
 // -----------------------------------------------------------------------------

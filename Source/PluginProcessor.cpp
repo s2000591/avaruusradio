@@ -53,6 +53,10 @@ void AvaruusradioProcessor::resetVoiceState()
     modSmoothed.fill (0.0f);
     for (auto& envelope : envelopes)
         envelope.reset();
+    seedAutomaton();
+    flexDivCounter = 0;
+    flexPreviousClockHigh = false;
+    readFlexParams();
     controlCounter = 0;
     // Molemmat kanavat samaan alkutilaan (Spread 0 = identtiset = mono).
     engine.reset (readEngineParams());
@@ -331,6 +335,13 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
                 { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); }
             for (int s = 0; s < 5; ++s)
                 uiMeters.scanPosition[static_cast<std::size_t> (s)].store (engine.getLiveScanPosition (s));
+
+            // FLEX: asetukset ohjausnopeudella, käsipainikkeet.
+            readFlexParams();
+            if (flexSeedRequest.exchange (false))
+                seedAutomaton();
+            if (flexStepRequest.exchange (false))
+                stepAutomaton();
             updateModulation();
             pushEngineTargets();
         }
@@ -338,6 +349,17 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         // Moottori pyörii aina, myös gaten ollessa kiinni: ääni on kuin
         // radio, jonka voimakkuus vain nostetaan (suunnitelma).
         const float volume = smoothedVolume.getNextValue();
+        // FLEX-automaatin kello: valitun oskillaattorin (L) nouseva reuna, jakajalla.
+        {
+            const bool clockHigh = engine.getOscillatorOutput (flexClockOsc) > 0.0f;
+            if (clockHigh && ! flexPreviousClockHigh && ++flexDivCounter >= flexDivision)
+            {
+                flexDivCounter = 0;
+                stepAutomaton();
+            }
+            flexPreviousClockHigh = clockHigh;
+        }
+
         // Stereo: L ensin, R sen jälkeen (Coupling lukee L:n tämän näytteen lähdöt).
         const float engineSample = engine.renderSample();
         const float engineSampleRight = engineRight.renderSample();
@@ -389,6 +411,10 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
             for (std::size_t e = 0; e < envelopes.size(); ++e)
                 if (msg.getNoteNumber() == envelopeParams[e].triggerNote)
                     triggerEnvelopeNow (e);
+
+            // E0: FLEX-automaatti yksi sukupolvi eteenpäin (soitettava kello).
+            if (msg.getNoteNumber() == flexStepNote)
+                stepAutomaton();
 
             // F0: kaikkien oskillaattorien reset, näytetarkasti (v2 askel 3).
             if (msg.getNoteNumber() == resetAllNote)
@@ -593,7 +619,67 @@ float AvaruusradioProcessor::modSourceValue (int source) const noexcept
         case modAftertouch: return midiAftertouch;
         case modEnv1:       return envelopes[0].getLevel();
         case modEnv2:       return envelopes[1].getLevel();
+        case modFlex:       return flexDensity;
         default:            return 0.0f;
+    }
+}
+
+void AvaruusradioProcessor::readFlexParams() noexcept
+{
+    auto value = [this] (Param p)
+    {
+        return juce::roundToInt (toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load()));
+    };
+    flexRuleValue = juce::jlimit (0, 255, value (Param::flexRule));
+    flexClockOsc  = juce::jlimit (0, numOscillators - 1, value (Param::flexClock));
+    flexDivision  = divValues[static_cast<std::size_t> (juce::jlimit (0, numDivChoices - 1, value (Param::flexClockDiv)))];
+    flexTapCell   = juce::jlimit (1, flexNumCells, value (Param::flexTap)) - 1;
+    flexTarget    = juce::jlimit (0, 4, value (Param::flexTrigTarget));
+}
+
+void AvaruusradioProcessor::seedAutomaton() noexcept
+{
+    flexCells = flexSeedPattern;
+    flexDensity = 1.0f / static_cast<float> (flexNumCells);
+    uiMeters.flexCells.store (flexCells);
+}
+
+void AvaruusradioProcessor::stepAutomaton() noexcept
+{
+    // Uusi sukupolvi: jokaisen solun uusi tila on säännön (0–255) bitti numero
+    // (vasen naapuri, solu itse, oikea naapuri) binäärilukuna 0–7. Reunat yhdessä.
+    std::uint16_t next = 0;
+    for (int i = 0; i < flexNumCells; ++i)
+    {
+        const int left   = (flexCells >> ((i + 1) % flexNumCells)) & 1;
+        const int centre = (flexCells >> i) & 1;
+        const int right  = (flexCells >> ((i + flexNumCells - 1) % flexNumCells)) & 1;
+        const int pattern = (left << 2) | (centre << 1) | right;
+        if ((flexRuleValue >> pattern) & 1)
+            next = static_cast<std::uint16_t> (next | (1u << i));
+    }
+
+    // Kuollut rivi kylvetään uudelleen, ettei automaatti jää hiljaiseksi.
+    flexCells = next != 0 ? next : flexSeedPattern;
+
+    int alive = 0;
+    for (int i = 0; i < flexNumCells; ++i)
+        alive += (flexCells >> i) & 1;
+    flexDensity = static_cast<float> (alive) / static_cast<float> (flexNumCells);
+    uiMeters.flexCells.store (flexCells);
+
+    // Triggeri: Tap-solu elossa tässä sukupolvessa (sarake luetaan rytmiksi).
+    if (((flexCells >> flexTapCell) & 1) == 0)
+        return;
+
+    uiMeters.flexTriggers.fetch_add (1);
+    switch (flexTarget)
+    {
+        case 1: triggerEnvelopeNow (0); break;
+        case 2: triggerEnvelopeNow (1); break;
+        case 3: triggerEnvelopeNow (0); triggerEnvelopeNow (1); break;
+        case 4: engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); break;
+        default: break;
     }
 }
 
