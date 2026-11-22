@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: aaltomuodot (I-075 askel 1): Osc 6 Wave, WAVE 1/2 Shape ja Skew
-    Param::osc6Wave, Param::osc5Wave, Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew,
+    // Testi: aaltomuotonäyttö SET/LIVE ja Shape/Skew modulaatiokohteina (I-075 askeleet 3–4)
+    Param::wave1Shape, Param::wave1Skew, Param::mod1From, Param::mod1To, Param::mod1Amount, Param::osc6Wave,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

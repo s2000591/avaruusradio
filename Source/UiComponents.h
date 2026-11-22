@@ -95,6 +95,23 @@ private:
 };
 
 // -----------------------------------------------------------------------------
+// WaveDisplay: yksi jakso WAVE 1/2 -lohkon aaltomuodosta (v2, I-075).
+// Piirtää "live"-muodon kirkkaana; jos se poikkeaa asetetusta (modulaatio),
+// asetettu muoto näkyy himmeänä taustalla.
+// -----------------------------------------------------------------------------
+class WaveDisplay final : public juce::Component,
+                          public juce::SettableTooltipClient
+{
+public:
+    // Shape 0..1, Skew -1..1. Piirtää uudelleen vain, jos jokin muuttui.
+    void setShapes (float setShape, float setSkew, float liveShape, float liveSkew);
+    void paint (juce::Graphics&) override;
+
+private:
+    float shapeSet = -1.0f, skewSet = 0.0f, shapeLive = -1.0f, skewLive = 0.0f;
+};
+
+// -----------------------------------------------------------------------------
 // LevelMeter: ohut vaakapalkki (VU-mittari, I-038). Taso dB-asteikolla
 // -48…0 dB; nousee heti, laskee rauhallisesti (n. 24 dB/s) ja huipun pito.
 // -----------------------------------------------------------------------------

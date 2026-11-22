@@ -1,6 +1,7 @@
 #include "UiComponents.h"
 #include "DevTestFocus.h"
 #include "ParamHelp.h"
+#include "WaveShape.h"
 
 // =============================================================================
 // AvaruusLookAndFeel
@@ -454,6 +455,62 @@ void XyScope::push (float x, float y)
     writeIndex = (writeIndex + 1) % historyLength;
     count = juce::jmin (count + 1, historyLength);
     repaint();
+}
+
+void WaveDisplay::setShapes (float setShape, float setSkew, float liveShape, float liveSkew)
+{
+    // Pienet erot eivät näy: ei turhia uudelleenpiirtoja 30 Hz:n ajastimessa.
+    auto changed = [] (float a, float b) { return std::abs (a - b) > 0.002f; };
+    if (! changed (setShape, shapeSet) && ! changed (setSkew, skewSet)
+        && ! changed (liveShape, shapeLive) && ! changed (liveSkew, skewLive))
+        return;
+
+    shapeSet = setShape;  skewSet = setSkew;
+    shapeLive = liveShape; skewLive = liveSkew;
+    repaint();
+}
+
+void WaveDisplay::paint (juce::Graphics& g)
+{
+    // Samat näyttövärit kuin Driftin X/Y-näytössä.
+    const juce::Colour screen { 0xff0e1411 }, screenEdge { 0xff23302a }, trace { 0xff7fe0a0 };
+
+    const auto bounds = getLocalBounds().toFloat();
+    g.setColour (screen);
+    g.fillRoundedRectangle (bounds, 4.0f);
+    g.setColour (screenEdge);
+    g.drawRoundedRectangle (bounds.reduced (0.5f), 4.0f, 1.0f);
+
+    const auto area = bounds.reduced (6.0f, 7.0f);
+    g.setColour (trace.withAlpha (0.12f));
+    g.drawHorizontalLine (juce::roundToInt (area.getCentreY()), area.getX(), area.getRight());
+
+    // Yksi jakso: x = vaihe 0..1, y = aalto -1..+1 (ihanteellinen muoto, ei
+    // aliasoinnin estoa -> reunat näkyvät terävinä).
+    auto makePath = [&area] (float shape, float skew)
+    {
+        juce::Path path;
+        const int steps = juce::jmax (2, static_cast<int> (area.getWidth()) * 2);
+        for (int n = 0; n <= steps; ++n)
+        {
+            const double phase = static_cast<double> (n) / steps;
+            const float y = WaveShape::render (phase >= 1.0 ? 0.999999 : phase, 1.0e-5, shape, skew, false);
+            const float px = area.getX() + area.getWidth() * static_cast<float> (phase);
+            const float py = area.getCentreY() - y * area.getHeight() * 0.5f;
+            if (n == 0) path.startNewSubPath (px, py);
+            else        path.lineTo (px, py);
+        }
+        return path;
+    };
+
+    const bool differs = std::abs (shapeLive - shapeSet) > 0.002f || std::abs (skewLive - skewSet) > 0.002f;
+    if (differs)
+    {
+        g.setColour (trace.withAlpha (0.25f));
+        g.strokePath (makePath (shapeSet, skewSet), juce::PathStrokeType (1.0f));
+    }
+    g.setColour (trace);
+    g.strokePath (makePath (shapeLive, skewLive), juce::PathStrokeType (1.5f));
 }
 
 void XyScope::paint (juce::Graphics& g)

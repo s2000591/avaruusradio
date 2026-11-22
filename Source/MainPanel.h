@@ -86,9 +86,13 @@ private:
         Panel* panel = nullptr;
         Knob* shape = nullptr;
         Knob* skew = nullptr;
+        WaveDisplay display;
+        juce::TextButton liveButton { "LIVE" };   // LIVE = modulaatio mukana, SET = asetettu muoto
     };
     std::array<WaveUi, numWaveBlocks> waveUi;
     void layoutWaveBlock (std::size_t w);
+    // Näytöt ajan tasalle (asetettu muoto + modulaatio); offsets = modulaatiolisäykset 0–1-asteikolla.
+    void updateWaveDisplays (const std::array<float, static_cast<std::size_t> (Param::count)>& offsets);
     struct ModUi
     {
         Panel* panel = nullptr;

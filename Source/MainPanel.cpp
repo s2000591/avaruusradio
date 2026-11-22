@@ -68,6 +68,18 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         ui.panel = (w == 0 ? &wave1Panel : &wave2Panel);
         ui.shape = &addKnob (*ui.panel, waveBlockParams[w].shape, "Shape", 30);
         ui.skew  = &addKnob (*ui.panel, waveBlockParams[w].skew, "Skew", 30);
+
+        ui.panel->addAndMakeVisible (ui.display);
+        ui.display.setTooltip ("One cycle of this waveform. Oscillators set to W" + juce::String (static_cast<int> (w) + 1)
+                               + " play it.");
+
+        // SET / LIVE: näytetäänkö asetettu muoto vai modulaation hetkellinen muoto.
+        ui.liveButton.setClickingTogglesState (true);
+        ui.liveButton.setToggleState (true, juce::dontSendNotification);
+        ui.liveButton.setTooltip ("LIVE: the display follows modulation (MOD 1/2) in real time; the set shape stays faint behind it. "
+                                  "SET: shows only the shape set by the knobs.");
+        ui.liveButton.onClick = [&ui] { ui.liveButton.setButtonText (ui.liveButton.getToggleState() ? "LIVE" : "SET"); };
+        ui.panel->addAndMakeVisible (ui.liveButton);
     }
 
     // --- MIDI -------------------------------------------------------------------
@@ -487,10 +499,17 @@ void MainPanel::layoutWaveBlock (std::size_t w)
     auto& ui = waveUi[w];
     auto area = ui.panel->getContentArea();
 
-    // Vasemmalla Shape ja Skew; oikea puoli varattu aaltomuotonäytölle (askel 3).
-    auto knobsArea = area.removeFromLeft (juce::jmin (area.getWidth(), 120));
+    // SET/LIVE-painike otsikkorivin oikeaan reunaan.
+    auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
+                              .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
+    ui.liveButton.setBounds (titleRow.removeFromRight (40));
+
+    // Vasemmalla Shape ja Skew, oikealla aaltomuotonäyttö.
+    auto knobsArea = area.removeFromLeft (juce::jmin (area.getWidth() / 2, 120));
     layoutRow (knobsArea.withSizeKeepingCentre (knobsArea.getWidth(), ui.shape->getPreferredHeight()),
                { ui.shape, ui.skew });
+    area.removeFromLeft (6);
+    ui.display.setBounds (area.withSizeKeepingCentre (area.getWidth(), juce::jmin (area.getHeight(), 64)));
 }
 
 void MainPanel::layoutMidi()
@@ -1349,5 +1368,27 @@ void MainPanel::syncModSlots()
         const float base = state.getRawParameterValue (paramTable[p].id)->load();
         knob->setModulation (modulated[p] ? juce::jlimit (0.0f, 1.0f, base + offsets[p]) : -1.0f);
         modulatedLastFrame[p] = modulated[p];
+    }
+
+    updateWaveDisplays (offsets);
+}
+
+void MainPanel::updateWaveDisplays (const std::array<float, static_cast<std::size_t> (Param::count)>& offsets)
+{
+    // Asetettu arvo nupista; LIVE lisää modulaation (sama laskenta kuin renkaissa).
+    auto values = [this, &offsets] (Param p, bool live)
+    {
+        const float base = state.getRawParameterValue (spec (p).id)->load();
+        const float normalised = live ? juce::jlimit (0.0f, 1.0f, base + offsets[static_cast<std::size_t> (p)]) : base;
+        return toRealValue (spec (p), normalised) / 100.0f;
+    };
+
+    for (std::size_t w = 0; w < waveUi.size(); ++w)
+    {
+        auto& ui = waveUi[w];
+        const auto& params = waveBlockParams[w];
+        const bool live = ui.liveButton.getToggleState();
+        ui.display.setShapes (values (params.shape, false), values (params.skew, false),
+                              values (params.shape, live), values (params.skew, live));
     }
 }
