@@ -72,6 +72,7 @@ private:
     juce::TextButton outputLiveButton;
     Knob* stereoSpread = nullptr;     // v2 stereo
     Knob* stereoCoupling = nullptr;
+    ChoiceCycleButton* monoButton = nullptr;   // STEREO / MONO
     std::array<juce::TextButton, 2> feedbackLiveButtons, feedbackSoloButtons, feedbackMuteButtons;
     void setupLiveButton (juce::TextButton& button, Panel& panel);
     void layoutFeedbackTitleButtons();   // v2 askel 3: kaikkien oskillaattorien vaihe alkuun

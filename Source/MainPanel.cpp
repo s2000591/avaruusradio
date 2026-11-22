@@ -155,6 +155,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     volume     = &addKnob (output, Param::volume, "Volume", 40);
     stereoSpread   = &addKnob (output, Param::stereoSpread, "Spread", 16);
     stereoCoupling = &addKnob (output, Param::stereoCoupling, "Couple", 16);
+    monoButton = cycleButtons.add (new ChoiceCycleButton (state, Param::stereoMono, { "STEREO", "MONO" }));
+    monoButton->setTooltip ("STEREO / MONO: MONO sums left and right into both channels - "
+                            "check how the stereo sound (Spread) works in mono.");
+    output.addAndMakeVisible (monoButton);
 
     // --- TUNER (vaihe 10) ---------------------------------------------------------
     tunerFreq  = &addKnob (tunerPanel, Param::tunerFreq, "Freq", 30);
@@ -462,6 +466,8 @@ void MainPanel::layoutFeedbackTitleButtons()
     auto outputRow = titleRowOf (output);
     outputRow.removeFromRight (22 + 6);
     outputLiveButton.setBounds (outputRow.removeFromRight (40));
+    outputRow.removeFromRight (4);
+    monoButton->setBounds (outputRow.removeFromRight (54));
 
     // Feedback: oikealta S, M, LIVE.
     for (std::size_t k = 0; k < 2; ++k)

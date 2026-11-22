@@ -151,6 +151,7 @@ namespace ParamIDs
     // Versio 2: stereo (22.11.2026, v2 askel 4 / M-34): kaksi moottoria L ja R.
     inline constexpr const char* stereoSpread   = "stereoSpread";
     inline constexpr const char* stereoCoupling = "stereoCoupling";
+    inline constexpr const char* stereoMono     = "stereoMono";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -373,6 +374,7 @@ enum class Param : std::size_t
     env2Amount,
     stereoSpread,
     stereoCoupling,
+    stereoMono,
     count
 };
 
@@ -598,6 +600,8 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // Oletus Spread 0 -> kanavat identtiset (mono) -> vanhat soundit ennallaan.
     { ParamIDs::stereoSpread,   4, "Stereo Spread",   0.0f, 100.0f, 50.0f, 0.0f, 0.0f,  "%", 0.05f },
     { ParamIDs::stereoCoupling, 4, "Stereo Coupling", 0.0f, 100.0f, 50.0f, 0.0f, 50.0f, "%", 0.05f },
+    // MONO: L ja R summataan molempiin kanaviin (monotarkistus, monokäyttö). Oletus STEREO.
+    { ParamIDs::stereoMono,     4, "Stereo / Mono",   0.0f, 1.0f,   0.5f,  1.0f, 0.0f,  "",  0.0f, "STEREO|MONO" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -743,7 +747,7 @@ namespace GroupData
         Param::tap, Param::tapOsc1, Param::tapOsc2, Param::tapOsc3, Param::tapOsc4,
         Param::tapOsc5, Param::tapOsc6, Param::tapAll,
         Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume,
-        Param::stereoSpread, Param::stereoCoupling
+        Param::stereoSpread, Param::stereoCoupling, Param::stereoMono
     };
 
     inline constexpr Param feedbackA[] {

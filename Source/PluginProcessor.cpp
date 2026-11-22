@@ -310,6 +310,9 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
     // jottei kaaosdrone pamahda kerralla täyteen voimakkuuteen (I-080).
     const float riseStep = (droneMode && numHeldNotes == 0) ? std::min (attackStep, droneFadeStep) : attackStep;
 
+    // MONO (v2 stereo): L + R summataan molempiin kanaviin.
+    const bool monoOut = numChannels == 1 || paramValue (Param::stereoMono) >= 0.5f;
+
     for (int i = startSample; i < endSample; ++i)
     {
         // Gate liukuu kohti tavoitetta: ylös Attack-, alas Release-nopeudella.
@@ -357,8 +360,8 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         const float sampleRight = engineSampleRight * gain;
 
         for (int ch = 0; ch < numChannels; ++ch)
-            buffer.setSample (ch, i, numChannels == 1 ? 0.5f * (sample + sampleRight)
-                                                      : (ch == 1 ? sampleRight : sample));
+            buffer.setSample (ch, i, monoOut ? 0.5f * (sample + sampleRight)
+                                             : (ch == 1 ? sampleRight : sample));
     }
 }
 
