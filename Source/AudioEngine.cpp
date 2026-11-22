@@ -51,6 +51,7 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
     fmSmoothingCoefficient = static_cast<float> (1.0 - std::exp (-1.0 / (fmSmoothingSeconds * sampleRate)));
     edgeMaxRampSamples     = static_cast<float> (juce::jmax (1.0, edgeMaxRampSeconds * sampleRate));
     tunerPowerCoefficient  = static_cast<float> (1.0 - std::exp (-1.0 / (0.3 * sampleRate)));
+    dacSlowCoefficient     = static_cast<float> (1.0 - std::exp (-1.0 / (0.1 * sampleRate)));
 }
 
 template <std::size_t N>
@@ -637,6 +638,16 @@ float AudioEngine::renderSample() noexcept
     const float dacStep = dacEdgeSmoother.process (dacTarget, rawMode, edgeMaxRampSamples);
     dacMixOutput = dacStep + slewCoefficient * (dacMixOutput - dacStep);
 
+    // Hidas rekisteri (I-087): kun askeltahti (kello / Clock Div) on alle n. 20 Hz,
+    // DAC:sta kuuluisi vain napsahduksia ja matalaa jytinää -> häivytetään pois
+    // miksauksesta. Takaisinkytkentä, MOD ja DAC Pitch käyttävät DAC:ia edelleen.
+    {
+        const float stepHz = currentFrequencies[static_cast<std::size_t> (registerClock)]
+                             / static_cast<float> (registerClockDiv);
+        const float target = juce::jlimit (0.0f, 1.0f, (stepHz - dacSlowFadeLowHz) / (dacSlowFadeHighHz - dacSlowFadeLowHz));
+        dacSlowGain += dacSlowCoefficient * (target - dacSlowGain);
+    }
+
     // Logiikkasignaali = porttien A ja B keskiarvo. DAC:lla on oma tasonsa,
     // koska sen porrastettu ääni on omanlaisensa ja kuului 1/3-osuutena huonosti.
 
@@ -660,7 +671,7 @@ float AudioEngine::renderSample() noexcept
         oscSignal * juce::jmax (0.0f, smoothedOscLevel.getNextValue() + modDeltas.oscLevel),
         gateEdgeSmoothers[0].out * juce::jmax (0.0f, smoothedGateLevels[0].getNextValue() + modDeltas.gateLevels[0])
             + gateEdgeSmoothers[1].out * juce::jmax (0.0f, smoothedGateLevels[1].getNextValue() + modDeltas.gateLevels[1]),
-        dacMixOutput * juce::jmax (0.0f, smoothedDacLevel.getNextValue() + modDeltas.dacLevel)
+        dacMixOutput * dacSlowGain * juce::jmax (0.0f, smoothedDacLevel.getNextValue() + modDeltas.dacLevel)
     };
 
     // VU-mittarit (I-038): huippu vaihtelevasta osasta – tasajännite (esim.

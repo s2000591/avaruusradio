@@ -109,6 +109,13 @@ struct EngineParams
 class AudioEngine
 {
 public:
+    // Hidas rekisteri (I-087): alle tämän askeltahdin (Hz) DAC:n ääni on pelkkiä
+    // napsahduksia -> DAC jätetään pois miksauksesta (ohjauskäytöt säilyvät).
+    // Häivytys välillä dacSlowFadeLowHz..dacSlowFadeHighHz.
+    static constexpr float dacSlowFadeLowHz = 15.0f;
+    static constexpr float dacSlowFadeHighHz = 25.0f;
+    static constexpr float dacSlowNoticeHz = 20.0f;   // UI:n ilmoitusraja
+
     void prepare (double sampleRate, float frequencySmoothingSeconds,
                   float depthSmoothingSeconds, float levelSmoothingSeconds);
 
@@ -387,6 +394,8 @@ private:
     std::array<AdaptiveEdge, 2> gateEdgeSmoothers;
     AdaptiveEdge dacEdgeSmoother;
     float dacMixOutput = 0.0f;        // pehmennetty porras + Slew (miksaukseen)
+    float dacSlowGain = 1.0f;         // hitaan rekisterin häivytys miksauksesta (I-087)
+    float dacSlowCoefficient = 0.0f;  // n. 100 ms liukuma
     float edgeMaxRampSamples = 1.0f;
     static constexpr double edgeMaxRampSeconds = 0.0015;
 

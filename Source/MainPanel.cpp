@@ -954,6 +954,9 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
 
     if (! dac && ! dacPitch)
         shiftRegister.setInactive (true, "The DAC is not heard: DAC level is 0, DAC Pitch is OFF and the DAC is not used by a feedback path that reaches the output.");
+    else if (registerSlow && ! dacPitch)
+        shiftRegister.setInactive (true, "The register steps slower than 20 Hz, so the DAC is not sent to the mix (it would only click). "
+                                         "Use DAC Pitch or MOD, or make the clock faster.");
     else if (registerStuck)
         shiftRegister.setInactive (true, index (Param::regClock) == index (Param::regData)
             ? "Register bits are not changing: Clock and Data are the same oscillator (the new bit is always 1)."
@@ -1021,10 +1024,22 @@ void MainPanel::updateClockMeter()
         const double hz = static_cast<double> (edges - oldest->edges) / seconds;
 
         text = "CLOCK " + formatFrequency (static_cast<float> (hz));
+        registerSlow = hz < AudioEngine::dacSlowNoticeHz;
     }
 
+    // Hidas rekisteri (I-087): lukema oranssiksi ja selitys tooltipiin.
+    if (registerSlow)
+        text = "SLOW " + text.fromFirstOccurrenceOf (" ", false, false);
+
     if (clockRateLabel.getText() != text)
+    {
         clockRateLabel.setText (text, juce::dontSendNotification);
+        clockRateLabel.setColour (juce::Label::textColourId, registerSlow ? UiTheme::led : UiTheme::value);
+        clockRateLabel.setTooltip (registerSlow
+            ? "The register steps slower than 20 Hz: the DAC would only click, so it is not sent to the mix. "
+              "DAC Pitch, MOD and feedback still use it. Faster Clock or lower Clock Div brings the DAC sound back."
+            : "Real register clock rate (rising edges of the clock oscillator, 2 s average, after FM and feedback)");
+    }
 
     // Tuner-mittari: varoitus vasta, kun filtteri vie yli 12 dB.
     const float tunerDb = processorRef.uiMeters.tunerGainDb.load();

@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: DAC → viritys kvantisoituna (I-084)
-    Param::dacPitchTarget, Param::dacPitchRange, Param::dacPitchScale, Param::regLength, Param::regClockDiv, Param::regLoop,
+    // Testi: hidas rekisteri -> DAC pois miksauksesta (I-087)
+    Param::regClockDiv, Param::regClock, Param::dacLevel, Param::dacPitchTarget,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)
