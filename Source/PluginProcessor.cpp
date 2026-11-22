@@ -48,6 +48,8 @@ void AvaruusradioProcessor::resetVoiceState()
     // parametriarvoihin (ei ramppia vanhoista arvoista).
     modOffset.fill (0.0f);
     modSmoothed.fill (0.0f);
+    for (auto& envelope : envelopes)
+        envelope.reset();
     controlCounter = 0;
     engine.reset (readEngineParams());
     gate = 0.0f;
@@ -355,9 +357,16 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     else if (msg.isAftertouch())
         midiAftertouch = static_cast<float> (msg.getAfterTouchValue()) / 127.0f;
 
-    // Laukaisuoktaavien nuotit eivät vaikuta gateen (v1: eivät tee vielä mitään).
+    // Laukaisuoktaavien nuotit eivät vaikuta gateen. v2: C0 laukaisee ENV 1:n,
+    // D0 ENV 2:n (laukaisunuottien kartta, suunnitelma). E0 varattu FLEXille.
     if ((msg.isNoteOn() || msg.isNoteOff()) && msg.getNoteNumber() < firstGateNote)
+    {
+        if (msg.isNoteOn())
+            for (std::size_t e = 0; e < envelopes.size(); ++e)
+                if (msg.getNoteNumber() == envelopeParams[e].triggerNote)
+                    triggerEnvelopeNow (e);
         return;
+    }
 
     if (msg.isNoteOn())
     {
@@ -553,13 +562,53 @@ float AvaruusradioProcessor::modSourceValue (int source) const noexcept
         case modVelocity:   return midiVelocity;
         case modWheel:      return midiModWheel;
         case modAftertouch: return midiAftertouch;
+        case modEnv1:       return envelopes[0].getLevel();
+        case modEnv2:       return envelopes[1].getLevel();
         default:            return 0.0f;
     }
+}
+
+void AvaruusradioProcessor::triggerEnvelopeNow (std::size_t index) noexcept
+{
+    // DECAY-envelopen Random: huippu arvotaan välille (1 - Random)..1.
+    const auto& params = envelopeParams[index];
+    float peak = 1.0f;
+    if (params.random != Param::count)
+    {
+        const float random = toRealValue (spec (params.random), normalisedValues[static_cast<std::size_t> (params.random)]->load()) / 100.0f;
+        peak = 1.0f - random * envelopeRandom.nextFloat();
+    }
+    envelopes[index].trigger (peak);
 }
 
 void AvaruusradioProcessor::updateModulation() noexcept
 {
     modOffset.fill (0.0f);
+
+    // Parametrit luetaan ilman modulaatiota (ei silmukoita).
+    auto baseValue = [this] (Param p)
+    {
+        return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load());
+    };
+
+    // --- Envelopet (v2 askel 2) ensin, jotta MOD-paikat näkevät tämän askeleen arvon.
+    const double controlSeconds = static_cast<double> (controlInterval) / sampleRate;
+    for (std::size_t e = 0; e < envelopes.size(); ++e)
+    {
+        const auto& params = envelopeParams[e];
+        if (envTriggerRequest[e].exchange (false))
+            triggerEnvelopeNow (e);
+
+        auto seconds = [&baseValue] (Param p) { return p == Param::count ? 0.0 : baseValue (p) * 0.001; };
+        const float level = envelopes[e].process (controlSeconds, seconds (params.attack), seconds (params.hold),
+                                                  seconds (params.decay));
+        uiMeters.envValue[e].store (level);
+
+        // Suora kohde: Amount × taso lisätään kohteen 0–1-arvoon (kuten MOD-paikka).
+        const Param target = modTargetParam (juce::roundToInt (baseValue (params.target)));
+        if (target != Param::count)
+            modOffset[static_cast<std::size_t> (target)] += baseValue (params.amount) / 100.0f * level;
+    }
 
     for (std::size_t k = 0; k < modSlotParams.size(); ++k)
     {

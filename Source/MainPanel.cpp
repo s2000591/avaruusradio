@@ -21,11 +21,13 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 {
     for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
                          &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB,
-                         &mod1Panel, &mod2Panel, &wavesPanel })
+                         &mod1Panel, &mod2Panel, &wavesPanel, &env1Panel, &env2Panel })
         addAndMakeVisible (panel);
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
         setupModSlot (k);
+    for (std::size_t e = 0; e < envUi.size(); ++e)
+        setupEnvelope (e);
 
     // --- DRIFT ------------------------------------------------------------------
     drift.addAndMakeVisible (driftScope);
@@ -350,12 +352,18 @@ void MainPanel::resized()
     modulationRow = area;
     {
         auto row = modulationRow;
-        const int quarter = (row.getWidth() - 3 * gap) / 4;
-        mod1Panel.setBounds (row.removeFromLeft (quarter));
+        // MOD-paneelit kapeammiksi, envelopeille enemmän tilaa (ENV 2:ssa 4 nuppia).
+        const int modWidth = 280;
+        mod1Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
-        mod2Panel.setBounds (row.removeFromLeft (quarter));
+        mod2Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
-        // Oikea puolisko varattu envelopeille ENV 1 / ENV 2 (v2 askel 2).
+        const int envWidth = (row.getWidth() - gap) / 2;
+        env1Panel.setBounds (row.removeFromLeft (envWidth));
+        row.removeFromLeft (gap);
+        env2Panel.setBounds (row);
+        for (std::size_t e = 0; e < envUi.size(); ++e)
+            layoutEnvelope (e);
         for (std::size_t k = 0; k < modUi.size(); ++k)
             layoutModSlot (k);
         for (std::size_t w = 0; w < waveUi.size(); ++w)
@@ -1381,8 +1389,90 @@ void MainPanel::layoutModSlot (std::size_t k)
     layoutRow (area.withSizeKeepingCentre (area.getWidth(), ui.amount->getPreferredHeight()), { ui.amount, ui.smooth });
 }
 
+void MainPanel::setupEnvelope (std::size_t e)
+{
+    auto& ui = envUi[e];
+    const auto& params = envelopeParams[e];
+    ui.panel = (e == 0) ? &env1Panel : &env2Panel;
+
+    setupSmallLabel (ui.toLabel, "TO");
+    ui.toLabel.setJustificationType (juce::Justification::bottomLeft);
+    ui.toLabel.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 9.5f, juce::Font::plain));
+    ui.panel->addAndMakeVisible (ui.toLabel);
+
+    const auto targetNames = juce::StringArray::fromTokens (modTargetChoices, "|", "");
+    for (int i = 0; i < numModTargets; ++i)
+        ui.to.addItem (targetNames[i], i + 1);
+    ui.to.setTooltip ("What the envelope moves. Amount is a share of that knob's full range. "
+                      "The envelope is also a MOD source (ENV " + juce::String (static_cast<int> (e) + 1) + ").");
+    const Param targetParam = params.target;
+    ui.to.onChange = [this, &ui, targetParam]
+    {
+        if (auto* p = state.getParameter (spec (targetParam).id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (toNormalised (spec (targetParam), static_cast<float> (ui.to.getSelectedId() - 1)));
+            p->endChangeGesture();
+        }
+    };
+    ui.panel->addAndMakeVisible (ui.to);
+
+    if (params.attack != Param::count) ui.knobs.push_back (&addKnob (*ui.panel, params.attack, "Att", 24));
+    if (params.hold != Param::count)   ui.knobs.push_back (&addKnob (*ui.panel, params.hold, "Hold", 24));
+    ui.knobs.push_back (&addKnob (*ui.panel, params.decay, "Decay", 24));
+    if (params.random != Param::count) ui.knobs.push_back (&addKnob (*ui.panel, params.random, "Random", 24));
+    ui.knobs.push_back (&addKnob (*ui.panel, params.amount, "Amount", 26));
+
+    const auto noteName = juce::String (params.triggerNote == 0 ? "C0" : "D0");
+    ui.trig.setTooltip ("Trigger the envelope by hand. MIDI note " + noteName + " (trigger octave) triggers it too.");
+    ui.trig.onClick = [this, e] { processorRef.triggerEnvelope (static_cast<int> (e)); };
+    ui.panel->addAndMakeVisible (ui.trig);
+
+    ui.led.setTooltip ("Envelope level");
+    ui.panel->addAndMakeVisible (ui.led);
+}
+
+void MainPanel::layoutEnvelope (std::size_t e)
+{
+    auto& ui = envUi[e];
+    auto area = ui.panel->getContentArea();
+
+    // Otsikkorivin oikeaan reunaan LED ja sen vasemmalle TRIG.
+    auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
+                              .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
+    ui.led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
+    titleRow.removeFromRight (6);
+    ui.trig.setBounds (titleRow.removeFromRight (40));
+
+    // Vasemmalla TO-valikko, oikealla nupit.
+    auto menu = area.removeFromLeft (100);
+    menu = menu.withSizeKeepingCentre (menu.getWidth(), 30);
+    ui.toLabel.setBounds (menu.removeFromTop (11));
+    ui.to.setBounds (menu.removeFromTop (19));
+
+    area.removeFromLeft (4);
+    const int slot = area.getWidth() / juce::jmax (1, static_cast<int> (ui.knobs.size()));
+    for (auto* knob : ui.knobs)
+    {
+        auto cell = area.removeFromLeft (slot);
+        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot, knob->getPreferredWidth()), knob->getPreferredHeight()));
+    }
+}
+
 void MainPanel::syncModSlots()
 {
+    // Envelopet: valikko parametrin mukaan ja LED tason mukaan.
+    for (std::size_t e = 0; e < envUi.size(); ++e)
+    {
+        auto& ui = envUi[e];
+        const int to = juce::roundToInt (toRealValue (spec (envelopeParams[e].target),
+                                                      state.getRawParameterValue (spec (envelopeParams[e].target).id)->load()));
+        const int toId = (to >= 0 && to < numModTargets) ? to + 1 : 1;
+        if (ui.to.getSelectedId() != toId)
+            ui.to.setSelectedId (toId, juce::dontSendNotification);
+        ui.led.setBrightness (processorRef.uiMeters.envValue[e].load());
+    }
+
     for (std::size_t k = 0; k < modUi.size(); ++k)
     {
         auto& ui = modUi[k];
@@ -1427,6 +1517,23 @@ void MainPanel::syncModSlots()
 
         const auto t = static_cast<std::size_t> (target);
         offsets[t] += real (slot.amount) / 100.0f * processorRef.uiMeters.modValue[k].load();
+        modulated[t] = true;
+    }
+
+    // Envelopejen suorat kohteet samalla tavalla.
+    for (std::size_t e = 0; e < envelopeParams.size(); ++e)
+    {
+        const auto& params = envelopeParams[e];
+        auto real = [this] (Param p)
+        {
+            return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
+        };
+        const Param target = modTargetParam (juce::roundToInt (real (params.target)));
+        if (target == Param::count)
+            continue;
+
+        const auto t = static_cast<std::size_t> (target);
+        offsets[t] += real (params.amount) / 100.0f * processorRef.uiMeters.envValue[e].load();
         modulated[t] = true;
     }
 

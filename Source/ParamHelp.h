@@ -160,6 +160,20 @@ inline juce::String paramHelp (Param p)
                    "Square: pulse width (narrow <-> wide).";
         case Param::mod1From: case Param::mod2From:
             return "Modulation source.";
+        case Param::env1Decay: case Param::env2Decay:
+            return "Decay time: the envelope falls exponentially and reaches -60 dB in this time.";
+        case Param::env2Attack:
+            return "Attack time: linear rise from the current level to the peak (a new trigger never jumps to zero).";
+        case Param::env2Hold:
+            return "Hold time: the envelope stays at its peak before the decay.";
+        case Param::env1Random:
+            return "Random peak height per trigger: 0 % = every hit full, 100 % = anything from zero to full. "
+                   "Keeps repeated hits alive.";
+        case Param::env1Target: case Param::env2Target:
+            return "Envelope target (the same list as in MOD). The envelope is also a MOD source, so it can move a second target.";
+        case Param::env1Amount: case Param::env2Amount:
+            return "Envelope depth, +/- 100 % of the target knob's full range. Negative = the hit moves the target down. "
+                   "The hit is added after the knob smoothing, so fast envelopes stay sharp.";
         case Param::mod1To: case Param::mod2To:
             return "Modulation target.";
         default:

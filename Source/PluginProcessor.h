@@ -8,6 +8,7 @@
 #include "AudioEngine.h"
 #include "Presets.h"
 #include "ScopeBuffer.h"
+#include "Envelope.h"
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
@@ -66,6 +67,13 @@ public:
     // Solo (kuuntelutyökalu): ei parametri, ei tallennu, ei automaatiota.
     // Soolattu lähde kuuluu vähintään 50 %:n tasolla, muut mykistetään.
     enum SoloSource { soloTap = 0, soloGateA, soloGateB, soloDac, numSoloSources };
+
+    // Envelopen käsilaukaisu (TRIG-painike, I-076): UI asettaa, äänisäie kuittaa.
+    void triggerEnvelope (int index) noexcept
+    {
+        if (index >= 0 && index < numEnvelopes)
+            envTriggerRequest[static_cast<std::size_t> (index)].store (true);
+    }
     std::array<std::atomic<bool>, numSoloSources> solo {};
 
     // Mute (kuuntelutyökalu kuten solo, ei tallennu). Indeksit = SoloSource;
@@ -115,6 +123,9 @@ public:
         // Modulaatiopaikkojen (MOD 1/2) pehmennetty lähdearvo (-1..1) paneelien LEDeille
         // ja moduloitujen nuppien renkaille.
         std::array<std::atomic<float>, numModSlots> modValue {};
+
+        // Envelopejen taso 0..1 (paneelien LEDit ja moduloitujen nuppien renkaat).
+        std::array<std::atomic<float>, numEnvelopes> envValue {};
 
         // VU-mittarit (I-038): Osc, Logic, DAC – suurin huippu edellisen UI-luvun jälkeen.
         std::array<std::atomic<float>, 3> sourcePeak {};
@@ -168,6 +179,12 @@ private:
     std::array<float, static_cast<std::size_t> (Param::count)> modOffset {};
     std::array<float, numModSlots> modSmoothed {};
     float midiVelocity = 0.0f, midiModWheel = 0.0f, midiAftertouch = 0.0f;   // 0..1
+
+    // Envelopet (v2 askel 2): ajetaan ohjausnopeudella updateModulationissa.
+    std::array<Envelope, numEnvelopes> envelopes;
+    std::array<std::atomic<bool>, numEnvelopes> envTriggerRequest {};
+    juce::Random envelopeRandom { 20261122 };   // DECAY-envelopen Random (huipun arvonta)
+    void triggerEnvelopeNow (std::size_t index) noexcept;
 
     // Suurin amplitudi Volume 100 %:lla: -12 dBFS = 0,25 (21.11.2026, M-33;
     // aiemmin -24 dBFS, liian hiljainen: lähes kaikki presetit Volume 100 %:ssa).

@@ -107,6 +107,22 @@ private:
         Led led;                   // lähteen hetkellinen arvo
     };
     std::array<ModUi, numModSlots> modUi;
+
+    // --- Envelopet ENV 1 DECAY / ENV 2 AHD (v2 askel 2) ---------------------------
+    Panel env1Panel { "ENV 1 DECAY" };
+    Panel env2Panel { "ENV 2 AHD" };
+    struct EnvUi
+    {
+        Panel* panel = nullptr;
+        juce::Label toLabel;
+        juce::ComboBox to;                         // kohde (sama lista kuin MOD To)
+        std::vector<Knob*> knobs;                  // aikanupit (+ Random) ja Amount
+        juce::TextButton trig { "TRIG" };          // käsilaukaisu (I-076)
+        Led led;                                   // envelopen taso
+    };
+    std::array<EnvUi, numEnvelopes> envUi;
+    void setupEnvelope (std::size_t e);
+    void layoutEnvelope (std::size_t e);
     void setupModSlot (std::size_t k);
     void layoutModSlot (std::size_t k);
     void syncModSlots();   // parametrit -> valikot (DAW, presetit) ja LEDit
