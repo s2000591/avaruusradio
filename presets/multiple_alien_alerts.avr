@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<AvaruusradioState stateVersion="1" program="7" presetName="multiple_alien_aletrts3">
+<AvaruusradioState stateVersion="1" program="7" presetName="multiple_alien_alerts">
   <PARAM id="volume" value="1.0"/>
   <PARAM id="attack" value="0.2277760803699493"/>
   <PARAM id="chaos" value="0.5"/>
@@ -88,47 +88,4 @@
   <PARAM id="tunerFreq" value="0.5839999914169312"/>
   <PARAM id="tunerMode" value="0.4520000219345093"/>
   <PARAM id="tunerReso" value="0.1759999692440033"/>
-  <PARAM id="dacPitchRange" value="0.5"/>
-  <PARAM id="dacPitchScale" value="0.6000000238418579"/>
-  <PARAM id="dacPitchTarget" value="0.0"/>
-  <PARAM id="env1Amount" value="0.75"/>
-  <PARAM id="env1Decay" value="0.5403459668159485"/>
-  <PARAM id="env1Random" value="0.0"/>
-  <PARAM id="env1Target" value="0.1904762089252472"/>
-  <PARAM id="env2Amount" value="0.2508000433444977"/>
-  <PARAM id="env2Attack" value="0.6163285970687866"/>
-  <PARAM id="env2Decay" value="0.6702107787132263"/>
-  <PARAM id="env2Hold" value="0.0"/>
-  <PARAM id="env2Target" value="0.222222238779068"/>
-  <PARAM id="flexClock" value="0.0"/>
-  <PARAM id="flexClockDiv" value="0.125"/>
-  <PARAM id="flexRule" value="0.2424471080303192"/>
-  <PARAM id="flexTap" value="0.4666666686534882"/>
-  <PARAM id="flexTrigTarget" value="0.25"/>
-  <PARAM id="fmMode" value="0.0"/>
-  <PARAM id="mixMode" value="0.0"/>
-  <PARAM id="mod1Amount" value="0.5"/>
-  <PARAM id="mod1From" value="0.0"/>
-  <PARAM id="mod1Smooth" value="0.133756622672081"/>
-  <PARAM id="mod1To" value="0.0"/>
-  <PARAM id="mod2Amount" value="0.5"/>
-  <PARAM id="mod2From" value="0.0"/>
-  <PARAM id="mod2Smooth" value="0.133756622672081"/>
-  <PARAM id="mod2To" value="0.0"/>
-  <PARAM id="osc1Wave" value="0.0"/>
-  <PARAM id="osc2Wave" value="0.0"/>
-  <PARAM id="osc3Wave" value="0.0"/>
-  <PARAM id="osc4Wave" value="0.0"/>
-  <PARAM id="osc5Wave" value="0.0"/>
-  <PARAM id="osc6Wave" value="0.0"/>
-  <PARAM id="regClockDiv" value="0.0"/>
-  <PARAM id="regDataDiv" value="0.0"/>
-  <PARAM id="regLength" value="1.0"/>
-  <PARAM id="stereoCoupling" value="0.5"/>
-  <PARAM id="stereoMono" value="0.0"/>
-  <PARAM id="stereoSpread" value="0.0"/>
-  <PARAM id="wave1Shape" value="0.5"/>
-  <PARAM id="wave1Skew" value="0.5"/>
-  <PARAM id="wave2Shape" value="0.5"/>
-  <PARAM id="wave2Skew" value="0.0"/>
 </AvaruusradioState>

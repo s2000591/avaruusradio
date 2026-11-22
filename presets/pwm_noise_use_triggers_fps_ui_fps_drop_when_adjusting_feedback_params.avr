@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<AvaruusradioState stateVersion="1" program="9" presetName="pwn_noise_use_triggers_fps_ui_fps_drop_when_adjusting_feedback_params">
+<AvaruusradioState stateVersion="1" program="9" presetName="pwm_noise_use_triggers_fps_ui_fps_drop_when_adjusting_feedback_params">
   <PARAM id="volume" value="1.0"/>
   <PARAM id="attack" value="0.7222273349761963"/>
   <PARAM id="chaos" value="0.1500000059604645"/>

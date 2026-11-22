@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<AvaruusradioState stateVersion="1" program="7" presetName="chittering_and_perioidic_drill">
+<AvaruusradioState stateVersion="1" program="7" presetName="chittering_and_periodic_drill">
   <PARAM id="volume" value="1.0"/>
   <PARAM id="attack" value="0.2277760803699493"/>
   <PARAM id="chaos" value="0.5"/>
