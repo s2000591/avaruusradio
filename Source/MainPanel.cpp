@@ -789,6 +789,10 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
     scanGlowFade = activeScanGlow < 0 ? 0.0f
                  : static_cast<float> (juce::jlimit (0.0, 1.0, 1.0 - (sinceChange - 800.0) / 600.0));
 
+    std::vector<juce::Component*> dirty;
+    for (const auto& [target, weight] : scanGlowTargets)
+        dirty.push_back (target);
+
     scanGlowTargets.clear();
     if (scanGlowFade > 0.0f)
     {
@@ -823,7 +827,48 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
         return;   // ei mitään piirrettävää eikä poistettavaa
     }
 
-    repaint();
+    for (const auto& [target, weight] : scanGlowTargets)
+        dirty.push_back (target);
+    repaintOverlay (dirty, 6);
+}
+
+juce::Rectangle<int> MainPanel::overlayArea (const juce::Component* target, int margin) const
+{
+    return getLocalArea (target, target->getLocalBounds()).expanded (margin);
+}
+
+void MainPanel::repaintOverlay (const std::vector<juce::Component*>& components, int margin)
+{
+    // Kunkin kohteen alue erikseen (JUCE yhdistää alueet itse).
+    for (auto* c : components)
+        if (c != nullptr)
+            repaint (overlayArea (c, margin));
+}
+
+void MainPanel::updateWaveUsage()
+{
+    // Mitkä aallot ovat jonkin oskillaattorin valintana (SQR = 0, W1 = 1, W2 = 2).
+    std::array<bool, numWaveBlocks> used {};
+    for (auto p : oscWaveParams)
+    {
+        const int wave = juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load()));
+        if (wave >= 1 && wave <= numWaveBlocks)
+            used[static_cast<std::size_t> (wave - 1)] = true;
+    }
+
+    const bool any = std::any_of (used.begin(), used.end(), [] (bool u) { return u; });
+    wavesPanel.setInactive (! any, "No oscillator plays W1 or W2: set an oscillator's SQR button to W1 or W2.");
+
+    // Jos vain toinen on käytössä: käyttämättömän valintanappi ja nupit himmeinä.
+    for (std::size_t w = 0; w < waveUi.size(); ++w)
+    {
+        const float alpha = (! any || used[w]) ? 1.0f : 0.4f;
+        waveSelectButtons[w].setAlpha (alpha);
+        auto& ui = waveUi[w];
+        for (juce::Component* c : { static_cast<juce::Component*> (ui.shape), static_cast<juce::Component*> (ui.skew),
+                                    static_cast<juce::Component*> (&ui.display) })
+            c->setAlpha (alpha);
+    }
 }
 
 std::vector<float> MainPanel::updateScanLeds (Param positionParam, std::span<const Param> selectParams,
@@ -1212,7 +1257,12 @@ void MainPanel::updateRoles()
     }
 
     if (hoveredOsc >= 0)
-        repaint();   // korostuksen kehykset seuraavat muutoksia
+    {
+        // Korostuksen kehykset seuraavat muutoksia: vain kehysten alue uudelleen.
+        auto dirty = roleTargets[static_cast<std::size_t> (hoveredOsc)];
+        dirty.push_back (oscKnobs[static_cast<std::size_t> (hoveredOsc)]);
+        repaintOverlay (dirty, 4);
+    }
 }
 
 void MainPanel::mouseEnter (const juce::MouseEvent& e)
@@ -1549,6 +1599,7 @@ void MainPanel::syncModSlots()
     }
 
     updateWaveDisplays (offsets);
+    updateWaveUsage();
 }
 
 void MainPanel::updateWaveDisplays (const std::array<float, static_cast<std::size_t> (Param::count)>& offsets)

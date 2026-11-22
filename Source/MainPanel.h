@@ -159,6 +159,12 @@ private:
     int activeScanGlow = -1;
     double scanGlowChangedMs = -1.0e9;
     std::vector<std::pair<juce::Component*, float>> scanGlowTargets;
+
+    // Suorituskyky (22.11.2026): piirretään uudelleen vain kehysten/hehkujen alue,
+    // ei koko pääpaneelia 30 kertaa sekunnissa (UI:n ruudunpäivitys putosi).
+    juce::Rectangle<int> overlayArea (const juce::Component* target, int margin) const;
+    void repaintOverlay (const std::vector<juce::Component*>& components, int margin);
+    void updateWaveUsage();   // WAVES himmeäksi, jos mikään oskillaattori ei soita W1/W2
     float scanGlowFade = 0.0f;
     void updateScanGlow (const std::vector<float>& tapWeights, const std::vector<bool>& tapSelected,
                          const std::array<std::vector<float>, 4>& feedbackWeights);
