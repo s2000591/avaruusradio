@@ -140,7 +140,9 @@ void AudioEngine::updateSlewCoefficient() noexcept
         return;
     }
 
-    const double clockHz = juce::jmax (0.05, static_cast<double> (currentFrequencies[static_cast<std::size_t> (registerClock)]));
+    // Clock Div hidastaa askeleita -> slew'n aikavakio pitenee samassa suhteessa.
+    const double clockHz = juce::jmax (0.05, static_cast<double> (currentFrequencies[static_cast<std::size_t> (registerClock)]))
+                           / registerClockDiv;
     const double timeConstant = registerSlew * (1.0 / clockHz) / 3.0;
     slewCoefficient = static_cast<float> (std::exp (-1.0 / (timeConstant * sampleRate)));
 }
@@ -218,6 +220,10 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
     registerBits = 0;
     previousClockHigh = false;
+    clockDivCounter = 0;
+    dataDivCounter = 0;
+    previousDataHigh = false;
+    dividedDataHigh = false;
     dacOutput = -1.0f;   // = DAC-arvo, kun kaikki bitit ovat 0
     random.setSeed (randomSeed);
 
@@ -246,6 +252,9 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     registerClock = params.registerClock;
     registerData = params.registerData;
     registerLoop = params.registerLoop;
+    registerClockDiv = juce::jmax (1, params.registerClockDiv);
+    registerDataDiv  = juce::jmax (1, params.registerDataDiv);
+    registerLength   = juce::jlimit (2, 8, params.registerLength);
 
     registerSlew = params.registerSlew;
     updateSlewCoefficient();
@@ -542,7 +551,26 @@ float AudioEngine::renderSample() noexcept
     // siirtyvät askeleen vasemmalle ja uusi bitti luetaan data-oskillaattorista.
     const bool clockHigh = squareOutputs[static_cast<std::size_t> (registerClock)] > 0.0f;
 
+    // Data Div (I-081): jaettu data on hidas kantti, jonka jakso = N datajaksoa
+    // (ylhäällä ensimmäiset puolet reunoista). 1:1 = alkuperäinen data.
+    const bool dataHigh = squareOutputs[static_cast<std::size_t> (registerData)] > 0.0f;
+    if (dataHigh && ! previousDataHigh)
+    {
+        dataDivCounter = (dataDivCounter + 1) % registerDataDiv;
+        dividedDataHigh = dataDivCounter < (registerDataDiv + 1) / 2;
+    }
+    previousDataHigh = dataHigh;
+    const bool dataBit = registerDataDiv <= 1 ? dataHigh : dividedDataHigh;
+
+    // Clock Div (I-081): siirto vain joka N:nnellä nousevalla reunalla.
+    bool shiftNow = false;
     if (clockHigh && ! previousClockHigh)
+    {
+        clockDivCounter = (clockDivCounter + 1) % registerClockDiv;
+        shiftNow = clockDivCounter == 0;
+    }
+
+    if (shiftNow)
     {
         ++registerClockEdges;
         // Loop (Turing Machine -tyyli): todennäköisyydellä registerLoop uusi
@@ -551,8 +579,8 @@ float AudioEngine::renderSample() noexcept
         //   100 % = kuvio lukittuu: samat 8 bittiä kiertävät ikuisesti
         //   välissä kuvio on "melkein toistuva" ja muuttuu hitaasti.
         // (Alkuperäinen XOR-kierrätys kuului huonosti, ks. viritysmuistiinpanot.)
-        const bool lastBit = (registerBits & 0x80) != 0;
-        const bool dataBit = squareOutputs[static_cast<std::size_t> (registerData)] > 0.0f;
+        // Length (I-083): "viimeinen" bitti on Length - 1 -> lyhyt silmukka.
+        const bool lastBit = ((registerBits >> (registerLength - 1)) & 1) != 0;
 
         const bool recycle = registerLoop > 0.0f && random.nextFloat() < registerLoop;
         const bool newBit = recycle ? lastBit : dataBit;
@@ -563,7 +591,9 @@ float AudioEngine::renderSample() noexcept
     previousClockHigh = clockHigh;
 
     // --- DAC: 8 bittiä luvuksi 0–255 -> -1..+1, slew pehmentää portaat -----
-    const float dacTarget = static_cast<float> (registerBits) / 255.0f * 2.0f - 1.0f;
+    // DAC lukee Length alinta bittiä täydelle alueelle (2 bittiä = 4 tasoa).
+    const int dacMax = (1 << registerLength) - 1;
+    const float dacTarget = static_cast<float> (registerBits & dacMax) / static_cast<float> (dacMax) * 2.0f - 1.0f;
     dacOutput = dacTarget + slewCoefficient * (dacOutput - dacTarget);
 
     // Miksaukseen menevä versio: CLEAN pehmentää portaat (kuten porttien reunat),

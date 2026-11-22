@@ -125,6 +125,9 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                       &addKnob (shiftRegister, Param::regData, "Data", 26),
                       &addKnob (shiftRegister, Param::regLoop, "Loop", 26),
                       &addKnob (shiftRegister, Param::regSlew, "Slew", 26) };
+    clockDivKnob = &addKnob (shiftRegister, Param::regClockDiv, "Div", 20);
+    dataDivKnob  = &addKnob (shiftRegister, Param::regDataDiv, "Div", 20);
+    lengthKnob   = &addKnob (shiftRegister, Param::regLength, "Length", 26);
     for (auto& bitLed : registerBitLeds)
     {
         shiftRegister.addAndMakeVisible (bitLed);
@@ -398,7 +401,9 @@ void MainPanel::layoutRegister()
     clockRateLabel.setBounds (titleRow.removeFromRight (100));
 
     auto area = shiftRegister.getContentArea();
-    layoutRow (area, { registerKnobs[0], registerKnobs[1], registerKnobs[2], registerKnobs[3] });
+    // Clock | Div | Data | Div | Loop | Length | Slew – jakajat tulonsa vieressä.
+    layoutRow (area, { registerKnobs[0], clockDivKnob, registerKnobs[1], dataDivKnob,
+                       registerKnobs[2], lengthKnob, registerKnobs[3] });
 }
 
 void MainPanel::layoutFeedback (int index)
@@ -640,9 +645,16 @@ void MainPanel::timerCallback()
 
     // Rekisterin bitit: vasemmalla vanhin (bitti 7), oikealla uusin (bitti 0)
     // -> uudet bitit tulevat oikealta ja liukuvat vasemmalle.
+    // Length: käyttämättömät (vasemmanpuoleiset) bitit himmeinä.
     const int bits = meters.registerBits.load();
+    const int length = 2 + juce::jlimit (0, 6, juce::roundToInt (toRealValue (spec (Param::regLength),
+                           state.getRawParameterValue (spec (Param::regLength).id)->load())));
     for (int i = 0; i < 8; ++i)
-        registerBitLeds[static_cast<std::size_t> (i)].setBrightness (((bits >> (7 - i)) & 1) != 0 ? 1.0f : 0.0f);
+    {
+        auto& bitLed = registerBitLeds[static_cast<std::size_t> (i)];
+        bitLed.setBrightness (((bits >> (7 - i)) & 1) != 0 ? 1.0f : 0.0f);
+        bitLed.setAlpha (7 - i < length ? 1.0f : 0.3f);
+    }
 
     // Tap: infraääni-oskillaattorit (perustaajuus < 20 Hz) ohitetaan moottorissa
     // (I-030) -> LED katkoviivaisena ja painot lasketaan ilman niitä.

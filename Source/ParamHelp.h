@@ -86,6 +86,15 @@ inline juce::String paramHelp (Param p)
         case Param::regLoop:
             return "Loop: chance that the register repeats its own pattern instead of reading new Data. "
                    "0 % = always changing, 100 % = locked loop, in between = slowly mutating.";
+        case Param::regClockDiv:
+            return "Clock divider: the register steps only on every Nth clock edge. "
+                   "Slows the register without changing the clock oscillator.";
+        case Param::regDataDiv:
+            return "Data divider: the Data signal is divided into a slower square (one cycle per N data cycles). "
+                   "Higher = longer runs of equal bits, slower-changing patterns.";
+        case Param::regLength:
+            return "Register length (2-8 bits): Loop recycles only the last Length bits and the DAC reads them "
+                   "(2 bits = 4 levels). Short lengths make short, recognisable repeating patterns.";
         case Param::regSlew:
             return "Slew: smooths the DAC steps, relative to the clock: 0 % = sharp steps, "
                    "100 % = each step just glides into the next. Works the same at any clock rate.";

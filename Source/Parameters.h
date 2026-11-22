@@ -126,6 +126,11 @@ namespace ParamIDs
 
     // Versio 2: FM-tyyppi EXP / LIN / TZ (22.11.2026, I-079).
     inline constexpr const char* fmMode     = "fmMode";
+
+    // Versio 2: rekisterin parannukset (22.11.2026, I-081, I-083).
+    inline constexpr const char* regClockDiv = "regClockDiv";
+    inline constexpr const char* regDataDiv  = "regDataDiv";
+    inline constexpr const char* regLength   = "regLength";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -189,6 +194,13 @@ inline constexpr const char* gateTypeChoices = "XOR|XNOR|AND|NAND|OR|NOR";   // 
 inline constexpr const char* offOnChoices    = "OFF|ON";                     // 0 = OFF, 1 = ON
 inline constexpr const char* rangeChoices    = "LO|HI";                      // 0 = LO, 1 = HI
 inline constexpr const char* waveChoices     = "SQR|W1|W2";                  // 0 = kantti (v1), 1 = WAVE 1, 2 = WAVE 2
+
+// Rekisterin tulojen jakajat (I-081): näyttönimi ja jakaja samassa järjestyksessä.
+inline constexpr const char* divChoices      = "1:1|/2|/3|/4|/5|/6|/8|/12|/16";
+inline constexpr int divValues[] { 1, 2, 3, 4, 5, 6, 8, 12, 16 };
+inline constexpr int numDivChoices = 9;
+// Rekisterin pituus (I-083): 2–8 bittiä, indeksi 0 = 2 bittiä.
+inline constexpr const char* lengthChoices   = "2|3|4|5|6|7|8";
 
 // Takaisinkytkennän lähteet (Trace) ja kohteet (Path) skannausjärjestyksessä.
 inline constexpr const char* fbSourceNames   = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC";
@@ -321,6 +333,9 @@ enum class Param : std::size_t
     wave2Shape,
     wave2Skew,
     fmMode,
+    regClockDiv,
+    regDataDiv,
+    regLength,
     count
 };
 
@@ -513,6 +528,14 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // TZ = lineaarinen through-zero (taajuus saa mennä negatiiviseksi).
     // Oletus EXP -> vanhat soundit ennallaan.
     { ParamIDs::fmMode,       4,   "FM Mode",      0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    "EXP|LIN|TZ" },
+
+    // Rekisteri (I-081, I-083). Oletukset 1:1 ja 8 bittiä -> vanhat soundit ennallaan.
+    // Clock Div: rekisteri siirtyy vain joka N:nnellä kellon reunalla.
+    // Data Div: datasignaali jaetaan (N data-jaksoa = yksi hidas kantti).
+    // Length: Loop kierrättää vain Length viimeistä bittiä, DAC lukee ne (täysi alue).
+    { ParamIDs::regClockDiv,  4,   "Register Clock Div", 0.0f, 8.0f, 4.0f,  1.0f, 0.0f,   "",   0.0f,    divChoices },
+    { ParamIDs::regDataDiv,   4,   "Register Data Div",  0.0f, 8.0f, 4.0f,  1.0f, 0.0f,   "",   0.0f,    divChoices },
+    { ParamIDs::regLength,    4,   "Register Length",    0.0f, 6.0f, 3.0f,  1.0f, 6.0f,   "",   0.0f,    lengthChoices },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -640,7 +663,8 @@ namespace GroupData
         Param::gateBIn1, Param::gateBIn2, Param::gateBType
     };
 
-    inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew };
+    inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew,
+                                           Param::regClockDiv, Param::regDataDiv, Param::regLength };
 
     inline constexpr Param modulation[] {
         Param::mod1From, Param::mod1To, Param::mod1Amount, Param::mod1Smooth,

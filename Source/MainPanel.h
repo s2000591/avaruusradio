@@ -180,6 +180,9 @@ private:
     std::array<Knob*, 3> gateAKnobs {};   // In 1, In 2, Type
     std::array<Knob*, 3> gateBKnobs {};
     std::array<Knob*, 4> registerKnobs {}; // Clock, Data, Loop, Slew
+    Knob* clockDivKnob = nullptr;           // I-081
+    Knob* dataDivKnob = nullptr;
+    Knob* lengthKnob = nullptr;             // I-083
     std::array<Led, 8> registerBitLeds;
 
     // Kellomittari (I-039): todellinen kellotaajuus, keskiarvo n. 2 s.

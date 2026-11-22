@@ -47,6 +47,9 @@ struct EngineParams
     int registerData = 1;
     float registerLoop = 0.0f;   // todennäköisyys 0..1
     float registerSlew = 0.0f;   // DAC-liukuma 0..1 yhden askeleen pituudesta (I-044)
+    int registerClockDiv = 1;    // siirto joka N:nnellä kellon reunalla (I-081)
+    int registerDataDiv = 1;     // data jaetaan N:llä (I-081)
+    int registerLength = 8;      // 2–8 bittiä (I-083)
 
     float oscLevel = 1.0f;     // 0..1
     // Porttien tasot erikseen (solo vaatii): normaalisti kumpikin = Logic Level / 2,
@@ -244,6 +247,13 @@ private:
     int registerClock = 0;
     int registerData = 1;
     float registerLoop = 0.0f;
+
+    // Jakajat (I-081) ja pituus (I-083).
+    int registerClockDiv = 1, registerDataDiv = 1, registerLength = 8;
+    int clockDivCounter = 0;          // kellon reunat edellisestä siirrosta
+    int dataDivCounter = 0;           // datan nousevat reunat (jaettu data)
+    bool previousDataHigh = false;
+    bool dividedDataHigh = false;     // jaettu datasignaali
 
     float dacOutput = 0.0f;           // liukuva DAC-lähtö -1..+1
     float slewCoefficient = 0.0f;     // 0 = ei liukumaa

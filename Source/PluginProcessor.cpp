@@ -150,6 +150,15 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.registerLoop   = paramValue (Param::regLoop) / 100.0f;
     params.registerSlew   = paramValue (Param::regSlew) / 100.0f;
 
+    // Jakajat ja pituus (I-081, I-083): valintaindeksi -> arvo.
+    auto divOf = [this] (Param p)
+    {
+        return divValues[static_cast<std::size_t> (juce::jlimit (0, numDivChoices - 1, juce::roundToInt (paramValue (p))))];
+    };
+    params.registerClockDiv = divOf (Param::regClockDiv);
+    params.registerDataDiv  = divOf (Param::regDataDiv);
+    params.registerLength   = 2 + juce::jlimit (0, 6, juce::roundToInt (paramValue (Param::regLength)));
+
     // Lähtötasot prosentteina -> 0..1.
     const float oscLevel   = paramValue (Param::oscLevel) / 100.0f;
     const float logicLevel = paramValue (Param::logicLevel) / 100.0f;
