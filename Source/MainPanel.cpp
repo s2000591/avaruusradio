@@ -867,7 +867,8 @@ void MainPanel::updateWaveUsage()
         auto& ui = waveUi[w];
         for (juce::Component* c : { static_cast<juce::Component*> (ui.shape), static_cast<juce::Component*> (ui.skew),
                                     static_cast<juce::Component*> (&ui.display) })
-            c->setAlpha (alpha);
+            if (c != nullptr)   // konstruktorissa nupit eivät ole vielä olemassa (syncModSlots)
+                c->setAlpha (alpha);
     }
 }
 
