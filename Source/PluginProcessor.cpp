@@ -208,6 +208,7 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     droneMode = juce::roundToInt (paramValue (Param::gateMode)) == 1;
     attackStep  = static_cast<float> (1000.0 / (paramValue (Param::attack)  * sampleRate));
     releaseStep = static_cast<float> (1000.0 / (paramValue (Param::release) * sampleRate));
+    droneFadeStep = static_cast<float> (1.0 / (droneFadeInSeconds * sampleRate));
 
     // Näytetarkka MIDI: piirretään ääni tapahtumaan asti, sitten käsitellään se.
     int position = 0;
@@ -276,11 +277,15 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
     const float target = (droneMode || numHeldNotes > 0) ? 1.0f : 0.0f;
     const int numChannels = buffer.getNumChannels();
 
+    // DRONE ilman nuottia: nousu vähintään 4 s (käynnistys ja GATE -> DRONE),
+    // jottei kaaosdrone pamahda kerralla täyteen voimakkuuteen (I-080).
+    const float riseStep = (droneMode && numHeldNotes == 0) ? std::min (attackStep, droneFadeStep) : attackStep;
+
     for (int i = startSample; i < endSample; ++i)
     {
         // Gate liukuu kohti tavoitetta: ylös Attack-, alas Release-nopeudella.
         if (gate < target)
-            gate = std::min (gate + attackStep, target);
+            gate = std::min (gate + riseStep, target);
         else if (gate > target)
             gate = std::max (gate - releaseStep, target);
 

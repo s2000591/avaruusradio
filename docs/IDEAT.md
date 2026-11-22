@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-080**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-081**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -103,6 +103,7 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-071 Solo- ja mute-painikkeiden hidas välkkyminen** (21.11.2026, kehittäjä; myös `presets/needs_visual_cue_that_solo_or_mute_is_on_evolving_preset.avr`) – päällä oleva solo/mute unohtuu helposti → hidas välkkyminen (toteutus: läpinäkyvyys sykkii 0,45–1,0 n. 0,7 Hz:n tahdissa), ettei jää huomaamatta. *Liittyy:* I-045 (solo-painikkeet), mute-painikkeet. **Tila: toteutettu** (21.11.2026).
 - **I-072 OSC-sektion alin tekstirivi näkyvämmäksi** (21.11.2026, kehittäjä) – rivi, joka kertoo, minne oskillaattori ohjautuu (roolit, I-037), on aavistuksen liian himmeä. Toteutus: tummempi väri (tarrojen väri), 10 → 10,5 pt. *Liittyy:* I-037. **Tila: toteutettu** (21.11.2026).
 - **I-073 DAC:n portaiden pehmennys CLEAN-tilassa** (21.11.2026, kehittäjä, `presets/dac_is_snapping.avr`: "sama rawilla ja cleanilla") – hidas kello (OSC 3 LO n. 19 Hz), Slew 0, Loop 100 % → jokainen DAC-porras napsahti; CLEAN ei pehmentänyt DAC:ia. Nyt CLEAN liu'uttaa miksaukseen menevän DAC-lähdön portaat kuten porttien reunat (n. 1,5 ms); takaisinkytkentä raaka, RAW ennallaan. *Liittyy:* I-067, I-027. **Tila: toteutettu** (21.11.2026).
+- **I-080 DRONE-tilan pehmeä alku (4 s fade-in)** (22.11.2026, kehittäjä: "kun plugini käynnistyy tai kun vaihdetaan drone tilaan olisi hyvä esim 4sek fade in äänelle") – kun DRONE avaa äänen ilman nuottia (käynnistys DRONE-tilassa, GATE → DRONE), gate nousee vähintään 4 s; pidempi Attack voittaa. GATE-tila, nuotit ja presetin vaihto ennallaan (turvaketjun lyhyt fade-in säilyy). 4 s on toistaiseksi vakio (`droneFadeInSeconds`); säädettäväksi, jos tarve ilmenee. *Liittyy:* GATE/DRONE, turvaketjun fade-in. **Tila: toteutettu** (22.11.2026, v2, kehittäjän pyynnöstä).
 
 ## Hylätty
 

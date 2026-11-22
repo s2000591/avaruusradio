@@ -189,6 +189,12 @@ private:
     float gate = 0.0f;
     float attackStep = 1.0f;     // nousu per näyte (lasketaan joka lohkossa)
     float releaseStep = 1.0f;    // lasku per näyte
+
+    // DRONE-tilan pehmeä alku (I-080): kun DRONE avaa äänen ilman nuottia
+    // (käynnistys, GATE -> DRONE), ääni nousee vähintään näin kauan.
+    // Pidempi Attack voittaa.
+    static constexpr double droneFadeInSeconds = 4.0;
+    float droneFadeStep = 1.0f;
     bool droneMode = false;      // true = gate aina auki
 
     // Osoittimet parametrien 0–1-arvoihin (atomic = lukitukseton luku
