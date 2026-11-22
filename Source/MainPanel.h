@@ -197,6 +197,10 @@ private:
     std::array<float, 12> choiceLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
                                              -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
     int activeScanGlow = -1;
+    // I-074: hiiri skannausnupin päällä (0 = Tap, 1 = FB A Src, 2 = FB A Dst,
+    // 3 = FB B Src, 4 = FB B Dst, -1 = ei) -> hehku jo ennen kääntämistä.
+    int hoveredScanKnob = -1;
+    Knob* scanKnobAt (int index) const;
     double scanGlowChangedMs = -1.0e9;
     std::vector<std::pair<juce::Component*, float>> scanGlowTargets;
 

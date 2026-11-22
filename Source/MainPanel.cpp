@@ -345,6 +345,11 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         soloPanels[i]->addAndMakeVisible (muteButton);
     }
 
+    // I-074: skannausnuppien hover-korostus (Tap, Feedback Source/Dest).
+    for (int s = 0; s < 5; ++s)
+        if (auto* knob = scanKnobAt (s))
+            knob->addMouseListener (this, true);
+
     // 30 Hz: hitaiden oskillaattorien LEDit vilkkuvat sulavasti.
     startTimerHz (30);
 }
@@ -955,6 +960,13 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
         scanLastValues[i] = v;
     }
 
+    // Hiiri skannausnupin päällä (I-074): hehku pysyy täytenä niin kauan.
+    if (hoveredScanKnob >= 0)
+    {
+        activeScanGlow = hoveredScanKnob;
+        scanGlowChangedMs = now;
+    }
+
     // Valintanupit (I-093): kohdeoskillaattori tai kohdenuppi hehkuu samalla tavalla.
     for (std::size_t i = 0; i < choiceGlowParams.size(); ++i)
     {
@@ -1546,8 +1558,28 @@ void MainPanel::updateRoles()
     }
 }
 
+Knob* MainPanel::scanKnobAt (int index) const
+{
+    switch (index)
+    {
+        case 0:  return tap;
+        case 1:  return feedbackUi[0].source;
+        case 2:  return feedbackUi[0].dest;
+        case 3:  return feedbackUi[1].source;
+        case 4:  return feedbackUi[1].dest;
+        default: return nullptr;
+    }
+}
+
 void MainPanel::mouseEnter (const juce::MouseEvent& e)
 {
+    for (int s = 0; s < 5; ++s)
+        if (auto* knob = scanKnobAt (s); knob != nullptr && (knob == e.eventComponent || knob->isParentOf (e.eventComponent)))
+        {
+            hoveredScanKnob = s;
+            return;
+        }
+
     for (std::size_t i = 0; i < oscKnobs.size(); ++i)
         if (oscKnobs[i] == e.eventComponent || oscKnobs[i]->isParentOf (e.eventComponent))
         {
@@ -1559,6 +1591,13 @@ void MainPanel::mouseEnter (const juce::MouseEvent& e)
 
 void MainPanel::mouseExit (const juce::MouseEvent& e)
 {
+    if (hoveredScanKnob >= 0)
+    {
+        auto* knob = scanKnobAt (hoveredScanKnob);
+        if (knob == nullptr || ! knob->getScreenBounds().contains (e.getScreenPosition()))
+            hoveredScanKnob = -1;
+    }
+
     // Siirtyminen saman nupin osasta toiseen ei poista korostusta.
     if (hoveredOsc >= 0)
     {
