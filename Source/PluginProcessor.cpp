@@ -107,6 +107,7 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     // Stereo (v2).
     params.stereoSpread   = paramValue (Param::stereoSpread) / 100.0f;
     params.stereoCoupling = paramValue (Param::stereoCoupling) / 100.0f;
+    params.mixMode        = paramValue (Param::mixMode) >= 0.5f ? 1 : 0;
 
     // FM-tyyppi (v2, I-079): 0 = EXP, 1 = LIN, 2 = TZ.
     params.fmMode = juce::jlimit (0, 2, juce::roundToInt (paramValue (Param::fmMode)));

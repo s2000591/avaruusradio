@@ -39,6 +39,9 @@ struct EngineParams
     float stereoSpread = 0.0f;
     float stereoCoupling = 0.0f;
 
+    // Lähtömiksaus (M-44): 0 = SUM, 1 = DIFF (difference rectifier).
+    int mixMode = 0;
+
     std::array<float, numOscillators> oscFrequencyHz {};
 
     // FM-ketjun syvyydet oktaaveina: [0] = 1→2, [1] = 2→3, ... [4] = 5→6.
@@ -320,6 +323,7 @@ private:
     // Jokaisen kohdan (OSC 1–6, ALL) paino pehmennetään erikseen, kuten
     // takaisinkytkennöissä -> nupin liike ja valintojen muutos liukuvat.
     std::array<LinearSmoother, numTapPositions> tapWeights;
+    LinearSmoother mixDiffWeight;   // 0 = SUM, 1 = DIFF; liukuu 10 ms (ei naksahdusta)
 
     // ALL-summan skaalaus: kuusi kanttia yhteen olisi enimmillään ±6.
     // 1/sqrt(6) pitää keskimääräisen voimakkuuden lähellä yhden oskillaattorin

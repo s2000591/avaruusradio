@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: stereo Spread ja Coupling (v2)
-    Param::stereoSpread, Param::stereoCoupling, Param::chaos, Param::driftAmount,
+    // Testi: difference rectifier SUM / DIFF (M-44)
+    Param::mixMode, Param::oscLevel, Param::logicLevel, Param::dacLevel,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

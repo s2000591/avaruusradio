@@ -152,6 +152,9 @@ namespace ParamIDs
     inline constexpr const char* stereoSpread   = "stereoSpread";
     inline constexpr const char* stereoCoupling = "stereoCoupling";
     inline constexpr const char* stereoMono     = "stereoMono";
+
+    // Versio 2: lähtömiksauksen tila SUM / DIFF (difference rectifier, M-44).
+    inline constexpr const char* mixMode        = "mixMode";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -375,6 +378,7 @@ enum class Param : std::size_t
     stereoSpread,
     stereoCoupling,
     stereoMono,
+    mixMode,
     count
 };
 
@@ -602,6 +606,9 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::stereoCoupling, 4, "Stereo Coupling", 0.0f, 100.0f, 50.0f, 0.0f, 50.0f, "%", 0.05f },
     // MONO: L ja R summataan molempiin kanaviin (monotarkistus, monokäyttö). Oletus STEREO.
     { ParamIDs::stereoMono,     4, "Stereo / Mono",   0.0f, 1.0f,   0.5f,  1.0f, 0.0f,  "",  0.0f, "STEREO|MONO" },
+    // SUM = tavallinen summa (v1); DIFF = difference rectifier |osc - (portit + DAC)|.
+    // Oletus SUM -> vanhat soundit ennallaan.
+    { ParamIDs::mixMode,        4, "Mix Mode",        0.0f, 1.0f,   0.5f,  1.0f, 0.0f,  "",  0.0f, "SUM|DIFF" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -747,7 +754,7 @@ namespace GroupData
         Param::tap, Param::tapOsc1, Param::tapOsc2, Param::tapOsc3, Param::tapOsc4,
         Param::tapOsc5, Param::tapOsc6, Param::tapAll,
         Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume,
-        Param::stereoSpread, Param::stereoCoupling, Param::stereoMono
+        Param::stereoSpread, Param::stereoCoupling, Param::stereoMono, Param::mixMode
     };
 
     inline constexpr Param feedbackA[] {

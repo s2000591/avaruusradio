@@ -159,6 +159,12 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     monoButton->setTooltip ("STEREO / MONO: MONO sums left and right into both channels - "
                             "check how the stereo sound (Spread) works in mono.");
     output.addAndMakeVisible (monoButton);
+    mixModeButton = cycleButtons.add (new ChoiceCycleButton (state, Param::mixMode, { "SUM", "DIFF" }));
+    mixModeButton->setTooltip ("Output mix. SUM: oscillators + logic + DAC added (classic). "
+                               "DIFF (difference rectifier): the absolute difference between the oscillator sound and "
+                               "the logic (gates + DAC) - they cancel when in step and reinforce when not; "
+                               "rougher, with doubled frequencies. With Logic and DAC at 0 it rectifies the oscillators.");
+    output.addAndMakeVisible (mixModeButton);
 
     // --- TUNER (vaihe 10) ---------------------------------------------------------
     tunerFreq  = &addKnob (tunerPanel, Param::tunerFreq, "Freq", 30);
@@ -464,10 +470,12 @@ void MainPanel::layoutFeedbackTitleButtons()
 
     // Output: LIVE solo-painikkeen vasemmalle puolelle.
     auto outputRow = titleRowOf (output);
-    outputRow.removeFromRight (22 + 6);
-    outputLiveButton.setBounds (outputRow.removeFromRight (40));
-    outputRow.removeFromRight (4);
-    monoButton->setBounds (outputRow.removeFromRight (54));
+    outputRow.removeFromRight (22 + 4);
+    outputLiveButton.setBounds (outputRow.removeFromRight (36));
+    outputRow.removeFromRight (3);
+    monoButton->setBounds (outputRow.removeFromRight (50));
+    outputRow.removeFromRight (3);
+    mixModeButton->setBounds (outputRow.removeFromRight (34));
 
     // Feedback: oikealta S, M, LIVE.
     for (std::size_t k = 0; k < 2; ++k)

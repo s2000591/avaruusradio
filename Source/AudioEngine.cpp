@@ -42,6 +42,7 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
     for (auto& weights : waveSelectWeights)
         for (auto& weight : weights)
             weight.reset (sampleRate, waveSelectSeconds);
+    mixDiffWeight.reset (sampleRate, waveSelectSeconds);
 
     // VU-mittarien tasajännitteen poisto: n. 10 Hz:n yksinapainen keskiarvo.
     meterMeanCoefficient = static_cast<float> (1.0 - std::exp (-juce::MathConstants<double>::twoPi * 10.0 / sampleRate));
@@ -205,6 +206,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     for (std::size_t g = 0; g < smoothedGateLevels.size(); ++g)
         smoothedGateLevels[g].setCurrentAndTargetValue (params.gateLevels[g]);
     smoothedDacLevel.setCurrentAndTargetValue (params.dacLevel);
+    mixDiffWeight.setCurrentAndTargetValue (params.mixMode == 1 ? 1.0f : 0.0f);
 
     tuner.reset();
     smoothedTunerOctave.setCurrentAndTargetValue (std::log2 (params.tunerCutoffHz));
@@ -275,6 +277,7 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     registerDataDiv  = juce::jmax (1, params.registerDataDiv);
     registerLength   = juce::jlimit (2, 8, params.registerLength);
 
+    mixDiffWeight.setTargetValue (params.mixMode == 1 ? 1.0f : 0.0f);
     stereoSpread   = juce::jlimit (0.0f, 1.0f, params.stereoSpread);
     stereoCoupling = juce::jlimit (0.0f, 1.0f, params.stereoCoupling);
 
@@ -725,7 +728,14 @@ float AudioEngine::renderSample() noexcept
     }
 
     // Tuner-filtteri miksauksen jälkeen (ennen voimakkuutta, gatea ja turvaketjua).
-    const float mix = contributions[0] + contributions[1] + contributions[2];
+    // SUM: tavallinen summa. DIFF (difference rectifier): oskillaattoriäänen ja
+    // logiikan (portit + DAC) erotuksen itseisarvo -> epälineaarinen yhdistelmä:
+    // kun lähteet ovat samassa vaiheessa ne kumoavat toisensa, muuten ne vahvistuvat,
+    // ja tasasuuntaus tuplaa taajuuksia. Tasajännite poistuu DC-estossa.
+    const float sum = contributions[0] + contributions[1] + contributions[2];
+    const float diff = std::abs (contributions[0] - (contributions[1] + contributions[2]));
+    const float diffWeight = mixDiffWeight.getNextValue();
+    const float mix = sum + diffWeight * (diff - sum);
     const float cutoffOctave = smoothedTunerOctave.getNextValue() + modDeltas.tunerOctave
                              + tunerDriftOctaves * juce::jlimit (0.0f, 1.0f, smoothedTunerDrift.getNextValue() + modDeltas.tunerDrift);
     const float filtered = tuner.process (mix, std::exp2 (cutoffOctave),
