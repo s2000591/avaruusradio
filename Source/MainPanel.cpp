@@ -952,6 +952,18 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
         scanLastValues[i] = v;
     }
 
+    // Valintanupit (I-093): kohdeoskillaattori tai kohdenuppi hehkuu samalla tavalla.
+    for (std::size_t i = 0; i < choiceGlowParams.size(); ++i)
+    {
+        const float v = state.getRawParameterValue (spec (choiceGlowParams[i]).id)->load();
+        if (choiceLastValues[i] >= 0.0f && std::abs (v - choiceLastValues[i]) > 1.0e-6f)
+        {
+            activeScanGlow = choiceGlowBase + static_cast<int> (i);
+            scanGlowChangedMs = now;
+        }
+        choiceLastValues[i] = v;
+    }
+
     // Hehku pysyy täytenä 0,8 s viimeisestä muutoksesta ja häipyy sitten 0,6 s:ssa.
     const double sinceChange = now - scanGlowChangedMs;
     const float previousFade = scanGlowFade;
@@ -965,9 +977,38 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
     scanGlowTargets.clear();
     if (scanGlowFade > 0.0f)
     {
-        auto add = [this] (juce::Component* c, float w) { if (w > 0.01f) scanGlowTargets.emplace_back (c, w); };
+        auto add = [this] (juce::Component* c, float w) { if (c != nullptr && w > 0.01f) scanGlowTargets.emplace_back (c, w); };
 
-        if (activeScanGlow == 0)
+        if (activeScanGlow >= choiceGlowBase)
+        {
+            const Param param = choiceGlowParams[static_cast<std::size_t> (activeScanGlow - choiceGlowBase)];
+            const int choice = juce::roundToInt (toRealValue (spec (param), state.getRawParameterValue (spec (param).id)->load()));
+            auto oscKnob = [this] (int osc) -> juce::Component*
+            {
+                return (osc >= 0 && osc < numOscillators) ? oscKnobs[static_cast<std::size_t> (osc)] : nullptr;
+            };
+
+            if (param == Param::dacPitchTarget)
+            {
+                // 0 = OFF, 1–6 = oskillaattori, 7 = ALL.
+                for (int osc = 0; osc < numOscillators; ++osc)
+                    if (choice == osc + 1 || choice == numOscillators + 1)
+                        add (oscKnob (osc), 1.0f);
+            }
+            else if (param == Param::mod1To || param == Param::mod2To
+                     || param == Param::env1Target || param == Param::env2Target)
+            {
+                // Kohteen nuppi (jos sillä on nuppi pääsivulla).
+                const Param target = modTargetParam (choice);
+                if (target != Param::count)
+                    add (knobForParam[static_cast<std::size_t> (target)], 1.0f);
+            }
+            else
+            {
+                add (oscKnob (choice), 1.0f);   // OSC 1–6 -valinta
+            }
+        }
+        else if (activeScanGlow == 0)
         {
             // Tap: oskillaattorit painonsa mukaan; ALL jakautuu tasaisesti kuultaville.
             const float all = tapWeights[static_cast<std::size_t> (numOscillators)];

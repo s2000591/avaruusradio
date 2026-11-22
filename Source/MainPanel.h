@@ -185,6 +185,16 @@ private:
     // muuttuu, kuunneltava/kohteena oleva osa hehkuu painonsa mukaan ja hehku
     // häipyy säädön jälkeen. Järjestys: Tap, FB A Src, FB A Dst, FB B Src, FB B Dst.
     std::array<float, 5> scanLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+
+    // Kohteen korostus valintanuppia käännettäessä (I-093): nämä parametrit ja
+    // viimeksi nähdyt arvot. activeScanGlow >= choiceGlowBase = choiceGlowParams[i].
+    static constexpr int choiceGlowBase = 100;
+    static constexpr std::array<Param, 12> choiceGlowParams {
+        Param::dacPitchTarget, Param::regClock, Param::regData, Param::flexClock,
+        Param::gateAIn1, Param::gateAIn2, Param::gateBIn1, Param::gateBIn2,
+        Param::mod1To, Param::mod2To, Param::env1Target, Param::env2Target };
+    std::array<float, 12> choiceLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+                                             -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
     int activeScanGlow = -1;
     double scanGlowChangedMs = -1.0e9;
     std::vector<std::pair<juce::Component*, float>> scanGlowTargets;
