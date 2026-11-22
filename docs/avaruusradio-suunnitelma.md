@@ -173,6 +173,7 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 - 22.11.2026, **stereo (Spread + Coupling, M-43): "hieno efekti"**; MONO-kytkimellä ei korvakuulolla havaittu selkeitä ongelmia (vaiheiden kumoutumista) (kehittäjä).
 - 22.11.2026, **difference rectifier (DIFF, M-44): "kuulostaa oikein hyvältä"** (kehittäjä).
 - 22.11.2026, **FLEX = AUTOMATA: "toimii hyvin"** (kehittäjä).
+- 22.11.2026, **`presets/multiple_alien_aletrts3.avr` "on kyllä hieno preset varsinkin jos triggeröi 2. envelopen manuaalisesti"** (kehittäjä) → vahva ehdokas sisäänrakennetuksi presetiksi (I-096); hyvä esimerkki ENV 2:n käsilaukaisusta (TRIG / D0) GUIDEen.
 
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
