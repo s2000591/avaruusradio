@@ -227,7 +227,7 @@ private:
     // Rekisterin "jumissa"-tunnistus: milloin bitit viimeksi muuttuivat.
     int lastRegisterBits = -1;
     juce::uint32 lastRegisterChangeMs = 0;
-    bool registerSlow = false;   // askeltahti alle 20 Hz -> DAC ei miksauksessa (I-087)
+    bool registerSlow = false;   // askeltahti alle 50 Hz -> DAC ei miksauksessa (I-087)
 
     // Rivien korkeudet (100 %:n skaalauksella).
     // v2:n tiivistys (M-35, luonnos docs/ui-mockups/v2-compact-layout-draft.png):

@@ -955,7 +955,7 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
     if (! dac && ! dacPitch)
         shiftRegister.setInactive (true, "The DAC is not heard: DAC level is 0, DAC Pitch is OFF and the DAC is not used by a feedback path that reaches the output.");
     else if (registerSlow && ! dacPitch)
-        shiftRegister.setInactive (true, "The register steps slower than 20 Hz, so the DAC is not sent to the mix (it would only click). "
+        shiftRegister.setInactive (true, "The register steps slower than 50 Hz, so the DAC is not sent to the mix (it would only click). "
                                          "Use DAC Pitch or MOD, or make the clock faster.");
     else if (registerStuck)
         shiftRegister.setInactive (true, index (Param::regClock) == index (Param::regData)
@@ -1036,7 +1036,7 @@ void MainPanel::updateClockMeter()
         clockRateLabel.setText (text, juce::dontSendNotification);
         clockRateLabel.setColour (juce::Label::textColourId, registerSlow ? UiTheme::led : UiTheme::value);
         clockRateLabel.setTooltip (registerSlow
-            ? "The register steps slower than 20 Hz: the DAC would only click, so it is not sent to the mix. "
+            ? "The register steps slower than 50 Hz: the DAC would only click, so it is not sent to the mix. "
               "DAC Pitch, MOD and feedback still use it. Faster Clock or lower Clock Div brings the DAC sound back."
             : "Real register clock rate (rising edges of the clock oscillator, 2 s average, after FM and feedback)");
     }

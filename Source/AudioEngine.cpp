@@ -638,7 +638,7 @@ float AudioEngine::renderSample() noexcept
     const float dacStep = dacEdgeSmoother.process (dacTarget, rawMode, edgeMaxRampSamples);
     dacMixOutput = dacStep + slewCoefficient * (dacMixOutput - dacStep);
 
-    // Hidas rekisteri (I-087): kun askeltahti (kello / Clock Div) on alle n. 20 Hz,
+    // Hidas rekisteri (I-087): kun askeltahti (kello / Clock Div) on alle n. 50 Hz,
     // DAC:sta kuuluisi vain napsahduksia ja matalaa jytinää -> häivytetään pois
     // miksauksesta. Takaisinkytkentä, MOD ja DAC Pitch käyttävät DAC:ia edelleen.
     {

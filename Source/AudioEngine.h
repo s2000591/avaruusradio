@@ -109,12 +109,12 @@ struct EngineParams
 class AudioEngine
 {
 public:
-    // Hidas rekisteri (I-087): alle tämän askeltahdin (Hz) DAC:n ääni on pelkkiä
+    // Hidas rekisteri (I-087): alle n. 50 Hz:n askeltahdin DAC:n ääni on pelkkiä
     // napsahduksia -> DAC jätetään pois miksauksesta (ohjauskäytöt säilyvät).
     // Häivytys välillä dacSlowFadeLowHz..dacSlowFadeHighHz.
-    static constexpr float dacSlowFadeLowHz = 15.0f;
-    static constexpr float dacSlowFadeHighHz = 25.0f;
-    static constexpr float dacSlowNoticeHz = 20.0f;   // UI:n ilmoitusraja
+    static constexpr float dacSlowFadeLowHz = 40.0f;
+    static constexpr float dacSlowFadeHighHz = 60.0f;
+    static constexpr float dacSlowNoticeHz = 50.0f;   // UI:n ilmoitusraja
 
     void prepare (double sampleRate, float frequencySmoothingSeconds,
                   float depthSmoothingSeconds, float levelSmoothingSeconds);
