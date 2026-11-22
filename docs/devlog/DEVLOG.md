@@ -4,6 +4,43 @@ Uusin merkintä ylimpänä. Kuvakaappaukset ja äänitiedostot ovat kansiossa `m
 
 ---
 
+## 22.11.2026 (12:30–20:00) – versio 2 lähes valmiiksi, paneelit lukittu
+
+Pitkä päivä, jonka aikana v2:n ominaisuudet valmistuivat ja paneelit lukittiin (M-45). Kehittäjä: "olen varma että modulaarisyntikoista pitävät rakastavat tätä" – v2:ta harkitaan tarjottavaksi julkisesti palautteen keräämiseksi (I-095).
+
+**Mitä tehtiin**
+- **Aaltomuodot (I-075, M-37):** jokaiseen oskillaattoriin SQR / W1 / W2; kaksi muotoiltavaa aaltoa (Shape: sini → kolmio → kantti/PWM, Skew: saha / pulssinleveys) ja aaltomuotonäyttö SET/LIVE. Myöhemmin WAVE 1 ja 2 yhdistettiin yhdeksi WAVES-paneeliksi (1/2-valitsin), joka himmenee, jos mikään oskillaattori ei käytä niitä.
+- **DRONE-tilan 4 s fade-in** käynnistyksessä ja GATE → DRONE -vaihdossa (I-080).
+- **FM-tyyppi EXP / LIN / TZ (I-079, M-38):** globaali kytkin CONTROL-paneelissa; through-zero sallii negatiivisen taajuuden. Vaihto muuttaa ääntä paljon mutta ei naksu.
+- **Rekisteri (M-39):** Clock Div, Data Div, Length 2–8 (lyhyet toistuvat kuviot), **DAC Pitch** (kvantisoitu rekisterimelodia: kohde, Range, Scale; I-084), hidas rekisteri alle 50 Hz → DAC pois miksauksesta + SLOW-ilmoitus (I-087). Alkukuvio 0xB2 korjasi bugin, jossa Loop 100 % -preset (arpeggio) oli hiljaa latauksen jälkeen. Kehittäjä: "dac on nyt paljon parempi".
+- **Envelopet ENV 1 DECAY (Decay, Random) ja ENV 2 AHD:** TO + bipolaarinen Amount, TRIG-painike (I-076), nuotit C0 / D0, myös MOD-lähteinä; myöhemmin ENV 1/2 AMOUNT MOD-kohteiksi. Kehittäjä: "envelopet ovat todella hyvä lisä".
+- **RESET** (painike + F0) kaikille oskillaattoreille (M-41); oskillaattorikohtaiset resetit poistettu suunnitelmasta (M-42) – reset vaikuttaa monessa presetissä vain vähän.
+- **Feedback A/B solo ja mute (I-088), skannaus-LEDien LIVE/SET (I-089), skannauksen hehku jo hiiren ollessa nupin päällä (I-074), kohteen korostus valintanuppia käännettäessä (I-093).**
+- **Stereo (M-43):** kaksi moottoria L/R; Spread (virityserö + Driftin vaihe-ero) ja Couple (R kuulee L:n modulaattorit); MONO-kytkin; Output-paneelin välilehdet TAP / STEREO. Kehittäjä: "hieno efekti", monona ei ongelmia.
+- **Difference rectifier (SUM / DIFF, M-44):** "kuulostaa oikein hyvältä".
+- **FLEX = AUTOMATA (M-44):** 16 solun soluautomaatti (Rule, Clock + Div, Tap-solu klikkaamalla, Trig → ENV 1 / ENV 2 / molemmat / RESET, STEP/SEED, E0, MOD-lähde FLEX). "toimii hyvin".
+- **Korjauksia:** UI:n FPS-pudotus Feedback-säädöissä (koko paneeli piirrettiin 30 krt/s → vain hehkujen alue), kaatuminen käynnistyksessä (WAVES-himmennys ennen nuppien luontia), Feedback-paneelien arvotekstien päällekkäisyys, ms-arvot yli sekunnin sekunteina.
+- **Presetit:** kehittäjän uudet tallennukset; selvät kirjoitusvirheet tiedostonimissä korjattu (alerts, periodic, pwm) – `incoming_teletype_date` jätettiin tahallaan.
+
+**Päätökset**
+- v2:n loppulaajuus (M-44): stereo-panneri myöhempiin versioihin; FLEXin sisällöksi AUTOMATA (siirretty v4:stä); v2:een yksi FLEX-paikka, ei LFO-paikkoja (M-40).
+- **v2:n paneelit lukittu (M-45).** Jäljellä viimeistely: täysi skooppi, help-tila, Hints, reitityksen korostus, ryhmitellyt valikot (I-090), PREV/NEXT-napit (I-094), FLEXiin oma Tap kummallekin envelopelle (I-098), asettelun hionta, käyttöohje (rekisteri + "kaiken ei tarvitse moduloida kaikkea").
+
+**Kokeiltu ja hylätty / muutettu**
+- Lineaarista FM:ää ei saatu rätisemään – ei ongelma.
+- Couplingin alkuperäinen idea (vaiheiden vetäminen L:ää kohti) olisi lukinnut kanavat ja kumonnut Spreadin → toteutettiin modulaattorisignaalien sekoituksena.
+- Hitaan DAC:n napsuntaa ei tehty valittavaksi: kehittäjän mukaan se on yleensä hyvin hiljaista.
+
+**Uudet ideat (IDEAT.md)**
+I-082 nuoteilla soitettavat toiminnot, I-085/I-086 rekisterin lisäideat (myöhemmin), I-090 ryhmitellyt MOD-valikot, I-091 oskillaattorin virityslukko (v3?), I-092 NLC-henkiset mikserin jälkeiset moduulit, I-094 PREV/NEXT-napit, I-095 v2 julkisesti palautteelle, I-096 sisäänrakennetut presetit (ehdokas: `multiple_alien_alerts3`, varsinkin ENV 2:n käsilaukaisulla), I-097 Feedback A/B yhdeksi paneeliksi, I-098 FLEXiin kaksi Tapia, I-099 laajennettu mikseri toiselle sivulle (v3?), I-100 FM-tyyppi MOD-kohteeksi (v3?).
+
+**Kesken / seuraava askel**
+- v2:n viimeistely, esim. I-094 PREV/NEXT-napit ja I-098 kaksi Tapia (pieniä), sitten I-090 ryhmitellyt valikot ja täysi skooppi.
+- Ennen julkista v2:ta: tehdaspresetit (I-096), Release-käännös ja prosessorikuorma (kaksi moottoria), pluginval, käyttöohje.
+- HOW-IT-WORKS-osiot (aaltomuodot, FM-tyypit, rekisteri, envelopet, stereo, DIFF, AUTOMATA) ehdotetaan kehittäjälle ensin.
+
+---
+
 ## 21.11.2026 (17:30–21:55) – v1 valmiiksi, versio 2 alkuun: modulaatio
 
 Ilta alkoi sängyltä läppärillä: AudioPluginHostin plugin-ikkuna jäi toiselle näytölle, ja se korjattiin nollaamalla ikkunan koordinaatit `radio.filtergraph`-tiedostosta. Kehittäjä teki kaksi linjausta: oppiminen ei ole enää päätavoite (I-051, CLAUDE.md kevennetty), ja plugin jaetaan ilmaiseksi itch.io:ssa (I-052, M-27).

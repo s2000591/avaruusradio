@@ -75,7 +75,7 @@
   <PARAM id="regData" value="0.800000011920929"/>
   <PARAM id="regLoop" value="0.7400000095367432"/>
   <PARAM id="regSlew" value="0.5479999780654907"/>
-  <PARAM id="tap" value="0.3719999492168427"/>
+  <PARAM id="tap" value="0.7199999094009399"/>
   <PARAM id="tapAll" value="1.0"/>
   <PARAM id="tapOsc1" value="1.0"/>
   <PARAM id="tapOsc2" value="1.0"/>
@@ -95,11 +95,11 @@
   <PARAM id="env1Decay" value="0.5403459668159485"/>
   <PARAM id="env1Random" value="0.0"/>
   <PARAM id="env1Target" value="0.111111119389534"/>
-  <PARAM id="env2Amount" value="0.75"/>
-  <PARAM id="env2Attack" value="0.07232873141765594"/>
-  <PARAM id="env2Decay" value="0.6702107787132263"/>
-  <PARAM id="env2Hold" value="0.0"/>
-  <PARAM id="env2Target" value="0.0"/>
+  <PARAM id="env2Amount" value="0.2660000026226044"/>
+  <PARAM id="env2Attack" value="0.848328709602356"/>
+  <PARAM id="env2Decay" value="0.7702108025550842"/>
+  <PARAM id="env2Hold" value="0.4359999895095825"/>
+  <PARAM id="env2Target" value="0.3174603283405304"/>
   <PARAM id="fmMode" value="1.0"/>
   <PARAM id="mod1Amount" value="0.671999990940094"/>
   <PARAM id="mod1From" value="0.03225806355476379"/>
