@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: nopea modulaatio pehmennyksen jälkeen (MOD 1 -> Tuner Freq, Smooth)
-    Param::mod1Amount, Param::mod1Smooth, Param::osc2Freq, Param::tunerFreq,
+    // Testi: aaltomuodot (I-075 askel 1): Osc 6 Wave, WAVE 1/2 Shape ja Skew
+    Param::osc6Wave, Param::osc5Wave, Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

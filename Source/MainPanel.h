@@ -77,6 +77,18 @@ private:
     // --- Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36) ---------------------------------
     Panel mod1Panel  { "MOD 1" };
     Panel mod2Panel  { "MOD 2" };
+
+    // --- Aaltomuodot WAVE 1 / WAVE 2 (v2, I-075) ---------------------------------
+    Panel wave1Panel { "WAVE 1" };
+    Panel wave2Panel { "WAVE 2" };
+    struct WaveUi
+    {
+        Panel* panel = nullptr;
+        Knob* shape = nullptr;
+        Knob* skew = nullptr;
+    };
+    std::array<WaveUi, numWaveBlocks> waveUi;
+    void layoutWaveBlock (std::size_t w);
     struct ModUi
     {
         Panel* panel = nullptr;
@@ -99,6 +111,7 @@ private:
     juce::OwnedArray<Knob> knobs;
     juce::OwnedArray<ChoiceSwitch> switches;
     juce::OwnedArray<LedToggle> ledToggles;
+    juce::OwnedArray<ChoiceCycleButton> cycleButtons;
 
     // --- Ylärivin palikat (osoittimet yllä olevien listojen sisältöön) -----
     Knob* driftAmount = nullptr;
@@ -132,6 +145,7 @@ private:
     std::array<float, numOscillators - 1> chainPulse {};
     void paintChain (juce::Graphics&);
     std::array<ChoiceSwitch*, numOscillators> rangeSwitches {};
+    std::array<ChoiceCycleButton*, numOscillators> waveButtons {};   // SQR / W1 / W2
     std::array<Knob*, numOscillators - 1> depthKnobs {};
 
     ChoiceSwitch* gateMode = nullptr;

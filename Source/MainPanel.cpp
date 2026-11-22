@@ -21,7 +21,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 {
     for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
                          &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB,
-                         &mod1Panel, &mod2Panel })
+                         &mod1Panel, &mod2Panel, &wave1Panel, &wave2Panel })
         addAndMakeVisible (panel);
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
@@ -46,6 +46,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         rangeSwitches[index] = &addSwitch (oscillators, oscRangeParams[index], { "LO", "HI" });
         rangeSwitches[index]->setVertical (false);  // v2-tiivistys: vierekkäin (oli allekkain)
         rangeSwitches[index]->setVisible (oscHasRangeSwitch (index));   // Osc 6 aina HI
+
+        // Aaltomuoto SQR / W1 / W2 (v2, I-075): klikkaus vaihtaa seuraavaan.
+        waveButtons[index] = cycleButtons.add (new ChoiceCycleButton (state, oscWaveParams[index], { "SQR", "W1", "W2" }));
+        oscillators.addAndMakeVisible (waveButtons[index]);
         oscKnobs[index]->setInfoText ({});          // varaa rivin todelliselle taajuudelle
 
         // Syvyys oktaaveina ilman yksikköä, jotta arvo mahtuu kapeaan väliin.
@@ -55,6 +59,15 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
             depthKnobs[index] = knobs.add (new Knob (state, fmDepthParams[index], {}, 24, false));
             oscillators.addAndMakeVisible (depthKnobs[index]);
         }
+    }
+
+    // --- WAVE 1 / WAVE 2 ---------------------------------------------------------
+    for (std::size_t w = 0; w < waveUi.size(); ++w)
+    {
+        auto& ui = waveUi[w];
+        ui.panel = (w == 0 ? &wave1Panel : &wave2Panel);
+        ui.shape = &addKnob (*ui.panel, waveBlockParams[w].shape, "Shape", 30);
+        ui.skew  = &addKnob (*ui.panel, waveBlockParams[w].skew, "Skew", 30);
     }
 
     // --- MIDI -------------------------------------------------------------------
@@ -307,8 +320,14 @@ void MainPanel::resized()
         mod1Panel.setBounds (row.removeFromLeft (quarter));
         row.removeFromLeft (gap);
         mod2Panel.setBounds (row.removeFromLeft (quarter));
+        row.removeFromLeft (gap);
+        wave1Panel.setBounds (row.removeFromLeft (quarter));
+        row.removeFromLeft (gap);
+        wave2Panel.setBounds (row);
         for (std::size_t k = 0; k < modUi.size(); ++k)
             layoutModSlot (k);
+        for (std::size_t w = 0; w < waveUi.size(); ++w)
+            layoutWaveBlock (w);
     }
 
     layoutDrift();
@@ -438,7 +457,18 @@ void MainPanel::layoutOscillators()
         knob->setBounds (column.removeFromTop (knob->getPreferredHeight())
                                .withSizeKeepingCentre (oscColumn, knob->getPreferredHeight()));
         column.removeFromTop (3);
-        rangeSwitches[index]->setBounds (column.removeFromTop (16).withSizeKeepingCentre (48, 16));
+        // LO|HI ja aaltomuotopainike samalla rivillä (Osc 6: vain aaltomuoto, keskellä).
+        auto switchRow = column.removeFromTop (16).withSizeKeepingCentre (oscColumn, 16);
+        if (oscHasRangeSwitch (index))
+        {
+            rangeSwitches[index]->setBounds (switchRow.removeFromLeft (42));
+            switchRow.removeFromLeft (2);
+            waveButtons[index]->setBounds (switchRow.removeFromLeft (30));
+        }
+        else
+        {
+            waveButtons[index]->setBounds (switchRow.withSizeKeepingCentre (30, 16));
+        }
         column.removeFromTop (3);
         oscRoleLabels[index].setBounds (column.removeFromTop (16).expanded (8, 0));
 
@@ -450,6 +480,17 @@ void MainPanel::layoutOscillators()
                                        .withSizeKeepingCentre (depthColumn + 8, depth->getPreferredHeight()));
         }
     }
+}
+
+void MainPanel::layoutWaveBlock (std::size_t w)
+{
+    auto& ui = waveUi[w];
+    auto area = ui.panel->getContentArea();
+
+    // Vasemmalla Shape ja Skew; oikea puoli varattu aaltomuotonäytölle (askel 3).
+    auto knobsArea = area.removeFromLeft (juce::jmin (area.getWidth(), 120));
+    layoutRow (knobsArea.withSizeKeepingCentre (knobsArea.getWidth(), ui.shape->getPreferredHeight()),
+               { ui.shape, ui.skew });
 }
 
 void MainPanel::layoutMidi()
@@ -886,6 +927,7 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         oscKnobs[i]->setInactive (! osc[i], reason);
         oscLeds[i].setAlpha (osc[i] ? 1.0f : 0.45f);
         rangeSwitches[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
+        waveButtons[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
 
         if (i + 1 < osc.size())
             depthKnobs[i]->setInactive (! osc[i + 1],

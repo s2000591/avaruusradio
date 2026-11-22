@@ -186,6 +186,25 @@ private:
 };
 
 // -----------------------------------------------------------------------------
+// ChoiceCycleButton: yksi pieni painike, joka näyttää valinnan nimen ja
+// klikkaus vaihtaa seuraavaan (esim. SQR -> W1 -> W2 -> SQR). Tiivis
+// vaihtoehto ChoiceSwitchille, kun tilaa on vähän. Valinta 0 näytetään
+// "pois"-asennossa, muut korostettuina.
+// -----------------------------------------------------------------------------
+class ChoiceCycleButton final : public juce::TextButton
+{
+public:
+    ChoiceCycleButton (APVTS& state, Param param, juce::StringArray optionNames);
+
+private:
+    void update (float normalisedValue);
+
+    juce::StringArray names;
+    int selected = 0;
+    std::unique_ptr<juce::ParameterAttachment> attachment;
+};
+
+// -----------------------------------------------------------------------------
 // LedToggle: klikattava LED + pieni nimi alla (skannausjoukon valinta).
 // ON = oranssi reuna, täyttö kirkkauden mukaan (skannauskohta);
 // OFF = ontto harmaa rengas (mockupin mukaan).

@@ -96,6 +96,15 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     // CLEAN (0) / RAW (1).
     params.rawMode = juce::roundToInt (paramValue (Param::aliasMode)) == 1;
 
+    // Aaltomuodot (v2, I-075): valinta SQR / W1 / W2 ja lohkojen Shape/Skew.
+    for (std::size_t i = 0; i < oscWaveParams.size(); ++i)
+        params.oscWave[i] = juce::jlimit (0, numWaveBlocks, juce::roundToInt (paramValue (oscWaveParams[i])));
+    for (std::size_t w = 0; w < waveBlockParams.size(); ++w)
+    {
+        params.waves[w].shape = paramValue (waveBlockParams[w].shape) / 100.0f;
+        params.waves[w].skew  = paramValue (waveBlockParams[w].skew) / 100.0f;
+    }
+
     // Drift: määrä prosentteina -> 0..1, kierroksen kesto sekunteina.
     params.driftAmount       = paramValue (Param::driftAmount) / 100.0f;
     params.driftCycleSeconds = paramValue (Param::driftRate);

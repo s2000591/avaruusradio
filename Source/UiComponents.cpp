@@ -284,6 +284,36 @@ void ChoiceSwitch::resized()
 }
 
 // =============================================================================
+// ChoiceCycleButton
+// =============================================================================
+
+ChoiceCycleButton::ChoiceCycleButton (APVTS& state, Param param, juce::StringArray optionNames)
+    : names (std::move (optionNames))
+{
+    setClickingTogglesState (false);
+    setTooltip (paramHelp (param));
+    onClick = [this]
+    {
+        // Seuraava valinta, viimeisen jälkeen takaisin ensimmäiseen.
+        const int count = juce::jmax (1, names.size());
+        const int next = (selected + 1) % count;
+        attachment->setValueAsCompleteGesture (count > 1 ? static_cast<float> (next) / static_cast<float> (count - 1) : 0.0f);
+    };
+
+    attachment = std::make_unique<juce::ParameterAttachment> (*state.getParameter (spec (param).id),
+                                                             [this] (float v) { update (v); });
+    attachment->sendInitialUpdate();
+}
+
+void ChoiceCycleButton::update (float normalisedValue)
+{
+    selected = juce::jlimit (0, juce::jmax (0, names.size() - 1),
+                             juce::roundToInt (normalisedValue * static_cast<float> (names.size() - 1)));
+    setButtonText (names[selected]);
+    setToggleState (selected != 0, juce::dontSendNotification);
+}
+
+// =============================================================================
 // LedToggle
 // =============================================================================
 

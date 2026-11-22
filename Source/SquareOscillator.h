@@ -24,6 +24,11 @@ public:
         increment = std::fmin (frequencyHz / sampleRate, 0.25);
     }
 
+    // Nykyinen vaihe ja vaiheen kasvu: muotoiltu aalto (WaveShape) lasketaan
+    // samasta vaiheesta ennen nextSample-kutsua, joten se pysyy kantin tahdissa.
+    double getPhase() const noexcept     { return phase; }
+    double getIncrement() const noexcept { return increment; }
+
     // true = PolyBLEP-pyöristys (CLEAN), false = naiivi kantti (RAW: laskostuu).
     void setBandLimited (bool shouldBeBandLimited) noexcept { bandLimited = shouldBeBandLimited; }
 

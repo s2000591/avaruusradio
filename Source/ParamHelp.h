@@ -25,6 +25,10 @@ inline juce::String paramHelp (Param p)
         if (p == oscRangeParams[static_cast<std::size_t> (i)])
             return "OSC " + n + " range. LO: slow LFO range (0.05-50 Hz, blue ring). "
                    "HI: audio range (50 Hz - 5 kHz).";
+        if (p == oscWaveParams[static_cast<std::size_t> (i)])
+            return "OSC " + n + " waveform (click to cycle). SQR: the original square. "
+                   "W1 / W2: the shape set in the WAVE 1 / WAVE 2 panel. "
+                   "The shape goes to the sound, FM and feedback; logic gates and the register still see the square.";
         if (i < numOscillators - 1 && p == fmDepthParams[static_cast<std::size_t> (i)])
             return "FM depth " + n + " > " + juce::String (i + 2) + ": how many octaves OSC " + n
                    + " pushes OSC " + juce::String (i + 2) + " up and down. 0 = no modulation. "
@@ -124,6 +128,12 @@ inline juce::String paramHelp (Param p)
         case Param::mod1Smooth: case Param::mod2Smooth:
             return "Smooths the source (0 = raw). Rounds square LFOs and steps, "
                    "and tames fast audio-rate sources.";
+        case Param::wave1Shape: case Param::wave2Shape:
+            return "Waveform shape: 0 % = sine, 50 % = triangle, 100 % = square (trapezoid in between). "
+                   "Used by every oscillator set to this wave (W1 / W2).";
+        case Param::wave1Skew: case Param::wave2Skew:
+            return "Symmetry. Triangle / sine: -100 % = falling saw, 0 = symmetric, +100 % = rising saw. "
+                   "Square: pulse width (narrow <-> wide).";
         case Param::mod1From: case Param::mod2From:
             return "Modulation source.";
         case Param::mod1To: case Param::mod2To:

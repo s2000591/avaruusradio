@@ -34,6 +34,15 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
 
     smoothedDriftAmount.reset (sampleRate, depthSmoothingSeconds);
 
+    for (std::size_t w = 0; w < smoothedWaveShape.size(); ++w)
+    {
+        smoothedWaveShape[w].reset (sampleRate, depthSmoothingSeconds);
+        smoothedWaveSkew[w].reset (sampleRate, depthSmoothingSeconds);
+    }
+    for (auto& weights : waveSelectWeights)
+        for (auto& weight : weights)
+            weight.reset (sampleRate, waveSelectSeconds);
+
     // VU-mittarien tasajännitteen poisto: n. 10 Hz:n yksinapainen keskiarvo.
     meterMeanCoefficient = static_cast<float> (1.0 - std::exp (-juce::MathConstants<double>::twoPi * 10.0 / sampleRate));
 
@@ -197,6 +206,14 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     dacEdgeSmoother.reset();
     dacMixOutput = 0.0f;
     smoothedFmOctaves.fill (0.0f);
+    squareOutputs.fill (0.0f);
+
+    for (std::size_t w = 0; w < smoothedWaveShape.size(); ++w)
+    {
+        smoothedWaveShape[w].setCurrentAndTargetValue (params.waves[w].shape);
+        smoothedWaveSkew[w].setCurrentAndTargetValue (params.waves[w].skew);
+    }
+    setWaveSelection (params.oscWave, true);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
     registerBits = 0;
@@ -206,6 +223,21 @@ void AudioEngine::reset (const EngineParams& params) noexcept
 
     applyDiscreteParams (params);
     updateScanTargets (true);
+}
+
+void AudioEngine::setWaveSelection (const std::array<int, numOscillators>& oscWave, bool jumpImmediately) noexcept
+{
+    for (std::size_t i = 0; i < waveSelectWeights.size(); ++i)
+    {
+        for (std::size_t option = 0; option < waveSelectWeights[i].size(); ++option)
+        {
+            const float target = static_cast<int> (option) == oscWave[i] ? 1.0f : 0.0f;
+            if (jumpImmediately)
+                waveSelectWeights[i][option].setCurrentAndTargetValue (target);
+            else
+                waveSelectWeights[i][option].setTargetValue (target);
+        }
+    }
 }
 
 void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
@@ -263,6 +295,13 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
     smoothedTunerMode.setTargetValue (params.tunerMode);
     smoothedTunerDrift.setTargetValue (params.tunerDrift);
 
+    for (std::size_t w = 0; w < smoothedWaveShape.size(); ++w)
+    {
+        smoothedWaveShape[w].setTargetValue (params.waves[w].shape);
+        smoothedWaveSkew[w].setTargetValue (params.waves[w].skew);
+    }
+    setWaveSelection (params.oscWave, false);
+
     applyDiscreteParams (params);
     updateScanTargets (false);
 }
@@ -308,6 +347,14 @@ void AudioEngine::setTargets (const EngineParams& base, const EngineParams& modu
     modDeltas.tunerMode = modulated.tunerMode - base.tunerMode;
     smoothedTunerDrift.setTargetValue (base.tunerDrift);
     modDeltas.tunerDrift = modulated.tunerDrift - base.tunerDrift;
+
+    for (std::size_t w = 0; w < smoothedWaveShape.size(); ++w)
+    {
+        smoothedWaveShape[w].setTargetValue (base.waves[w].shape);
+        modDeltas.waveShape[w] = modulated.waves[w].shape - base.waves[w].shape;
+        smoothedWaveSkew[w].setTargetValue (base.waves[w].skew);
+        modDeltas.waveSkew[w] = modulated.waves[w].skew - base.waves[w].skew;
+    }
 }
 
 bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
@@ -376,6 +423,15 @@ float AudioEngine::renderSample() noexcept
     // Kanttiaallolla kantoaalto hyppii kahden taajuuden välillä. Taajuus ei
     // voi koskaan mennä negatiiviseksi.
     std::array<float, numOscillators> outputs {};
+    std::array<float, numOscillators> audioGains {};   // kuuluvuuden tasaus miksaukseen
+
+    // WAVE 1/2 -lohkojen tämän näytteen Shape ja Skew (modulaatio mukana).
+    std::array<float, numWaveBlocks> waveShapes {}, waveSkews {};
+    for (std::size_t w = 0; w < waveShapes.size(); ++w)
+    {
+        waveShapes[w] = juce::jlimit (0.0f, 1.0f, smoothedWaveShape[w].getNextValue() + modDeltas.waveShape[w]);
+        waveSkews[w]  = juce::jlimit (-1.0f, 1.0f, smoothedWaveSkew[w].getNextValue() + modDeltas.waveSkew[w]);
+    }
 
     for (std::size_t i = 0; i < oscillators.size(); ++i)
     {
@@ -410,7 +466,32 @@ float AudioEngine::renderSample() noexcept
 
         oscillators[i].setFrequency (frequency, sampleRate);
         currentFrequencies[i] = static_cast<float> (frequency);
-        outputs[i] = oscillators[i].nextSample();
+
+        // Aaltomuoto: SQR = alkuperäinen kantti; W1/W2 = muotoiltu aalto samasta
+        // vaiheesta. Valinnan vaihto ristihäivyttää (painot liukuvat).
+        // Muotoiltu aalto menee FM-ketjuun, takaisinkytkentään ja miksaukseen;
+        // logiikka ja rekisteri lukevat kantin (squareOutputs).
+        auto& weights = waveSelectWeights[i];
+        const double phase = oscillators[i].getPhase();
+        const double increment = oscillators[i].getIncrement();
+        const float square = oscillators[i].nextSample();
+
+        const float squareWeight = weights[0].getNextValue();
+        float wave = square * squareWeight;
+        float gain = squareWeight;
+        for (std::size_t w = 0; w < static_cast<std::size_t> (numWaveBlocks); ++w)
+        {
+            const float weight = weights[1 + w].getNextValue();
+            if (weight > 0.0f)
+            {
+                wave += weight * WaveShape::render (phase, increment, waveShapes[w], waveSkews[w], ! rawMode);
+                gain += weight * WaveShape::loudnessGain (waveShapes[w]);
+            }
+        }
+
+        squareOutputs[i] = square;
+        outputs[i] = wave;
+        audioGains[i] = gain;
     }
 
     // --- Logiikkaportit A ja B ----------------------------------------------
@@ -422,8 +503,8 @@ float AudioEngine::renderSample() noexcept
     for (std::size_t g = 0; g < gates.size(); ++g)
     {
         const auto& gate = gates[g];
-        const bool a = outputs[static_cast<std::size_t> (gate.input1)] > 0.0f;
-        const bool b = outputs[static_cast<std::size_t> (gate.input2)] > 0.0f;
+        const bool a = squareOutputs[static_cast<std::size_t> (gate.input1)] > 0.0f;
+        const bool b = squareOutputs[static_cast<std::size_t> (gate.input2)] > 0.0f;
         const float gateOutput = evaluateGate (gate.type, a, b) ? 1.0f : -1.0f;
 
         // Nouseva reuna -> laskuri UI:n porttimittarille (vaihteleeko lähtö oikeasti).
@@ -439,7 +520,7 @@ float AudioEngine::renderSample() noexcept
     // --- Siirtorekisteri ----------------------------------------------------
     // Kello-oskillaattorin nousevalla reunalla (etumerkki - -> +) bitit
     // siirtyvät askeleen vasemmalle ja uusi bitti luetaan data-oskillaattorista.
-    const bool clockHigh = outputs[static_cast<std::size_t> (registerClock)] > 0.0f;
+    const bool clockHigh = squareOutputs[static_cast<std::size_t> (registerClock)] > 0.0f;
 
     if (clockHigh && ! previousClockHigh)
     {
@@ -451,7 +532,7 @@ float AudioEngine::renderSample() noexcept
         //   välissä kuvio on "melkein toistuva" ja muuttuu hitaasti.
         // (Alkuperäinen XOR-kierrätys kuului huonosti, ks. viritysmuistiinpanot.)
         const bool lastBit = (registerBits & 0x80) != 0;
-        const bool dataBit = outputs[static_cast<std::size_t> (registerData)] > 0.0f;
+        const bool dataBit = squareOutputs[static_cast<std::size_t> (registerData)] > 0.0f;
 
         const bool recycle = registerLoop > 0.0f && random.nextFloat() < registerLoop;
         const bool newBit = recycle ? lastBit : dataBit;
@@ -481,11 +562,11 @@ float AudioEngine::renderSample() noexcept
     float allSum = 0.0f;
     for (std::size_t i = 0; i < outputs.size(); ++i)
         if (oscAudible[i])
-            allSum += outputs[i];
+            allSum += outputs[i] * audioGains[i];
 
     float oscSignal = 0.0f;
     for (std::size_t i = 0; i < outputs.size(); ++i)
-        oscSignal += outputs[i] * tapWeights[i].getNextValue();
+        oscSignal += outputs[i] * audioGains[i] * tapWeights[i].getNextValue();
     oscSignal += allSum * allSumScale * tapWeights[numOscillators].getNextValue();
 
     previousOutputs = outputs;   // takaisinkytkennälle seuraavalla näytteellä

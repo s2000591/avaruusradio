@@ -110,6 +110,19 @@ namespace ParamIDs
     inline constexpr const char* mod2To     = "mod2To";
     inline constexpr const char* mod2Amount = "mod2Amount";
     inline constexpr const char* mod2Smooth = "mod2Smooth";
+
+    // Versio 2: aaltomuodot (22.11.2026, I-075). Oskillaattorikohtainen valinta
+    // SQR / W1 / W2 ja kaksi yhteistä aaltomuotolohkoa WAVE 1 ja WAVE 2.
+    inline constexpr const char* osc1Wave   = "osc1Wave";
+    inline constexpr const char* osc2Wave   = "osc2Wave";
+    inline constexpr const char* osc3Wave   = "osc3Wave";
+    inline constexpr const char* osc4Wave   = "osc4Wave";
+    inline constexpr const char* osc5Wave   = "osc5Wave";
+    inline constexpr const char* osc6Wave   = "osc6Wave";
+    inline constexpr const char* wave1Shape = "wave1Shape";
+    inline constexpr const char* wave1Skew  = "wave1Skew";
+    inline constexpr const char* wave2Shape = "wave2Shape";
+    inline constexpr const char* wave2Skew  = "wave2Skew";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -172,6 +185,7 @@ inline constexpr const char* oscChoices      = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OS
 inline constexpr const char* gateTypeChoices = "XOR|XNOR|AND|NAND|OR|NOR";   // järjestys = GateType
 inline constexpr const char* offOnChoices    = "OFF|ON";                     // 0 = OFF, 1 = ON
 inline constexpr const char* rangeChoices    = "LO|HI";                      // 0 = LO, 1 = HI
+inline constexpr const char* waveChoices     = "SQR|W1|W2";                  // 0 = kantti (v1), 1 = WAVE 1, 2 = WAVE 2
 
 // Takaisinkytkennän lähteet (Trace) ja kohteet (Path) skannausjärjestyksessä.
 inline constexpr const char* fbSourceNames   = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC";
@@ -293,6 +307,16 @@ enum class Param : std::size_t
     mod2To,
     mod2Amount,
     mod2Smooth,
+    osc1Wave,
+    osc2Wave,
+    osc3Wave,
+    osc4Wave,
+    osc5Wave,
+    osc6Wave,
+    wave1Shape,
+    wave1Skew,
+    wave2Shape,
+    wave2Skew,
     count
 };
 
@@ -464,6 +488,21 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::mod2To,       3,   "Mod 2 To",     0.0f, 63.0f,   31.5f,  1.0f, 0.0f,   "",   0.0f,    modTargetChoices },
     { ParamIDs::mod2Amount,   3,   "Mod 2 Amount", -100.0f, 100.0f, 0.0f,    0.0f, 0.0f,   "%",  0.02f },
     { ParamIDs::mod2Smooth,   3,   "Mod 2 Smooth", 0.0f, 1000.0f, 100.0f,   0.0f, 10.0f,  "ms", 0.0f },
+
+    // Versio 2: aaltomuodot (I-075). Oletus SQR -> vanhat soundit ennallaan.
+    // Shape: 0 % = sini, 50 % = kolmio, 100 % = kantti (välissä trapetsi).
+    // Skew: symmetria; -100 % = laskeva saha / kapea pulssi, 0 = symmetrinen,
+    // +100 % = nouseva saha / leveä pulssi.
+    { ParamIDs::osc1Wave,     4,   "Osc 1 Wave",   0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    waveChoices },
+    { ParamIDs::osc2Wave,     4,   "Osc 2 Wave",   0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    waveChoices },
+    { ParamIDs::osc3Wave,     4,   "Osc 3 Wave",   0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    waveChoices },
+    { ParamIDs::osc4Wave,     4,   "Osc 4 Wave",   0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    waveChoices },
+    { ParamIDs::osc5Wave,     4,   "Osc 5 Wave",   0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    waveChoices },
+    { ParamIDs::osc6Wave,     4,   "Osc 6 Wave",   0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    waveChoices },
+    { ParamIDs::wave1Shape,   4,   "Wave 1 Shape", 0.0f, 100.0f,  50.0f,    0.0f, 50.0f,  "%",  0.05f },
+    { ParamIDs::wave1Skew,    4,   "Wave 1 Skew",  -100.0f, 100.0f, 0.0f,   0.0f, 0.0f,   "%",  0.05f },
+    { ParamIDs::wave2Shape,   4,   "Wave 2 Shape", 0.0f, 100.0f,  50.0f,    0.0f, 50.0f,  "%",  0.05f },
+    { ParamIDs::wave2Skew,    4,   "Wave 2 Skew",  -100.0f, 100.0f, 0.0f,   0.0f, -100.0f, "%", 0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -487,6 +526,20 @@ inline constexpr std::array<Param, numOscillators> oscFreqParams {
     Param::frequency, Param::osc2Freq, Param::osc3Freq,
     Param::osc4Freq,  Param::osc5Freq, Param::osc6Freq
 };
+
+// Oskillaattorien aaltomuotovalinnat (SQR / W1 / W2) järjestyksessä 1–6.
+inline constexpr std::array<Param, numOscillators> oscWaveParams {
+    Param::osc1Wave, Param::osc2Wave, Param::osc3Wave,
+    Param::osc4Wave, Param::osc5Wave, Param::osc6Wave
+};
+
+// Aaltomuotolohkot WAVE 1 ja WAVE 2.
+inline constexpr int numWaveBlocks = 2;
+struct WaveBlockParams { Param shape, skew; };
+inline constexpr std::array<WaveBlockParams, numWaveBlocks> waveBlockParams {{
+    { Param::wave1Shape, Param::wave1Skew },
+    { Param::wave2Shape, Param::wave2Skew },
+}};
 
 // Oskillaattorien Range-kytkimet järjestyksessä 1–6.
 inline constexpr std::array<Param, numOscillators> oscRangeParams {
@@ -556,8 +609,12 @@ namespace GroupData
         Param::osc4Freq,  Param::osc4Range,
         Param::osc5Freq,  Param::osc5Range,
         Param::osc6Freq,  Param::osc6Range,
-        Param::tune, Param::aliasMode
+        Param::tune, Param::aliasMode,
+        Param::osc1Wave, Param::osc2Wave, Param::osc3Wave,
+        Param::osc4Wave, Param::osc5Wave, Param::osc6Wave
     };
+
+    inline constexpr Param waves[] { Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew };
 
     inline constexpr Param drift[] { Param::driftAmount, Param::driftRate };
 
@@ -594,9 +651,10 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 11> paramGroups {{
+inline constexpr std::array<ParamGroup, 12> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
+    { "waves",       "Waveforms",           GroupData::waves },
     { "drift",       "Drift",               GroupData::drift },
     { "fm",          "FM Chain / Chaos",    GroupData::fm },
     { "logic",       "Logic Gates",         GroupData::logic },

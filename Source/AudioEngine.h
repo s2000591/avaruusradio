@@ -7,6 +7,7 @@
 #include "Parameters.h"
 #include "SquareOscillator.h"
 #include "TunerFilter.h"
+#include "WaveShape.h"
 
 // -----------------------------------------------------------------------------
 // Äänimoottori: kuusi kanttioskillaattoria FM-ketjussa + logiikkaportit A ja B
@@ -85,6 +86,13 @@ struct EngineParams
 
     // Oskillaattorien alueet (true = LO). Määräävät taajuuden alarajan FM:n jälkeen.
     std::array<bool, numOscillators> oscLowRange {};
+
+    // Aaltomuodot (v2, I-075): 0 = SQR (alkuperäinen kantti), 1 = WAVE 1, 2 = WAVE 2.
+    std::array<int, numOscillators> oscWave {};
+
+    // WAVE 1 / WAVE 2: Shape 0..1 (sini -> kolmio -> kantti), Skew -1..1.
+    struct WaveBlock { float shape = 0.5f, skew = 0.0f; };
+    std::array<WaveBlock, numWaveBlocks> waves {};
 };
 
 class AudioEngine
@@ -211,6 +219,7 @@ private:
         float oscLevel = 0.0f, dacLevel = 0.0f, driftAmount = 0.0f;
         std::array<float, 2> gateLevels {};
         float tunerOctave = 0.0f, tunerReso = 0.0f, tunerMode = 0.0f, tunerDrift = 0.0f;
+        std::array<float, numWaveBlocks> waveShape {}, waveSkew {};
 
         ModulationDeltas() { frequencyRatio.fill (1.0); }
     };
@@ -278,6 +287,23 @@ private:
     LinearSmoother smoothedDriftAmount;
     float currentDriftAmount = 0.0f;
     std::array<float, numOscillators> driftOctaves {};   // viritysten siirtymä oktaaveina
+
+    // --- Aaltomuodot (v2, I-075) ------------------------------------------------
+    // WAVE 1/2 -lohkojen Shape ja Skew pehmennetään kuten muutkin nupit.
+    std::array<LinearSmoother, numWaveBlocks> smoothedWaveShape, smoothedWaveSkew;
+
+    // Oskillaattorin aaltomuodon valinta liukuu (n. 10 ms ristihäivytys
+    // SQR / W1 / W2 välillä), jotta vaihto ei napsahda.
+    // [oskillaattori][0 = SQR, 1 = W1, 2 = W2]
+    std::array<std::array<LinearSmoother, 1 + numWaveBlocks>, numOscillators> waveSelectWeights;
+    static constexpr double waveSelectSeconds = 0.01;
+
+    // Logiikka ja rekisteri näkevät edelleen alkuperäisen kantin etumerkin
+    // (kehittäjän päätös 22.11.2026: aluksi kantti, vaihtoehto myöhemmin).
+    std::array<float, numOscillators> squareOutputs {};
+
+    // Asettaa aaltomuotovalintojen tavoitepainot (true = hyppää heti).
+    void setWaveSelection (const std::array<int, numOscillators>& oscWave, bool jumpImmediately) noexcept;
 
     // --- CLEAN / RAW ------------------------------------------------------------
     // CLEAN: jokaisen oskillaattorin FM-siirtymä (ketju + takaisinkytkentä)
