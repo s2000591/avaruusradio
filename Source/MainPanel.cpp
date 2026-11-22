@@ -37,6 +37,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     tune     = &addKnob (control, Param::tune, "Tune", 44);
     chaos    = &addKnob (control, Param::chaos, "Global FM", 44);
     cleanRaw = &addSwitch (control, Param::aliasMode, { "CLEAN", "RAW" });
+    fmModeSwitch = &addSwitch (control, Param::fmMode, { "EXP", "LIN", "TZ" });
 
     // --- OSCILLATORS: 6 taajuusnuppia, väleissä FM-syvyydet ----------------------
     for (int i = 0; i < numOscillators; ++i)
@@ -439,8 +440,10 @@ void MainPanel::layoutDrift()
 void MainPanel::layoutControl()
 {
     auto area = control.getContentArea();
-    cleanRaw->setBounds (area.removeFromBottom (22).reduced (6, 0));
-    area.removeFromBottom (6);
+    cleanRaw->setBounds (area.removeFromBottom (20).reduced (6, 0));
+    area.removeFromBottom (4);
+    fmModeSwitch->setBounds (area.removeFromBottom (20).reduced (6, 0));
+    area.removeFromBottom (2);
     layoutRow (area, { tune, chaos });
 }
 

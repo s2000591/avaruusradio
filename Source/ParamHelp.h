@@ -128,6 +128,11 @@ inline juce::String paramHelp (Param p)
         case Param::mod1Smooth: case Param::mod2Smooth:
             return "Smooths the source (0 = raw). Rounds square LFOs and steps, "
                    "and tames fast audio-rate sources.";
+        case Param::fmMode:
+            return "FM type for the FM chain and feedback. EXP: depth in octaves, the pitch jumps and wanders (classic). "
+                   "LIN: linear FM, depth = index; the pitch centre stays, metallic sidebands. "
+                   "TZ: through-zero linear FM, the wave may run backwards; stays in tune even when deep. "
+                   "LIN and TZ sound smoothest with sine / triangle waves (W1 / W2). Drift always moves the pitch in octaves.";
         case Param::wave1Shape: case Param::wave2Shape:
             return "Waveform shape: 0 % = sine, 50 % = triangle, 100 % = square (trapezoid in between). "
                    "Used by every oscillator set to this wave (W1 / W2).";

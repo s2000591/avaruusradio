@@ -96,6 +96,9 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     // CLEAN (0) / RAW (1).
     params.rawMode = juce::roundToInt (paramValue (Param::aliasMode)) == 1;
 
+    // FM-tyyppi (v2, I-079): 0 = EXP, 1 = LIN, 2 = TZ.
+    params.fmMode = juce::jlimit (0, 2, juce::roundToInt (paramValue (Param::fmMode)));
+
     // Aaltomuodot (v2, I-075): valinta SQR / W1 / W2 ja lohkojen Shape/Skew.
     for (std::size_t i = 0; i < oscWaveParams.size(); ++i)
         params.oscWave[i] = juce::jlimit (0, numWaveBlocks, juce::roundToInt (paramValue (oscWaveParams[i])));

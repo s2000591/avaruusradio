@@ -125,6 +125,7 @@ private:
     Knob* tune = nullptr;
     Knob* chaos = nullptr;
     ChoiceSwitch* cleanRaw = nullptr;
+    ChoiceSwitch* fmModeSwitch = nullptr;   // EXP / LIN / TZ (I-079)
 
     std::array<Knob*, numOscillators> oscKnobs {};
     std::array<Led, numOscillators> oscLeds;   // aktiivisuus-LEDit (I-036)

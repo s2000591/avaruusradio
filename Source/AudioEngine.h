@@ -87,6 +87,9 @@ struct EngineParams
     // Oskillaattorien alueet (true = LO). Määräävät taajuuden alarajan FM:n jälkeen.
     std::array<bool, numOscillators> oscLowRange {};
 
+    // FM-tyyppi (v2, I-079): 0 = EXP, 1 = LIN, 2 = TZ (through-zero).
+    int fmMode = 0;
+
     // Aaltomuodot (v2, I-075): 0 = SQR (alkuperäinen kantti), 1 = WAVE 1, 2 = WAVE 2.
     std::array<int, numOscillators> oscWave {};
 
@@ -310,7 +313,8 @@ private:
     // liukuu hyvin lyhyesti (yksinapainen alipäästö, n. 0,2 ms) -> taajuus ei
     // hyppää hetkessä, mikä vaimentaa harvaa rätinää. RAW: hypyt raakoina.
     bool rawMode = false;
-    std::array<float, numOscillators> smoothedFmOctaves {};
+    int fmMode = 0;   // 0 = EXP, 1 = LIN, 2 = TZ
+    std::array<float, numOscillators> smoothedFmOctaves {};   // FM-määrä (EXP: oktaavit, LIN/TZ: indeksi)
     float fmSmoothingCoefficient = 1.0f;
     static constexpr double fmSmoothingSeconds = 0.0002;
 

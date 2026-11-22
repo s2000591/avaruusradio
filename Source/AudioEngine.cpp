@@ -258,6 +258,7 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     drift.setCycleSeconds (params.driftCycleSeconds, sampleRate);
 
     rawMode = params.rawMode;
+    fmMode = params.fmMode;
     oscLowRange = params.oscLowRange;
 
     // Kuultavuus perustaajuuden mukaan (alue + Tune, ennen FM:ää) ja ALL-summan
@@ -437,9 +438,10 @@ float AudioEngine::renderSample() noexcept
     {
         const double baseFrequency = smoothedFrequencies[i].getNextValue() * modDeltas.frequencyRatio[i];
 
-        // FM-siirtymä oktaaveina: ketjun edellinen oskillaattori + takaisinkytkennät.
-        // + Driftin hidas viritysvaellus (oktaaveina, kuten FM).
-        float fmOctaves = feedbackOctaves[i] + driftOctaves[i];
+        // FM-määrä: ketjun edellinen oskillaattori + takaisinkytkennät.
+        // EXP: oktaaveina; LIN/TZ: lineaarinen indeksi (sama nupin arvo).
+        // Driftin hidas viritysvaellus lisätään erikseen aina oktaaveina.
+        float fmOctaves = feedbackOctaves[i];
 
         if (i > 0)
         {
@@ -462,10 +464,28 @@ float AudioEngine::renderSample() noexcept
 
         // Alaraja: HI-oskillaattori ei vajoa infraäänelle (naksut -> surina).
         const double minFrequency = oscLowRange[i] ? loRangeMinHz : hiRangeMinHz;
-        const double frequency = juce::jmax (minFrequency, baseFrequency * std::exp2 (static_cast<double> (fmOctaves)));
+        const double drifted = baseFrequency * std::exp2 (static_cast<double> (driftOctaves[i]));
+        double frequency;
+
+        if (fmMode == 0)
+        {
+            // EXP (v1): modulaattori ±1 siirtää taajuutta ±syvyys oktaavia.
+            frequency = juce::jmax (minFrequency, drifted * std::exp2 (static_cast<double> (fmOctaves)));
+        }
+        else
+        {
+            // LIN / TZ: taajuus = perus × (1 + indeksi × modulaattori). Keskitaajuus
+            // pysyy paikallaan -> metallisia sivukaistoja vaelluksen sijaan.
+            frequency = drifted * (1.0 + static_cast<double> (fmOctaves));
+
+            if (fmMode == 1)
+                frequency = juce::jmax (minFrequency, frequency);   // LIN: pysähtyy alarajaan
+            // TZ: negatiivinen taajuus sallitaan -> vaihe kulkee taaksepäin,
+            // ääni pysyy vireessä syvälläkin modulaatiolla.
+        }
 
         oscillators[i].setFrequency (frequency, sampleRate);
-        currentFrequencies[i] = static_cast<float> (frequency);
+        currentFrequencies[i] = static_cast<float> (std::abs (frequency));
 
         // Aaltomuoto: SQR = alkuperäinen kantti; W1/W2 = muotoiltu aalto samasta
         // vaiheesta. Valinnan vaihto ristihäivyttää (painot liukuvat).
@@ -473,7 +493,7 @@ float AudioEngine::renderSample() noexcept
         // logiikka ja rekisteri lukevat kantin (squareOutputs).
         auto& weights = waveSelectWeights[i];
         const double phase = oscillators[i].getPhase();
-        const double increment = oscillators[i].getIncrement();
+        const double increment = std::abs (oscillators[i].getIncrement());
         const float square = oscillators[i].nextSample();
 
         const float squareWeight = weights[0].getNextValue();

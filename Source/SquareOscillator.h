@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 
 // -----------------------------------------------------------------------------
@@ -20,8 +21,9 @@ public:
     void setFrequency (double frequencyHz, double sampleRate) noexcept
     {
         // Pidetään alle neljäsosan näytetaajuudesta, jotta PolyBLEP-alueet
-        // eivät mene päällekkäin.
-        increment = std::fmin (frequencyHz / sampleRate, 0.25);
+        // eivät mene päällekkäin. Negatiivinen taajuus (through-zero-FM) =
+        // vaihe kulkee taaksepäin.
+        increment = std::clamp (frequencyHz / sampleRate, -0.25, 0.25);
     }
 
     // Nykyinen vaihe ja vaiheen kasvu: muotoiltu aalto (WaveShape) lasketaan
@@ -38,13 +40,18 @@ public:
 
         if (bandLimited)
         {
-            value += polyBlep (phase, increment);                          // nouseva reuna vaiheessa 0
-            value -= polyBlep (std::fmod (phase + 0.5, 1.0), increment);   // laskeva reuna vaiheessa 0,5
+            // Pyöristys riippuu vain etäisyydestä reunaan, joten se toimii
+            // myös taaksepäin kulkiessa (askeleen pituus itseisarvona).
+            const double dt = std::abs (increment);
+            value += polyBlep (phase, dt);                          // reuna vaiheessa 0
+            value -= polyBlep (std::fmod (phase + 0.5, 1.0), dt);   // reuna vaiheessa 0,5
         }
 
         phase += increment;
         if (phase >= 1.0)
             phase -= 1.0;
+        else if (phase < 0.0)
+            phase += 1.0;
 
         return static_cast<float> (value);
     }

@@ -123,6 +123,9 @@ namespace ParamIDs
     inline constexpr const char* wave1Skew  = "wave1Skew";
     inline constexpr const char* wave2Shape = "wave2Shape";
     inline constexpr const char* wave2Skew  = "wave2Skew";
+
+    // Versio 2: FM-tyyppi EXP / LIN / TZ (22.11.2026, I-079).
+    inline constexpr const char* fmMode     = "fmMode";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -317,6 +320,7 @@ enum class Param : std::size_t
     wave1Skew,
     wave2Shape,
     wave2Skew,
+    fmMode,
     count
 };
 
@@ -503,6 +507,12 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::wave1Skew,    4,   "Wave 1 Skew",  -100.0f, 100.0f, 0.0f,   0.0f, 0.0f,   "%",  0.05f },
     { ParamIDs::wave2Shape,   4,   "Wave 2 Shape", 0.0f, 100.0f,  50.0f,    0.0f, 50.0f,  "%",  0.05f },
     { ParamIDs::wave2Skew,    4,   "Wave 2 Skew",  -100.0f, 100.0f, 0.0f,   0.0f, -100.0f, "%", 0.05f },
+
+    // FM-tyyppi (I-079): EXP = eksponentiaalinen (v1, oktaaveina), LIN = lineaarinen
+    // (syvyys = indeksi, taajuus = perus × (1 + syvyys × modulaattori)),
+    // TZ = lineaarinen through-zero (taajuus saa mennä negatiiviseksi).
+    // Oletus EXP -> vanhat soundit ennallaan.
+    { ParamIDs::fmMode,       4,   "FM Mode",      0.0f, 2.0f,    1.0f,     1.0f, 0.0f,   "",   0.0f,    "EXP|LIN|TZ" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -609,7 +619,7 @@ namespace GroupData
         Param::osc4Freq,  Param::osc4Range,
         Param::osc5Freq,  Param::osc5Range,
         Param::osc6Freq,  Param::osc6Range,
-        Param::tune, Param::aliasMode,
+        Param::tune, Param::aliasMode, Param::fmMode,
         Param::osc1Wave, Param::osc2Wave, Param::osc3Wave,
         Param::osc4Wave, Param::osc5Wave, Param::osc6Wave
     };
