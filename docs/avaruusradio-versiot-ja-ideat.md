@@ -13,7 +13,8 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - **v1:stä siirretyt:** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
 - **Oskillaattorien aaltomuodot** (I-075, M-37): SQR / W1 / W2, kaksi muotoiltavaa aaltoa (Shape, Skew).
 - **FM-tyyppi** EXP / LIN / TZ (I-079, M-38) ja **rekisterin Clock Div, Data Div, Length** (I-081, I-083, M-39).
-- **Difference rectifier** (lähtömiksaus SUM / DIFF) ja **FLEX = AUTOMATA-soluautomaatti** triggereille (M-44); sen jälkeen v2:n paneelien ominaisuudet lukitaan.
+- **Difference rectifier** (lähtömiksaus SUM / DIFF) ja **FLEX = AUTOMATA-soluautomaatti** triggereille (M-44).
+- **Paneelit lukittu 22.11.2026 (M-45)** – jäljellä viimeistely (skooppi, help-tila, Hints, reitityksen korostus, ryhmitellyt valikot, käyttöohje).
 - **Pois v2:sta:** Morph, tahdistettu LFO, Randomize, logiikan morph, FREEZE (→ v3 / harkinta), stereo-panneri (→ myöhemmin, M-44); efekti-ideat eivät kuulu v2:een.
 - Käyttöliittymä tiivistetään, ikkunaa ei kasvateta.
 
