@@ -33,10 +33,13 @@ void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPe
     numHeldNotes = 0;
 
     smoothedVolume.reset (sampleRate, spec (Param::volume).smoothingSeconds);
-    engine.prepare (sampleRate,
+    for (auto* e : { &engine, &engineRight })
+        e->prepare (sampleRate,
                     spec (Param::frequency).smoothingSeconds,
                     spec (Param::fmDepth12).smoothingSeconds,
                     spec (Param::oscLevel).smoothingSeconds);
+    engine.setStereoSide (-1, nullptr);
+    engineRight.setStereoSide (1, &engine);
     resetVoiceState();
 
     safetyChain.prepare (sampleRate, getTotalNumOutputChannels());
@@ -51,7 +54,9 @@ void AvaruusradioProcessor::resetVoiceState()
     for (auto& envelope : envelopes)
         envelope.reset();
     controlCounter = 0;
+    // Molemmat kanavat samaan alkutilaan (Spread 0 = identtiset = mono).
     engine.reset (readEngineParams());
+    engineRight.reset (readEngineParams());
     gate = 0.0f;
     smoothedVolume.setCurrentAndTargetValue (paramValue (Param::volume));
 }
@@ -98,6 +103,10 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
 
     // CLEAN (0) / RAW (1).
     params.rawMode = juce::roundToInt (paramValue (Param::aliasMode)) == 1;
+
+    // Stereo (v2).
+    params.stereoSpread   = paramValue (Param::stereoSpread) / 100.0f;
+    params.stereoCoupling = paramValue (Param::stereoCoupling) / 100.0f;
 
     // FM-tyyppi (v2, I-079): 0 = EXP, 1 = LIN, 2 = TZ.
     params.fmMode = juce::jlimit (0, 2, juce::roundToInt (paramValue (Param::fmMode)));
@@ -315,7 +324,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         {
             controlCounter = controlInterval;
             if (oscResetRequest.exchange (false))
-                engine.resetOscillatorPhases();
+                { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); }
             for (int s = 0; s < 5; ++s)
                 uiMeters.scanPosition[static_cast<std::size_t> (s)].store (engine.getLiveScanPosition (s));
             updateModulation();
@@ -325,7 +334,9 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         // Moottori pyörii aina, myös gaten ollessa kiinni: ääni on kuin
         // radio, jonka voimakkuus vain nostetaan (suunnitelma).
         const float volume = smoothedVolume.getNextValue();
+        // Stereo: L ensin, R sen jälkeen (Coupling lukee L:n tämän näytteen lähdöt).
         const float engineSample = engine.renderSample();
+        const float engineSampleRight = engineRight.renderSample();
 
         // Skooppi: moottorin sisäiset lähteet näyte kerrallaan (OUT kirjoitetaan
         // vasta turvaketjun jälkeen processBlockissa).
@@ -341,10 +352,13 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
             scope.push (tapValue);
         }
 
-        const float sample = engineSample * gate * volume * maxAmplitude;
+        const float gain = gate * volume * maxAmplitude;
+        const float sample = engineSample * gain;
+        const float sampleRight = engineSampleRight * gain;
 
         for (int ch = 0; ch < numChannels; ++ch)
-            buffer.setSample (ch, i, sample);
+            buffer.setSample (ch, i, numChannels == 1 ? 0.5f * (sample + sampleRight)
+                                                      : (ch == 1 ? sampleRight : sample));
     }
 }
 
@@ -374,7 +388,7 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
 
             // F0: kaikkien oskillaattorien reset, näytetarkasti (v2 askel 3).
             if (msg.getNoteNumber() == resetAllNote)
-                engine.resetOscillatorPhases();
+                { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); }
         }
         return;
     }
@@ -655,5 +669,7 @@ void AvaruusradioProcessor::pushEngineTargets() noexcept
     applyModulation = false;
     const auto base = readEngineParams();
     applyModulation = true;
-    engine.setTargets (base, readEngineParams());
+    const auto modulated = readEngineParams();
+    engine.setTargets (base, modulated);
+    engineRight.setTargets (base, modulated);
 }

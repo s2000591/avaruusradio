@@ -147,6 +147,10 @@ namespace ParamIDs
     inline constexpr const char* env2Decay  = "env2Decay";
     inline constexpr const char* env2Target = "env2Target";
     inline constexpr const char* env2Amount = "env2Amount";
+
+    // Versio 2: stereo (22.11.2026, v2 askel 4 / M-34): kaksi moottoria L ja R.
+    inline constexpr const char* stereoSpread   = "stereoSpread";
+    inline constexpr const char* stereoCoupling = "stereoCoupling";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -367,6 +371,8 @@ enum class Param : std::size_t
     env2Decay,
     env2Target,
     env2Amount,
+    stereoSpread,
+    stereoCoupling,
     count
 };
 
@@ -586,6 +592,12 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::env2Decay,    4,   "Env 2 Decay",  1.0f, 10000.0f, 300.0f, 0.0f, 1000.0f, "ms", 0.0f },
     { ParamIDs::env2Target,   4,   "Env 2 Target", 0.0f, 63.0f,    31.5f,  1.0f, 0.0f,   "",   0.0f,    modTargetChoices },
     { ParamIDs::env2Amount,   4,   "Env 2 Amount", -100.0f, 100.0f, 0.0f,  0.0f, 50.0f,  "%",  0.0f },
+
+    // Stereo: Spread = R-kanavan pieni virityserö ja Driftin vaihe-ero; Coupling = kuinka
+    // paljon R:n modulaattorit seuraavat L:ää (100 % = R:n FM ja takaisinkytkennät L:stä).
+    // Oletus Spread 0 -> kanavat identtiset (mono) -> vanhat soundit ennallaan.
+    { ParamIDs::stereoSpread,   4, "Stereo Spread",   0.0f, 100.0f, 50.0f, 0.0f, 0.0f,  "%", 0.05f },
+    { ParamIDs::stereoCoupling, 4, "Stereo Coupling", 0.0f, 100.0f, 50.0f, 0.0f, 50.0f, "%", 0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -730,7 +742,8 @@ namespace GroupData
     inline constexpr Param output[] {
         Param::tap, Param::tapOsc1, Param::tapOsc2, Param::tapOsc3, Param::tapOsc4,
         Param::tapOsc5, Param::tapOsc6, Param::tapAll,
-        Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume
+        Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::volume,
+        Param::stereoSpread, Param::stereoCoupling
     };
 
     inline constexpr Param feedbackA[] {

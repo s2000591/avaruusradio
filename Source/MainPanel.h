@@ -70,6 +70,8 @@ private:
 
     // I-089: skannaus-LEDien LIVE / SET (Output Tap, Feedback A/B). I-088: Feedbackin S/M.
     juce::TextButton outputLiveButton;
+    Knob* stereoSpread = nullptr;     // v2 stereo
+    Knob* stereoCoupling = nullptr;
     std::array<juce::TextButton, 2> feedbackLiveButtons, feedbackSoloButtons, feedbackMuteButtons;
     void setupLiveButton (juce::TextButton& button, Panel& panel);
     void layoutFeedbackTitleButtons();   // v2 askel 3: kaikkien oskillaattorien vaihe alkuun

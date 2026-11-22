@@ -216,7 +216,8 @@ private:
     double sampleRate = 44100.0;
     int scopeSource = -1;   // äänisäikeen kopio skoopin lähteestä (-1 = ei kirjoiteta)
 
-    AudioEngine engine;
+    AudioEngine engine;        // L (ja mono); mittarit ja modulaatiolähteet luetaan tästä
+    AudioEngine engineRight;   // R (stereo, v2): samat parametrit, Spread + Coupling
 
     // Gate-envelope 0..1. Lineaarinen: Attack nostaa nollasta täyteen
     // Attack-ajassa, Release laskee täydestä nollaan Release-ajassa.

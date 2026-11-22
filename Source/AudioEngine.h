@@ -35,6 +35,10 @@ struct LogicGateParams
 // (struct = luokka, jonka kentät ovat julkisia; vrt. Pythonin dataclass.)
 struct EngineParams
 {
+    // Stereo (v2): 0..1. Vaikuttaa vain, kun moottorille on asetettu puoli (setStereoSide).
+    float stereoSpread = 0.0f;
+    float stereoCoupling = 0.0f;
+
     std::array<float, numOscillators> oscFrequencyHz {};
 
     // FM-ketjun syvyydet oktaaveina: [0] = 1→2, [1] = 2→3, ... [4] = 5→6.
@@ -124,6 +128,14 @@ public:
 
     // Oskillaattorien reset (v2 askel 3): kaikkien vaihe alkuun -> kaaos lähtee
     // samasta kohdasta, iskut toistettavia. Muut tilat (FM, rekisteri) jatkavat.
+    // Stereo (v2): side -1 = L, +1 = R, 0 = mono. R saa kytkentälähteeksi L-moottorin:
+    // Coupling sekoittaa L:n modulaattorisignaalit R:n FM-ketjuun ja takaisinkytkentöihin.
+    void setStereoSide (int side, const AudioEngine* source) noexcept
+    {
+        stereoSide = side;
+        couplingSource = source;
+    }
+
     // Skannauskohtien todelliset paikat 0..1 (I-089, UI:n LIVE-näyttö):
     // 0 = Tap, 1 = FB A Source, 2 = FB A Dest, 3 = FB B Source, 4 = FB B Dest.
     // Modulaatio ja Drift mukana.
@@ -329,6 +341,14 @@ private:
     std::array<EngineParams::Feedback, 2> scanFeedback {};
     float scanTapPosition = 5.0f / 6.0f;
     std::array<float, 5> liveScanPositions {};   // ks. getLiveScanPosition
+
+    // Stereo (v2).
+    int stereoSide = 0;
+    const AudioEngine* couplingSource = nullptr;
+    float stereoSpread = 0.0f, stereoCoupling = 0.0f;
+    float driftXStereo = 0.0f, driftYStereo = 0.0f;              // Drift R-kanavan vaihe-erolla
+    std::array<float, numOscillators> stereoDetuneOctaves {};    // Spreadin virityserö
+    static constexpr float stereoMaxDetuneOctaves = 6.0f / 1200.0f;   // ±6 senttiä / kanava
     std::array<bool, numTapPositions> scanTapSelected { true, true, true, true, true, true, true };
 
     // --- Drift ---------------------------------------------------------------

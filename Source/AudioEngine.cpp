@@ -99,8 +99,8 @@ void AudioEngine::updateScanTargets (bool jumpImmediately) noexcept
 
     // Drift siirtää skannausnuppeja: X ja Y eri nuppeihin, jotta ne eivät
     // liiku samaan tahtiin. Siirtymä on enintään ±driftMaxScan * Amount.
-    const float scanOffsetX = drift.getX() * driftMaxScan * currentDriftAmount;
-    const float scanOffsetY = drift.getY() * driftMaxScan * currentDriftAmount;
+    const float scanOffsetX = driftXStereo * driftMaxScan * currentDriftAmount;
+    const float scanOffsetY = driftYStereo * driftMaxScan * currentDriftAmount;
     const std::array<float, 2> sourceOffsets { scanOffsetX, scanOffsetY };   // FB A, FB B
     const std::array<float, 2> destOffsets   { scanOffsetY, scanOffsetX };
 
@@ -155,20 +155,35 @@ void AudioEngine::updateDrift() noexcept
 {
     drift.step();
 
+    // Stereo (Spread): R-kanavan Drift kiertää X/Y-tasossa (90° täydellä Spreadilla)
+    // -> sama liike, eri vaihe; lisäksi pieni vastakkainen virityserö L/R.
+    driftXStereo = drift.getX();
+    driftYStereo = drift.getY();
+    if (stereoSide > 0 && stereoSpread > 0.0f)
+    {
+        const float angle = stereoSpread * juce::MathConstants<float>::halfPi;
+        const float c = std::cos (angle), s = std::sin (angle);
+        driftXStereo = drift.getX() * c - drift.getY() * s;
+        driftYStereo = drift.getX() * s + drift.getY() * c;
+    }
+    for (std::size_t i = 0; i < stereoDetuneOctaves.size(); ++i)
+        stereoDetuneOctaves[i] = static_cast<float> (stereoSide) * (i % 2 == 0 ? 1.0f : -1.0f)
+                                 * stereoSpread * stereoMaxDetuneOctaves;
+
     // Kellon taajuus voi muuttua (FM, takaisinkytkentä, Drift) -> slew seuraa.
     updateSlewCoefficient();
 
     // Viritys: X siirtää parittomia oskillaattoreita (1, 3, 5), Y parillisia
     // (2, 4, 6) -> oskillaattorien keskinäiset suhteet vaeltavat hitaasti.
-    const float pitchX = drift.getX() * driftMaxPitchOctaves * currentDriftAmount;
-    const float pitchY = drift.getY() * driftMaxPitchOctaves * currentDriftAmount;
+    const float pitchX = driftXStereo * driftMaxPitchOctaves * currentDriftAmount;
+    const float pitchY = driftYStereo * driftMaxPitchOctaves * currentDriftAmount;
 
     for (std::size_t i = 0; i < driftOctaves.size(); ++i)
         driftOctaves[i] = (i % 2 == 0) ? pitchX : pitchY;
 
     // Tuner: Drift vaeltaa filtterin taajuutta (X:n ja Y:n keskiarvo -> eri
     // liike kuin kummassakaan oskillaattoriryhmässä). Oma määränuppi (Tuner Drift).
-    tunerDriftOctaves = 0.5f * (drift.getX() + drift.getY()) * tunerDriftMaxOctaves;
+    tunerDriftOctaves = 0.5f * (driftXStereo + driftYStereo) * tunerDriftMaxOctaves;
 
     updateScanTargets (false);
 }
@@ -259,6 +274,9 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     registerClockDiv = juce::jmax (1, params.registerClockDiv);
     registerDataDiv  = juce::jmax (1, params.registerDataDiv);
     registerLength   = juce::jlimit (2, 8, params.registerLength);
+
+    stereoSpread   = juce::jlimit (0.0f, 1.0f, params.stereoSpread);
+    stereoCoupling = juce::jlimit (0.0f, 1.0f, params.stereoCoupling);
 
     // DAC → viritys (I-084): asteikon sävelet valmiiksi listaksi (ei muistinvarausta).
     dacPitchTarget = juce::jlimit (0, numOscillators + 1, params.dacPitchTarget);
@@ -420,11 +438,26 @@ float AudioEngine::renderSample() noexcept
     // jakaa signaalin valittujen oskillaattorien FM-tuloihin. Painot on
     // laskettu valmiiksi (scanWeights) ja ne liukuvat pehmeästi.
     // Tulos: FM-siirtymä oktaaveina jokaiselle oskillaattorille.
-    const std::array<float, numFeedbackSources> sources {
+    std::array<float, numFeedbackSources> sources {
         previousOutputs[0], previousOutputs[1], previousOutputs[2],
         previousOutputs[3], previousOutputs[4], previousOutputs[5],
         previousGateOutputs[0], previousGateOutputs[1], dacOutput
     };
+
+    // Stereo Coupling (R-kanava): lähteet osittain L-moottorista -> kaaos ei
+    // erkaannu kanavien välillä täysin (100 % = R:n takaisinkytkennät L:stä).
+    const bool coupled = couplingSource != nullptr && stereoCoupling > 0.0f;
+    if (coupled)
+    {
+        const std::array<float, numFeedbackSources> left {
+            couplingSource->getOscillatorOutput (0), couplingSource->getOscillatorOutput (1),
+            couplingSource->getOscillatorOutput (2), couplingSource->getOscillatorOutput (3),
+            couplingSource->getOscillatorOutput (4), couplingSource->getOscillatorOutput (5),
+            couplingSource->getGateOutput (0), couplingSource->getGateOutput (1), couplingSource->getDacOutput()
+        };
+        for (std::size_t i = 0; i < sources.size(); ++i)
+            sources[i] += stereoCoupling * (left[i] - sources[i]);
+    }
 
     std::array<float, numOscillators> feedbackOctaves {};
 
@@ -477,7 +510,12 @@ float AudioEngine::renderSample() noexcept
         if (i > 0)
         {
             const float depth = smoothedDepths[i - 1].getNextValue() + modDeltas.depthOctaves[i - 1];
-            fmOctaves += depth * outputs[i - 1];
+            // Coupling: R:n modulaattori sekoitetaan L:n samaan oskillaattoriin
+            // (L on jo laskettu tältä näytteeltä).
+            float modulator = outputs[i - 1];
+            if (coupled)
+                modulator += stereoCoupling * (couplingSource->getOscillatorOutput (static_cast<int> (i) - 1) - modulator);
+            fmOctaves += depth * modulator;
         }
 
         // Rajaus: takaisinkytkentä ei voi viedä taajuutta järjettömyyksiin.
@@ -497,7 +535,7 @@ float AudioEngine::renderSample() noexcept
         const double minFrequency = oscLowRange[i] ? loRangeMinHz : hiRangeMinHz;
         // DAC → viritys (I-084): kvantisoitu sävelaskel lisätään Driftin tapaan oktaaveina.
         const bool dacPitchHere = dacPitchTarget == static_cast<int> (i) + 1 || dacPitchTarget == numOscillators + 1;
-        const float pitchOctaves = driftOctaves[i] + (dacPitchHere ? dacPitchOctaves : 0.0f);
+        const float pitchOctaves = driftOctaves[i] + stereoDetuneOctaves[i] + (dacPitchHere ? dacPitchOctaves : 0.0f);
         const double drifted = baseFrequency * std::exp2 (static_cast<double> (pitchOctaves));
         double frequency;
 

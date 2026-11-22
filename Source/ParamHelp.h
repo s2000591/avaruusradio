@@ -160,6 +160,13 @@ inline juce::String paramHelp (Param p)
                    "Square: pulse width (narrow <-> wide).";
         case Param::mod1From: case Param::mod2From:
             return "Modulation source.";
+        case Param::stereoSpread:
+            return "Stereo width: the right channel is a second engine with a slightly different tuning "
+                   "(a few cents, opposite on odd and even oscillators) and Drift at a different phase. 0 % = mono.";
+        case Param::stereoCoupling:
+            return "How closely the right channel follows the left: its FM chain and feedback partly listen to the "
+                   "left channel's oscillators. 100 % = same chaos, only the Spread detune differs; "
+                   "0 % = free channels that may drift into completely different chaos.";
         case Param::env1Decay: case Param::env2Decay:
             return "Decay time: the envelope falls exponentially and reaches -60 dB in this time.";
         case Param::env2Attack:

@@ -16,9 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: envelopet ENV 1 DECAY / ENV 2 AHD (v2 askel 2)
-    Param::env1Target, Param::env1Amount, Param::env1Decay, Param::env1Random,
-    Param::env2Target, Param::env2Amount, Param::env2Attack, Param::env2Hold, Param::env2Decay,
+    // Testi: stereo Spread ja Coupling (v2)
+    Param::stereoSpread, Param::stereoCoupling, Param::chaos, Param::driftAmount,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

@@ -153,6 +153,8 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     logicLevel = &addKnob (output, Param::logicLevel, "Logic", 28);
     dacLevel   = &addKnob (output, Param::dacLevel, "DAC", 28);
     volume     = &addKnob (output, Param::volume, "Volume", 40);
+    stereoSpread   = &addKnob (output, Param::stereoSpread, "Spread", 16);
+    stereoCoupling = &addKnob (output, Param::stereoCoupling, "Couple", 16);
 
     // --- TUNER (vaihe 10) ---------------------------------------------------------
     tunerFreq  = &addKnob (tunerPanel, Param::tunerFreq, "Freq", 30);
@@ -673,10 +675,13 @@ void MainPanel::layoutOutput()
     auto tapRow = area.removeFromTop (tap->getPreferredHeight());
     tap->setBounds (tapRow.removeFromLeft (tap->getPreferredWidth()));
     tapRow.removeFromLeft (4);
-    auto ledRow = tapRow.withSizeKeepingCentre (tapRow.getWidth(), 28);
+    // LEDit ylös, niiden alle stereon Spread ja Coupling (v2).
+    auto ledRow = tapRow.removeFromTop (24);
     const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size());
     for (auto* led : tapLeds)
         led->setBounds (ledRow.removeFromLeft (ledWidth));
+    layoutRow (tapRow.withTrimmedTop (juce::jmax (0, tapRow.getHeight() - stereoSpread->getPreferredHeight())),
+               { stereoSpread, stereoCoupling });
 
     area.removeFromTop (2);
     layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
