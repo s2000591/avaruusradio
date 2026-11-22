@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-090**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-091**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -46,6 +46,7 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-062 Ulkoisen audion injektointi** (21.11.2026, kehittäjä + selain-Claude): sivuketjun sisääntuloväylä + renderSample(in). Kohteet: FM-ketjun alku, logiikkaporttien tulo komparaattorin kautta, rekisterin Data/Clock, Feedbackin lähde, pelkkä prosessointi (Tuner/RX). Oma In Level -nuppi; kulkee aina turvaketjun läpi. Avoin: FL Studion generaattorisivuketju → varalla erillinen efektiversio "Avaruusradio FX". Tekninen muutos pieni. *Liittyy:* I-059, I-061. **Tila: uusi.**
 - **I-074 Feedback A/B:n lähteen ja kohteen korostus jo hiiren ollessa nupin päällä** (21.11.2026, kehittäjä: "olisi hyvä jos feedback a ja b korostaisivat kohteen ja lähteen jo siinä vaiheessa kun hiiri viedään nupin päälle eikä vasta silloin kun nuppia liikutetaan") – nyt korostus näkyy vain säädön aikana (I-046). *Liittyy:* I-046, I-037. **Tila: uusi.**
 - **I-082 Nuoteilla soitettavat toiminnot: kiinteä lista, v4:ssä kustomoitava** (22.11.2026, kehittäjä: "fm valitsin tuottaa ison eron ääneen eikä ääni tunnu naksuvan valittaessa eli olisi juuri hyvä jos tämä olisi sellainen minkä voisi nuotilla valita [...] ehdotan että tehdään joku lista kiinteistä (jossain vaiheessa) esim juuri envelopejen triggerit, osc resetit ja sitten esim versiossa 4 se voisi olla kustomoitavissa") – laukaisuoktaavien kartta (suunnitelma, "Laukaisunuottien kartta") on jo kiinteä lista; siihen lisätään uusia soitettavia toimintoja, ensimmäisenä **FM-tyyppi EXP / LIN / TZ** (esim. oktaavin 1 vapaat paikat F1–B1; snapshotit siirtyisivät, jos Morph tulee). Muita ehdokkaita: aaltomuodon valinta (SQR/W1/W2), porttityypit (I-021), CLEAN/RAW. Valinta nuotilla muuttaa parametria (näkyy nupissa ja tallentuu) – vai vain soiton ajan? Päätetään. v4: kartta käyttäjän muokattavaksi (learn), vrt. I-013. *Liittyy:* laukaisuoktaavit, I-079, I-013, I-021. **Tila: uusi.**
+- **I-090 MOD-valikot kaksiulotteisiksi ja moduuleittain ryhmitellyiksi** (22.11.2026, kehittäjä: "mod source ja from popuppi pitää tehdä viimeistelyvaiheessa esim 2 ulotteiseksi ja niin että lähteet ja kohteet on ryhmitelty moduuleittain ja esim hieman eri taustasävyllä") – FROM- ja TO-valikot (myös envelopejen TO) avautuvat ruudukkona: ryhmät moduuleittain (Oscillators, Logic/Register, Drift, MIDI, Envelopes; kohteissa FM, Feedback, Output, Tuner, Waves…), ryhmillä hieman eri taustasävy. Pitkä yksiulotteinen lista on hidas selata. Tehdään viimeistelyvaiheessa. *Liittyy:* MOD 1/2, envelopet, I-023. **Tila: uusi** (viimeistelyvaihe).
 
 ## Harkinnassa
 

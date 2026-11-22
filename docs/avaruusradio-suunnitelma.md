@@ -110,6 +110,7 @@ Jokainen muutos 19.11.2026 lukittuun suunnitelmaan kirjataan tähän: **mitä mu
 | M-39 | 22.11.2026 | **Rekisteriin Clock Div, Data Div (1:1 … /16) ja Length 2–8 (I-081, I-083).** Clock Div: siirto joka N:nnellä kellon reunalla; Data Div: data jaetaan hitaammaksi kantiksi; Length: Loop kierrättää Length viimeistä bittiä ja DAC lukee ne täydelle alueelle. | Rekisteri jäi usein hyödyttömäksi (kehittäjä); kokeilun jälkeen "dac on nyt paljon parempi". MULT jätettiin pois | Uudet parametrit `regClockDiv`, `regDataDiv`, `regLength` (oletukset 1:1 ja 8 → vanhat soundit ennallaan) |
 | M-40 | 22.11.2026 | **v2:een yksi FLEX-paikka (sisältö päätetään myöhemmin); erillisiä LFO-paikkoja ei v2:ssa.** v3:n rakenne (2 LFO + 2 envelopea + 1 FLEX) säilyy; myöhemmissä versioissa keskitytään LFO-moodien lisäämiseen suunnitellusti. | Kehittäjä 22.11.2026: "mielestäni voitaisiin ottaa versioon 2 mukaan yksi flex paikka (sisältö päätetään myöhemmin) erillisiä lfo paikkoja ei versiossa 2" | v2:n modulaattorit: MOD 1 / MOD 2 + ENV 1 (DECAY) + ENV 2 (AHD) + FLEX. FLEXille varataan paikka, laukaisunuotti E0 ja mod-lähde; sisältö myöhemmin. LFO-tarve v2:ssa hoituu LO-oskillaattoreilla MOD-paikoissa |
 | M-41 | 22.11.2026 | **Oskillaattorien reset v2:ssa: yksi yleinen RESET (kaikki oskillaattorit) – painike OSCILLATORS-paneelissa ja nuotti F0.** Oskillaattorikohtaiset / ryhmäresetit (F#0 = 1–3, G0 = 4–6) harkintaan. | Kehittäjä: "tehdään yksi geneerin reset all nappi ja harkitaan sitten tehdäänkö yksittäisille oskillaattoreille" | Laukaisukartan F#0 ja G0 jäävät varatuiksi. Reset nollaa vaiheet; FM-, rekisteri- ja Drift-tilat jatkavat |
+| M-42 | 22.11.2026 | **Oskillaattorikohtaiset resetit poistettu suunnitelmasta kokonaan** (F#0, G0 ja oskillaattorikohtaiset painikkeet). Yleinen RESET + F0 säilyy. **FLEX-paikka varataan v2:n käyttöliittymään** (paneeli alarivillä, sisältö myöhemmin, nuotti E0). | Kehittäjä: "reset ei käytännössä tee paljoa mitään monessa presetissä, jätetään se kuitenkin ja poistetaan oskillaattorikohtaiset resetit kokonaan suunnitelmasta" | Laukaisukartan F#0 ja G0 vapautuvat |
 
 ## Kehitystyökalu: TUNE-välilehti (vain kehitysversiossa)
 **Pois v1:stä (21.11.2026, M-32, I-065).** Osio jää viitteeksi, jos selkeä tarve ilmenee.
@@ -165,6 +166,7 @@ Reaaliaikainen työkalu parametrialueiden virittämiseen korvalla – ei uudelle
 - 21.11.2026, **`register_doesnt_contribute_anything_meaningful_here`: rekisteri tekee matalia bassopurskahduksia** (kehittäjä: "en tiedä onko ongelma"). Syy (Claude Code): Clock = OSC 2 (HI, satoja Hz), Data = OSC 3 (LO, n. 0,15 Hz), Loop 78 %. Data vaihtuu vain muutaman sekunnin välein; Loop kierrättää kuviota, joka toistuu 8 kellon välein (≈ kello / 8, kymmeniä Hz = basso) ja asettuu vähitellen kaikki-0/kaikki-1-tilaan (hiljaisuus) → purske aina datan vaihtuessa. Toimii suunnitellusti (Turing Machine -tyyli), ei vika. Rekisteri tuottaa enemmän, kun Data on nopeampi tai Loop pienempi.
 - 22.11.2026, **rekisteri Clock/Data Div + Length (I-081, I-083): "dac on nyt paljon parempi"** (kehittäjä). Havainto: **käyttökelpoisempaa DAC-ääntä on helpompi saada, kun Tune on yli n. +10 st.** Todennäköinen syy (Claude Code): Tune nostaa myös kello-oskillaattoria → rekisteri askeltaa nopeammin ja lyhyt Length-kuvio toistuu kuultavalla sävelkorkeudella (kello / Length) bassopurskeiden sijaan; Clock Div antaa tässä varaa hidastaa takaisin. Harkittava presetteihin / TUNE-vaiheeseen.
 - 22.11.2026, **rekisterin sävy tulee ehkä paremmin esille, kun Global FM (Chaos) on 0** (kehittäjä). Selitys (Claude Code): ilman FM:ää kello- ja dataoskillaattori pysyvät vakaalla taajuudella → rekisterin kuvio toistuu tasaisesti ja kuuluu sävelenä; FM:n kanssa kellon tahti heiluu ja kuvio sotkeutuu kohinaksi.
+- 22.11.2026, **RESET ei käytännössä tee paljoa monessa presetissä** (kehittäjä). Todennäköinen syy (Claude Code): takaisinkytkentä ja FM-ketju hajottavat vaihesuhteet nopeasti, ja kun oskillaattorit ovat eri taajuuksilla, nollattu vaihe kuuluu vain hetken. Kuuluu parhaiten hitailla (LO) oskillaattoreilla ja vähäisellä kaaoksella.
 
 ## Arkkitehtuuri (signaalivirta)
 (Vuokaavio Design-kankaalla.)
@@ -205,7 +207,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 - **Kaikki muut nuotit (MIDI 24 →) avaavat gaten.** Sävelkorkeus ei aluksi vaikuta ääneen.
 
 **Laukaisunuottien kartta (ehdotus, kiinteä; "learn" mahdollisesti myöhemmin)**
-- **Oktaavi 0 (C0–B0) – laukaisut:** C0 = Env 1 · D0 = Env 2 · E0 = FLEX · F0 = osc reset kaikki · F#0 = osc reset 1–3 · G0 = osc reset 4–6 · G#0 = rekisterin reset (tunnettu bittikuvio) · A0 = feedbackin tilan reset · B0 = **täysi reset** (oskillaattorit + rekisteri + LFOt + siemen → täsmälleen toistettava isku)
+- **Oktaavi 0 (C0–B0) – laukaisut:** C0 = Env 1 · D0 = Env 2 · E0 = FLEX · F0 = osc reset kaikki · ~~F#0 = osc reset 1–3 · G0 = osc reset 4–6~~ (poistettu, M-42; F#0 ja G0 vapaita) · G#0 = rekisterin reset (tunnettu bittikuvio) · A0 = feedbackin tilan reset · B0 = **täysi reset** (oskillaattorit + rekisteri + LFOt + siemen → täsmälleen toistettava isku)
 - **Oktaavi 1 (C1–B1) – modulaattorien resetit:** C1 = LFO 1 reset · C#1 = LFO 2 reset · D1 = FLEX reset · D#1 = drift reset · E1 = kaikki modulaattorit reset · F1–B1 varalla (esim. myöhemmin snapshotin valinta A–D: F1, G1, A1, B1)
 - Mustat ja valkoiset koskettimet käytössä loogisesti: valkoiset = pääasiat, mustat = muunnelmat.
 - GUIDE-välilehdellä kuva koskettimistosta, jossa kartta näkyy; LED välähtää paneelissa, kun nuotti osuu.
@@ -459,6 +461,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 - **Parametrit moodikohtaisia:** perusmoodit (CLASSIC, DECAY, AHD) monistettavissa numeroituina instansseina (DECAY1, DECAY2…), erikoismoodit uniikkeja (yksi kerrallaan).
 
 ## Muistutukset (ennen julkaisua)
+- **Käyttöohje (GUIDE / HOW-IT-WORKS), kehittäjän toive 22.11.2026:** rekisterin ohje päivitetään hyvin mutta lyhyesti – miten se toimii ja miten siitä saa eniten irti (nopea kello tai Clock Div, lyhyt Length + korkea Loop, DAC Pitch, Global FM 0 → sävy kuuluu, alle 50 Hz DAC pois miksauksesta). Lisäksi vinkki: **modulaation kanssa kannattaa lähteä liikkeelle varovaisesti – kaiken ei tarvitse moduloida kaikkea.**
 - **Nimen tarkistus:** onko "Avaruusradio" jo käytössä jonkin tuotteen/pluginin/yrityksen nimenä (haku: KVR, itch.io, Google, tavaramerkkirekisteri).
 - Prosessorikuorma CLEAN-tilassa (ylinäytteistys × 2 moottoria stereossa) – mitattava.
 - Demoäänet ja lyhyt video itch.io-/KVR-sivulle.
@@ -497,7 +500,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 **Päivitetty laajuus ja toteutusjärjestys (21.11.2026, M-36) – teema: soitettavuus.** Tämä korvaa alla olevan vaihtoehtolistan siltä osin kuin ne ovat ristiriidassa; alla oleva teksti jää yksityiskohtien viitteeksi.
 1. **MOD 1 / MOD 2** (From · To · Amount · Smooth) + **modulaation näkyminen nupeissa** (rengas/osoitin moduloidun nupin ympärillä – linjaus I-070). Lähteet: oskillaattorit 1–6 (LO-alueella valmiita LFO:ita), Drift X/Y, portit A/B, DAC, velocity, modulaatiopyörä, aftertouch. Kohteet: jatkuvat nupit (myös Tuner), ei turvaan liittyviä.
 2. **Envelopet DECAY ja AHD + FLEX-paikka (M-40, sisältö myöhemmin)**, laukaisu laukaisuoktaavin nuoteista **ja manuaalisella painikkeella heti alusta (I-076)**; oma Target + bipolaarinen Amount, LED. Modulaatio lisätään pehmennyksen jälkeen (ratkaistu 21.11.2026), joten nopeat iskut säilyvät.
-3. **Oskillaattorien reset (M-41):** RESET-painike + nuotti F0 kaikille oskillaattoreille (toistettavat iskut kaaoksessa); yksittäiset resetit harkintaan.
+3. **Oskillaattorien reset (M-41, M-42):** RESET-painike + nuotti F0 kaikille oskillaattoreille. Oskillaattorikohtaisia resettejä ei tehdä.
 4. **v1:stä siirretyt (M-34):** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
 5. **Oskillaattorien aaltomuodot (I-075, M-37):** SQR / W1 / W2, kaksi muotoiltavaa aaltoa (Shape, Skew) ja aaltomuotonäyttö – otettu pysyvästi 22.11.2026.
 6. **FM-tyyppi ja rekisterin parannukset (M-38, M-39):** FM-tyyppi EXP / LIN / TZ; rekisteriin Clock Div, Data Div ja Length. Kokeilussa: kvantisoitu DAC → viritys (I-084).
