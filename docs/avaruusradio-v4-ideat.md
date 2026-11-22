@@ -50,7 +50,7 @@ Laukaisulähde, joka tuottaa rytmejä envelopeille, oskillaattorien resetille, S
   - WINDOW: kaksi kynnystä (keskikohta + leveys); TRIG A kun signaali tulee ikkunaan, TRIG B kun lähtee.
   - Esimerkki: drift sisään + sopiva kynnys → harvoja, orgaanisesti epäsäännöllisiä iskuja → oskillaattorien reset.
   - Visualisointi: signaali + kynnysviiva(t) vihreässä näytössä, LED välähtää ylityksessä.
-- **AUTOMATA (1D-soluautomaatti):** 8–16 solun rivi; jokaisella kellolla uusi sukupolvi säännön mukaan (Wolframin säännöt 0–255; esim. 30 = kaoottinen, 90 = Sierpinski-fraktaali, 110 = monimutkainen rajalla, 184 = "liikennevirta").
+- **AUTOMATA (1D-soluautomaatti)** *(siirretty v2:n FLEX-paikkaan 22.11.2026, M-44)*: 8–16 solun rivi; jokaisella kellolla uusi sukupolvi säännön mukaan (Wolframin säännöt 0–255; esim. 30 = kaoottinen, 90 = Sierpinski-fraktaali, 110 = monimutkainen rajalla, 184 = "liikennevirta").
   - Nupit: Rule (0–255, suosikit merkitty), Length (8/12/16), Seed/Reset (alkurivi: yksi solu keskellä / satunnainen / rekisterin tila), Tap (mistä solusta TRIG A otetaan; TRIG B = esim. elävien solujen määrä yli kynnyksen tai toinen tap).
   - Visualisointi: LED-rivi näyttää nykyisen sukupolven; vierivä historia vihreässä näytössä → fraktaalikuviot näkyviin.
 - **LIFE (Game of Life, pieni ruudukko):** esim. 8×8; triggeri kun tietty solu syntyy, tai kun populaatio ylittää kynnyksen. Kuolleen ruudukon automaattinen uudelleensiemennys.
