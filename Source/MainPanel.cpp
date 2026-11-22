@@ -21,7 +21,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 {
     for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
                          &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB,
-                         &mod1Panel, &mod2Panel, &wavesPanel, &env1Panel, &env2Panel })
+                         &mod1Panel, &mod2Panel, &wavesPanel, &env1Panel, &env2Panel, &flexPanel })
         addAndMakeVisible (panel);
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
@@ -118,6 +118,12 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         muteButton.onClick = [this, k] { processorRef.feedbackMute[k].store (feedbackMuteButtons[k].getToggleState()); };
         panel.addAndMakeVisible (muteButton);
     }
+
+    // --- FLEX (varaus, M-42) -----------------------------------------------------
+    setupSmallLabel (flexNote, "RESERVED\nCONTENT LATER");
+    flexNote.setJustificationType (juce::Justification::centred);
+    flexPanel.addAndMakeVisible (flexNote);
+    flexPanel.setInactive (true, "FLEX: a reserved modulator slot. Its content will be decided later (trigger note E0).");
 
     // --- RESET (v2 askel 3) ----------------------------------------------------
     resetAllButton.setTooltip ("Reset all oscillators: every phase restarts from the beginning, so the chaos starts "
@@ -382,15 +388,19 @@ void MainPanel::resized()
     {
         auto row = modulationRow;
         // MOD-paneelit kapeammiksi, envelopeille enemmän tilaa (ENV 2:ssa 4 nuppia).
-        const int modWidth = 280;
+        // MOD 1 · MOD 2 · ENV 1 · ENV 2 · FLEX (varaus).
+        const int modWidth = 232;
         mod1Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
         mod2Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
-        const int envWidth = (row.getWidth() - gap) / 2;
-        env1Panel.setBounds (row.removeFromLeft (envWidth));
+        flexPanel.setBounds (row.removeFromRight (150));
+        row.removeFromRight (gap);
+        const int env1Width = (row.getWidth() - gap) * 45 / 100;   // ENV 2:ssa yksi nuppi enemmän
+        env1Panel.setBounds (row.removeFromLeft (env1Width));
         row.removeFromLeft (gap);
         env2Panel.setBounds (row);
+        flexNote.setBounds (flexPanel.getContentArea());
         for (std::size_t e = 0; e < envUi.size(); ++e)
             layoutEnvelope (e);
         for (std::size_t k = 0; k < modUi.size(); ++k)
@@ -1525,7 +1535,7 @@ void MainPanel::layoutModSlot (std::size_t k)
     ui.led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
 
     // Vasemmalla FROM / TO -valikot, oikealla Amount ja Smooth.
-    auto menus = area.removeFromLeft (126);
+    auto menus = area.removeFromLeft (110);
     ui.fromLabel.setBounds (menus.removeFromTop (11));
     ui.from.setBounds (menus.removeFromTop (19));
     menus.removeFromTop (3);
@@ -1592,7 +1602,7 @@ void MainPanel::layoutEnvelope (std::size_t e)
     ui.trig.setBounds (titleRow.removeFromRight (40));
 
     // Vasemmalla TO-valikko, oikealla nupit.
-    auto menu = area.removeFromLeft (100);
+    auto menu = area.removeFromLeft (92);
     menu = menu.withSizeKeepingCentre (menu.getWidth(), 30);
     ui.toLabel.setBounds (menu.removeFromTop (11));
     ui.to.setBounds (menu.removeFromTop (19));

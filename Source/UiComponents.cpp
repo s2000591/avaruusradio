@@ -207,7 +207,10 @@ Knob::Knob (APVTS& state, Param param, juce::String displayName, int diameter, b
 void Knob::refreshValueText()
 {
     juce::String text = parameter.getCurrentValueAsText();
-    if (showUnit && parameter.getLabel().isNotEmpty())
+    // Yli sekunnin ms-arvot sekunteina ("1.41 s"), jotta ne mahtuvat nupin alle.
+    if (showUnit && parameter.getLabel() == "ms" && text.getFloatValue() >= 1000.0f)
+        text = juce::String (text.getFloatValue() / 1000.0f, 2) + " s";
+    else if (showUnit && parameter.getLabel().isNotEmpty())
         text << " " << parameter.getLabel();
 
     if (valueLabel.getText() != text)

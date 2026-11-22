@@ -119,6 +119,10 @@ private:
     // --- Envelopet ENV 1 DECAY / ENV 2 AHD (v2 askel 2) ---------------------------
     Panel env1Panel { "ENV 1 DECAY" };
     Panel env2Panel { "ENV 2 AHD" };
+
+    // FLEX-paikka (M-40, M-42): varattu v2:een, sisältö päätetään myöhemmin (nuotti E0).
+    Panel flexPanel { "FLEX" };
+    juce::Label flexNote;
     struct EnvUi
     {
         Panel* panel = nullptr;
