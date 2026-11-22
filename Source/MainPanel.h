@@ -79,8 +79,12 @@ private:
     Panel mod2Panel  { "MOD 2" };
 
     // --- Aaltomuodot WAVE 1 / WAVE 2 (v2, I-075) ---------------------------------
-    Panel wave1Panel { "WAVE 1" };
-    Panel wave2Panel { "WAVE 2" };
+    // 22.11.2026: WAVE 1 ja WAVE 2 yhdeksi WAVES-paneeliksi (1/2-valitsin), jotta
+    // alariville mahtuvat envelopet (ikkunaa ei kasvateta).
+    Panel wavesPanel { "WAVES" };
+    std::array<juce::TextButton, numWaveBlocks> waveSelectButtons;
+    std::size_t shownWave = 0;
+    void showWave (std::size_t w);
     struct WaveUi
     {
         Panel* panel = nullptr;

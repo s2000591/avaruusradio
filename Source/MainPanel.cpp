@@ -21,7 +21,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 {
     for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
                          &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB,
-                         &mod1Panel, &mod2Panel, &wave1Panel, &wave2Panel })
+                         &mod1Panel, &mod2Panel, &wavesPanel })
         addAndMakeVisible (panel);
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
@@ -66,7 +66,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     for (std::size_t w = 0; w < waveUi.size(); ++w)
     {
         auto& ui = waveUi[w];
-        ui.panel = (w == 0 ? &wave1Panel : &wave2Panel);
+        ui.panel = &wavesPanel;   // molemmat samassa paneelissa, valittu näkyy
         ui.shape = &addKnob (*ui.panel, waveBlockParams[w].shape, "Shape", 30);
         ui.skew  = &addKnob (*ui.panel, waveBlockParams[w].skew, "Skew", 30);
 
@@ -81,7 +81,18 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                                   "SET: shows only the shape set by the knobs.");
         ui.liveButton.onClick = [&ui] { ui.liveButton.setButtonText (ui.liveButton.getToggleState() ? "LIVE" : "SET"); };
         ui.panel->addAndMakeVisible (ui.liveButton);
+
+        // 1 / 2: kumpi aalto näytetään paneelissa.
+        auto& select = waveSelectButtons[w];
+        select.setButtonText (juce::String (static_cast<int> (w) + 1));
+        select.setClickingTogglesState (true);
+        select.setRadioGroupId (0x5741);
+        select.setTooltip ("Show WAVE " + juce::String (static_cast<int> (w) + 1)
+                           + " (oscillators set to W" + juce::String (static_cast<int> (w) + 1) + " play it).");
+        select.onClick = [this, w] { showWave (w); };
+        wavesPanel.addAndMakeVisible (select);
     }
+    showWave (0);
 
     // --- MIDI -------------------------------------------------------------------
     gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
@@ -325,6 +336,9 @@ void MainPanel::resized()
     auto fbRow = area.removeFromTop (feedbackRowHeight);
     midi.setBounds (fbRow.removeFromRight (220));
     fbRow.removeFromRight (gap);
+    // WAVES Feedbackien ja MIDIn väliin (Feedback-paneelit tiivistetty).
+    wavesPanel.setBounds (fbRow.removeFromRight (220));
+    fbRow.removeFromRight (gap);
     const int half = (fbRow.getWidth() - gap) / 2;
     feedbackA.setBounds (fbRow.removeFromLeft (half));
     fbRow.removeFromLeft (gap);
@@ -341,9 +355,7 @@ void MainPanel::resized()
         row.removeFromLeft (gap);
         mod2Panel.setBounds (row.removeFromLeft (quarter));
         row.removeFromLeft (gap);
-        wave1Panel.setBounds (row.removeFromLeft (quarter));
-        row.removeFromLeft (gap);
-        wave2Panel.setBounds (row);
+        // Oikea puolisko varattu envelopeille ENV 1 / ENV 2 (v2 askel 2).
         for (std::size_t k = 0; k < modUi.size(); ++k)
             layoutModSlot (k);
         for (std::size_t w = 0; w < waveUi.size(); ++w)
@@ -417,11 +429,12 @@ void MainPanel::layoutFeedback (int index)
     auto area = ui.panel->getContentArea();
 
     // Vasemmalla LED-rivit (SRC: 9 lähdettä, DST: 6 kohdetta), oikealla nupit.
-    auto knobsArea = area.removeFromRight (200);
-    area.removeFromRight (12);
+    // Tiivistetty 22.11.2026 (WAVES-paneelille tilaa).
+    auto knobsArea = area.removeFromRight (166);
+    area.removeFromRight (6);
 
-    constexpr int ledWidth = 24;
-    constexpr int labelWidth = 36;
+    constexpr int ledWidth = 18;
+    constexpr int labelWidth = 28;
 
     auto sourceRow = area.removeFromTop (26);
     ui.sourceLabel.setBounds (sourceRow.removeFromLeft (labelWidth).removeFromTop (14));
@@ -507,15 +520,36 @@ void MainPanel::layoutOscillators()
     }
 }
 
+void MainPanel::showWave (std::size_t w)
+{
+    // Valittu aalto näkyviin, toinen piiloon (parametrit toimivat silti).
+    shownWave = w;
+    for (std::size_t i = 0; i < waveUi.size(); ++i)
+    {
+        auto& ui = waveUi[i];
+        const bool visible = i == w;
+        for (juce::Component* c : { static_cast<juce::Component*> (ui.shape), static_cast<juce::Component*> (ui.skew),
+                                    static_cast<juce::Component*> (&ui.display), static_cast<juce::Component*> (&ui.liveButton) })
+            c->setVisible (visible);
+        waveSelectButtons[i].setToggleState (visible, juce::dontSendNotification);
+    }
+}
+
 void MainPanel::layoutWaveBlock (std::size_t w)
 {
     auto& ui = waveUi[w];
     auto area = ui.panel->getContentArea();
 
-    // SET/LIVE-painike otsikkorivin oikeaan reunaan.
+    // Otsikkorivin oikeaan reunaan SET/LIVE ja sen vasemmalle puolelle 1 / 2.
     auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
                               .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
     ui.liveButton.setBounds (titleRow.removeFromRight (40));
+    titleRow.removeFromRight (8);
+    for (auto i = waveSelectButtons.size(); i-- > 0;)
+    {
+        waveSelectButtons[i].setBounds (titleRow.removeFromRight (22));
+        titleRow.removeFromRight (2);
+    }
 
     // Vasemmalla Shape ja Skew, oikealla aaltomuotonäyttö.
     auto knobsArea = area.removeFromLeft (juce::jmin (area.getWidth() / 2, 120));

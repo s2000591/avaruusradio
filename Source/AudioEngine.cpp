@@ -219,13 +219,13 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     setWaveSelection (params.oscWave, true);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
-    registerBits = 0;
+    registerBits = registerStartPattern;
     previousClockHigh = false;
     clockDivCounter = 0;
     dataDivCounter = 0;
     previousDataHigh = false;
     dividedDataHigh = false;
-    dacOutput = -1.0f;   // = DAC-arvo, kun kaikki bitit ovat 0
+    dacOutput = 0.0f;
     random.setSeed (randomSeed);
 
     applyDiscreteParams (params);

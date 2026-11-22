@@ -253,7 +253,11 @@ private:
     // --- Siirtorekisteri + DAC ---------------------------------------------
     // uint8_t = 8-bittinen etumerkitön kokonaisluku (0–255): täsmälleen
     // rekisterin 8 bittiä. Bitti 7 (0x80) on "viimeinen", joka putoaa pois.
-    std::uint8_t registerBits = 0;
+    // Alkukuvio (22.11.2026): ei nollia, jotta Loop 100 % -preset soi heti
+    // latauksen jälkeen (nollista lukittu silmukka pysyisi hiljaa ikuisesti).
+    // Alimmat bitit 10010 -> jokainen Length 2–8 sisältää sekä 1:n että 0:n.
+    static constexpr std::uint8_t registerStartPattern = 0xB2;
+    std::uint8_t registerBits = registerStartPattern;
     bool previousClockHigh = false;   // nousevan reunan tunnistus
     std::uint32_t registerClockEdges = 0;   // kasvaa joka siirrossa (kellomittari, I-039)
     int registerClock = 0;
