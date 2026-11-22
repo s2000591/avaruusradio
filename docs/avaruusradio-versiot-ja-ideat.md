@@ -8,6 +8,7 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 ## Versio 2 – soitettavuus (laajuus tarkistettu 21.11.2026, M-36)
 - **MOD 1 / MOD 2:** From, To, Amount, Smooth; lähteinä oskillaattorit (LO = valmiit LFO:t), Drift X/Y, portit, DAC, velocity, modulaatiopyörä, aftertouch. Modulaatio näkyy moduloidun nupin ympärillä.
 - **Envelopet DECAY ja AHD:** laukaisu laukaisuoktaavin nuoteista; DECAYssa Random.
+- **FLEX-paikka** (M-40): yksi, sisältö päätetään myöhemmin. Erillisiä LFO-paikkoja ei v2:ssa (LO-oskillaattorit toimivat LFO:ina MOD-paikoissa).
 - **Oskillaattorien reset nuoteista:** toistettavat iskut kaaoksessa.
 - **v1:stä siirretyt:** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
 - **Oskillaattorien aaltomuodot** (I-075, M-37): SQR / W1 / W2, kaksi muotoiltavaa aaltoa (Shape, Skew).
