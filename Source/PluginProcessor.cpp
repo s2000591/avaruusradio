@@ -718,11 +718,6 @@ void AvaruusradioProcessor::updateModulation() noexcept
         const float level = envelopes[e].process (controlSeconds, seconds (params.attack), seconds (params.hold),
                                                   seconds (params.decay));
         uiMeters.envValue[e].store (level);
-
-        // Suora kohde: Amount × taso lisätään kohteen 0–1-arvoon (kuten MOD-paikka).
-        const Param target = modTargetParam (juce::roundToInt (baseValue (params.target)));
-        if (target != Param::count)
-            modOffset[static_cast<std::size_t> (target)] += baseValue (params.amount) / 100.0f * level;
     }
 
     for (std::size_t k = 0; k < modSlotParams.size(); ++k)
@@ -751,6 +746,22 @@ void AvaruusradioProcessor::updateModulation() noexcept
 
         if (target != Param::count && source != modNone)
             modOffset[static_cast<std::size_t> (target)] += amount * modSmoothed[k];
+    }
+
+    // --- Envelopejen suorat kohteet MOD-paikkojen jälkeen, jotta MOD voi moduloida
+    // envelopen Amountia (kohteet ENV 1 AMOUNT / ENV 2 AMOUNT).
+    for (std::size_t e = 0; e < envelopes.size(); ++e)
+    {
+        const auto& params = envelopeParams[e];
+        const Param target = modTargetParam (juce::roundToInt (baseValue (params.target)));
+        if (target == Param::count)
+            continue;
+
+        // Amount + sitä moduloiva lisäys (0–1-asteikolla), rajattuna.
+        const auto a = static_cast<std::size_t> (params.amount);
+        const float amountNormalised = juce::jlimit (0.0f, 1.0f, normalisedValues[a]->load() + modOffset[a]);
+        const float amount = toRealValue (spec (params.amount), amountNormalised) / 100.0f;
+        modOffset[static_cast<std::size_t> (target)] += amount * envelopes[e].getLevel();
     }
 }
 

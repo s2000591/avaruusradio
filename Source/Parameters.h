@@ -249,9 +249,9 @@ inline constexpr int numFeedbackDests = 6;
 inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
 inline constexpr int numModSources = 18;   // käytössä olevat (0 = NONE)
-inline constexpr int numModTargets = 35;
+inline constexpr int numModTargets = 37;
 inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|FLEX|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
-inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
 
 // TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
 inline constexpr const char* tapScanNames    = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|ALL";
@@ -923,7 +923,8 @@ enum ModSource : int { modNone = 0, modOsc1, modOsc2, modOsc3, modOsc4, modOsc5,
 // Kohdeindeksi -> parametri (modTargetChoices-järjestys). Param::count = ei kohdetta.
 inline constexpr std::array<Param, numModTargets> modTargetParams {
     Param::count, Param::frequency, Param::osc2Freq, Param::osc3Freq, Param::osc4Freq, Param::osc5Freq, Param::osc6Freq, Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56, Param::chaos, Param::tune, Param::fbASource, Param::fbADest, Param::fbAAmount, Param::fbBSource, Param::fbBDest, Param::fbBAmount, Param::tap, Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::regLoop, Param::regSlew, Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift, Param::driftAmount,
-    Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew
+    Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew,
+    Param::env1Amount, Param::env2Amount
 };
 
 constexpr Param modTargetParam (int targetIndex)

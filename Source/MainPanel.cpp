@@ -509,7 +509,7 @@ void MainPanel::layoutFeedbackTitleButtons()
     // Output: välilehdet otsikon perään, LIVE (TAP-välilehdellä) solo-painikkeen vasemmalle.
     auto outputRow = titleRowOf (output);
     outputRow.removeFromRight (22 + 4);
-    outputLiveButton.setBounds (outputRow.removeFromRight (36));
+    mixModeButton->setBounds (outputRow.removeFromRight (38));   // SUM / DIFF koskee koko lähtöä
     outputRow.removeFromLeft (64);
     outputTabs[0].setBounds (outputRow.removeFromLeft (32));
     outputRow.removeFromLeft (2);
@@ -741,7 +741,8 @@ void MainPanel::layoutOutput()
     const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size());
     for (auto* led : tapLeds)
         led->setBounds (ledRow.removeFromLeft (ledWidth));
-    mixModeButton->setBounds (tapRow.withSizeKeepingCentre (44, 20));
+    // LIVE koskee LEDejä -> niiden alle oikeaan reunaan.
+    outputLiveButton.setBounds (tapRow.removeFromRight (40).withSizeKeepingCentre (40, 20));
 
     area.removeFromTop (2);
     layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
@@ -1111,8 +1112,7 @@ void MainPanel::showOutputTab (bool stereo)
     outputTabs[0].setToggleState (! stereo, juce::dontSendNotification);
     outputTabs[1].setToggleState (stereo, juce::dontSendNotification);
 
-    for (juce::Component* c : { static_cast<juce::Component*> (tap), static_cast<juce::Component*> (&outputLiveButton),
-                                static_cast<juce::Component*> (mixModeButton) })
+    for (juce::Component* c : { static_cast<juce::Component*> (tap), static_cast<juce::Component*> (&outputLiveButton) })
         if (c != nullptr)
             c->setVisible (! stereo);
     for (auto* led : tapLeds)
