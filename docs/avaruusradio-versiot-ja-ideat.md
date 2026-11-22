@@ -11,6 +11,7 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - **Oskillaattorien reset nuoteista:** toistettavat iskut kaaoksessa.
 - **v1:stä siirretyt:** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
 - **Oskillaattorien aaltomuodot** (I-075, M-37): SQR / W1 / W2, kaksi muotoiltavaa aaltoa (Shape, Skew).
+- **FM-tyyppi** EXP / LIN / TZ (I-079, M-38) ja **rekisterin Clock Div, Data Div, Length** (I-081, I-083, M-39).
 - **Pois v2:sta:** Morph, tahdistettu LFO, Randomize, logiikan morph, FREEZE (→ v3 / harkinta); efekti-ideat eivät kuulu v2:een.
 - Käyttöliittymä tiivistetään, ikkunaa ei kasvateta.
 
