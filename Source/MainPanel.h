@@ -152,6 +152,7 @@ private:
     std::array<EnvUi, numEnvelopes> envUi;
     void setupEnvelope (std::size_t e);
     void layoutEnvelope (std::size_t e);
+    static constexpr int envMenuWidth = 86;   // envelopen TO-valikon leveys
     void setupModSlot (std::size_t k);
     void layoutModSlot (std::size_t k);
     void syncModSlots();   // parametrit -> valikot (DAW, presetit) ja LEDit

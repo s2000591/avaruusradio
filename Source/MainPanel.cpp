@@ -437,15 +437,17 @@ void MainPanel::resized()
         auto row = modulationRow;
         // MOD-paneelit kapeammiksi, envelopeille enemmän tilaa (ENV 2:ssa 4 nuppia).
         // MOD 1 · MOD 2 · ENV 1 · ENV 2 · FLEX (varaus).
-        const int modWidth = 220;
+        const int modWidth = 214;
         mod1Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
         mod2Panel.setBounds (row.removeFromLeft (modWidth));
         row.removeFromLeft (gap);
-        flexPanel.setBounds (row.removeFromRight (214));
+        flexPanel.setBounds (row.removeFromRight (208));
         row.removeFromRight (gap);
-        const int env1Width = (row.getWidth() - gap) * 45 / 100;   // ENV 2:ssa yksi nuppi enemmän
-        env1Panel.setBounds (row.removeFromLeft (env1Width));
+        // ENV 1 (3 nuppia) ja ENV 2 (4 nuppia): sama nuppipaikan leveys molemmissa.
+        const int envFixed = 2 * Panel::innerPadding + envMenuWidth + 4;
+        const int envSlot = (row.getWidth() - gap - 2 * envFixed) / 7;
+        env1Panel.setBounds (row.removeFromLeft (envFixed + 3 * envSlot));
         row.removeFromLeft (gap);
         env2Panel.setBounds (row);
         layoutFlex();
@@ -1707,7 +1709,7 @@ void MainPanel::layoutModSlot (std::size_t k)
     ui.led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
 
     // Vasemmalla FROM / TO -valikot, oikealla Amount ja Smooth.
-    auto menus = area.removeFromLeft (100);
+    auto menus = area.removeFromLeft (84);
     ui.fromLabel.setBounds (menus.removeFromTop (11));
     ui.from.setBounds (menus.removeFromTop (19));
     menus.removeFromTop (3);
@@ -1774,7 +1776,7 @@ void MainPanel::layoutEnvelope (std::size_t e)
     ui.trig.setBounds (titleRow.removeFromRight (40));
 
     // Vasemmalla TO-valikko, oikealla nupit.
-    auto menu = area.removeFromLeft (92);
+    auto menu = area.removeFromLeft (envMenuWidth);
     menu = menu.withSizeKeepingCentre (menu.getWidth(), 30);
     ui.toLabel.setBounds (menu.removeFromTop (11));
     ui.to.setBounds (menu.removeFromTop (19));
