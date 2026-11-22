@@ -131,6 +131,11 @@ namespace ParamIDs
     inline constexpr const char* regClockDiv = "regClockDiv";
     inline constexpr const char* regDataDiv  = "regDataDiv";
     inline constexpr const char* regLength   = "regLength";
+
+    // Versio 2: DAC → viritys kvantisoituna (22.11.2026, I-084).
+    inline constexpr const char* dacPitchTarget = "dacPitchTarget";
+    inline constexpr const char* dacPitchRange  = "dacPitchRange";
+    inline constexpr const char* dacPitchScale  = "dacPitchScale";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -201,6 +206,9 @@ inline constexpr int divValues[] { 1, 2, 3, 4, 5, 6, 8, 12, 16 };
 inline constexpr int numDivChoices = 9;
 // Rekisterin pituus (I-083): 2–8 bittiä, indeksi 0 = 2 bittiä.
 inline constexpr const char* lengthChoices   = "2|3|4|5|6|7|8";
+// DAC → viritys (I-084): kohde (0 = pois, 1–6 = oskillaattori, 7 = kaikki) ja asteikko.
+inline constexpr const char* dacPitchTargetChoices = "OFF|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|ALL";
+inline constexpr const char* dacPitchScaleChoices  = "CHROM|MAJOR|MINOR|PENTA|5TH|OCT";
 
 // Takaisinkytkennän lähteet (Trace) ja kohteet (Path) skannausjärjestyksessä.
 inline constexpr const char* fbSourceNames   = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC";
@@ -336,6 +344,9 @@ enum class Param : std::size_t
     regClockDiv,
     regDataDiv,
     regLength,
+    dacPitchTarget,
+    dacPitchRange,
+    dacPitchScale,
     count
 };
 
@@ -536,6 +547,12 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::regClockDiv,  4,   "Register Clock Div", 0.0f, 8.0f, 4.0f,  1.0f, 0.0f,   "",   0.0f,    divChoices },
     { ParamIDs::regDataDiv,   4,   "Register Data Div",  0.0f, 8.0f, 4.0f,  1.0f, 0.0f,   "",   0.0f,    divChoices },
     { ParamIDs::regLength,    4,   "Register Length",    0.0f, 6.0f, 3.0f,  1.0f, 6.0f,   "",   0.0f,    lengthChoices },
+
+    // DAC → viritys (I-084): DAC:n tasot jaetaan asteikon sävelille välillä 0..Range
+    // perusvirityksen yläpuolelle. Oletus OFF -> vanhat soundit ennallaan.
+    { ParamIDs::dacPitchTarget, 4, "DAC Pitch Target",   0.0f, 7.0f, 3.5f,  1.0f, 0.0f,   "",   0.0f,    dacPitchTargetChoices },
+    { ParamIDs::dacPitchRange,  4, "DAC Pitch Range",    1.0f, 36.0f, 12.0f, 1.0f, 12.0f, "st", 0.0f },
+    { ParamIDs::dacPitchScale,  4, "DAC Pitch Scale",    0.0f, 5.0f, 2.5f,  1.0f, 3.0f,   "",   0.0f,    dacPitchScaleChoices },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -664,7 +681,8 @@ namespace GroupData
     };
 
     inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew,
-                                           Param::regClockDiv, Param::regDataDiv, Param::regLength };
+                                           Param::regClockDiv, Param::regDataDiv, Param::regLength,
+                                           Param::dacPitchTarget, Param::dacPitchRange, Param::dacPitchScale };
 
     inline constexpr Param modulation[] {
         Param::mod1From, Param::mod1To, Param::mod1Amount, Param::mod1Smooth,

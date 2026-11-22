@@ -95,6 +95,16 @@ inline juce::String paramHelp (Param p)
         case Param::regLength:
             return "Register length (2-8 bits): Loop recycles only the last Length bits and the DAC reads them "
                    "(2 bits = 4 levels). Short lengths make short, recognisable repeating patterns.";
+        case Param::dacPitchTarget:
+            return "DAC Pitch: the register plays a melody. The DAC steps are quantised to scale notes and "
+                   "transpose the chosen oscillator (or ALL) upwards from its own pitch. OFF = no effect. "
+                   "Short Length + high Loop = a repeating melody; Clock Div slows it down.";
+        case Param::dacPitchRange:
+            return "DAC Pitch range in semitones: the highest DAC step plays the highest scale note within this range "
+                   "(12 = one octave). The DAC levels are spread evenly over the scale notes.";
+        case Param::dacPitchScale:
+            return "Scale for DAC Pitch: CHROM (all semitones), MAJOR, MINOR, PENTA (minor pentatonic), "
+                   "5TH (root + fifth), OCT (octaves only).";
         case Param::regSlew:
             return "Slew: smooths the DAC steps, relative to the clock: 0 % = sharp steps, "
                    "100 % = each step just glides into the next. Works the same at any clock rate.";

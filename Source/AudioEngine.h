@@ -51,6 +51,11 @@ struct EngineParams
     int registerDataDiv = 1;     // data jaetaan N:llä (I-081)
     int registerLength = 8;      // 2–8 bittiä (I-083)
 
+    // DAC → viritys (I-084): 0 = pois, 1–6 = oskillaattori, 7 = kaikki.
+    int dacPitchTarget = 0;
+    int dacPitchRange = 12;      // puolisävelaskelta
+    int dacPitchScale = 3;       // 0 CHROM, 1 MAJOR, 2 MINOR, 3 PENTA, 4 5TH, 5 OCT
+
     float oscLevel = 1.0f;     // 0..1
     // Porttien tasot erikseen (solo vaatii): normaalisti kumpikin = Logic Level / 2,
     // jolloin summa vastaa aiempaa (A + B) / 2 × Logic Level.
@@ -254,6 +259,13 @@ private:
     int dataDivCounter = 0;           // datan nousevat reunat (jaettu data)
     bool previousDataHigh = false;
     bool dividedDataHigh = false;     // jaettu datasignaali
+
+    // DAC → viritys (I-084): asteikon sävelet 0..Range (puolisävelinä) ja
+    // nykyinen siirtymä oktaaveina (rekisterin edellisestä tilasta).
+    int dacPitchTarget = 0;
+    std::array<int, 40> dacPitchNotes {};
+    int dacPitchNoteCount = 1;
+    float dacPitchOctaves = 0.0f;
 
     float dacOutput = 0.0f;           // liukuva DAC-lähtö -1..+1
     float slewCoefficient = 0.0f;     // 0 = ei liukumaa

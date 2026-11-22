@@ -256,6 +256,24 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     registerDataDiv  = juce::jmax (1, params.registerDataDiv);
     registerLength   = juce::jlimit (2, 8, params.registerLength);
 
+    // DAC → viritys (I-084): asteikon sävelet valmiiksi listaksi (ei muistinvarausta).
+    dacPitchTarget = juce::jlimit (0, numOscillators + 1, params.dacPitchTarget);
+    {
+        static constexpr std::array<int, 6> scaleMasks {
+            0xFFF,                                                                          // CHROM
+            (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 11),   // MAJOR
+            (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 10),   // MINOR
+            (1 << 0) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 10),                         // PENTA (molli)
+            (1 << 0) | (1 << 7),                                                            // 5TH: perussävel + kvintti
+            (1 << 0) };                                                                     // OCT
+        const int mask = scaleMasks[static_cast<std::size_t> (juce::jlimit (0, 5, params.dacPitchScale))];
+        const int range = juce::jlimit (1, 36, params.dacPitchRange);
+        dacPitchNoteCount = 0;
+        for (int semitone = 0; semitone <= range && dacPitchNoteCount < static_cast<int> (dacPitchNotes.size()); ++semitone)
+            if (((mask >> (semitone % 12)) & 1) != 0)
+                dacPitchNotes[static_cast<std::size_t> (dacPitchNoteCount++)] = semitone;
+    }
+
     registerSlew = params.registerSlew;
     updateSlewCoefficient();
 
@@ -473,7 +491,10 @@ float AudioEngine::renderSample() noexcept
 
         // Alaraja: HI-oskillaattori ei vajoa infraäänelle (naksut -> surina).
         const double minFrequency = oscLowRange[i] ? loRangeMinHz : hiRangeMinHz;
-        const double drifted = baseFrequency * std::exp2 (static_cast<double> (driftOctaves[i]));
+        // DAC → viritys (I-084): kvantisoitu sävelaskel lisätään Driftin tapaan oktaaveina.
+        const bool dacPitchHere = dacPitchTarget == static_cast<int> (i) + 1 || dacPitchTarget == numOscillators + 1;
+        const float pitchOctaves = driftOctaves[i] + (dacPitchHere ? dacPitchOctaves : 0.0f);
+        const double drifted = baseFrequency * std::exp2 (static_cast<double> (pitchOctaves));
         double frequency;
 
         if (fmMode == 0)
@@ -595,6 +616,20 @@ float AudioEngine::renderSample() noexcept
     const int dacMax = (1 << registerLength) - 1;
     const float dacTarget = static_cast<float> (registerBits & dacMax) / static_cast<float> (dacMax) * 2.0f - 1.0f;
     dacOutput = dacTarget + slewCoefficient * (dacOutput - dacTarget);
+
+    // DAC → viritys (I-084): DAC:n tasot jaetaan tasaisesti asteikon sävelille
+    // (alin taso = perusviritys, ylin = Rangen ylin asteikon sävel). Porras ilman
+    // liukumaa; käytetään seuraavalla näytteellä oskillaattoreissa.
+    if (dacPitchTarget > 0)
+    {
+        const float level = static_cast<float> (registerBits & dacMax) / static_cast<float> (dacMax);
+        const int note = juce::roundToInt (level * static_cast<float> (dacPitchNoteCount - 1));
+        dacPitchOctaves = static_cast<float> (dacPitchNotes[static_cast<std::size_t> (juce::jlimit (0, dacPitchNoteCount - 1, note))]) / 12.0f;
+    }
+    else
+    {
+        dacPitchOctaves = 0.0f;
+    }
 
     // Miksaukseen menevä versio: CLEAN pehmentää portaat (kuten porttien reunat),
     // RAW ei. Takaisinkytkentä käyttää edelleen dacOutputia.

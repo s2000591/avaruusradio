@@ -175,6 +175,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                                              + " " + juce::String (percent) + "%";
                                   }
 
+                                  // Kokonaislukuaskeleet ilman desimaaleja ("12 st").
+                                  if (s.step >= 1.0f)
+                                      return juce::String (juce::roundToInt (value));
+
                                   return formatValue (value, s.unit);
                               })
                               .withValueFromStringFunction ([&s, choiceNames, isLowRangeSelected] (const juce::String& text)

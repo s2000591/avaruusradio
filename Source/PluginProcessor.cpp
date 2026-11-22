@@ -159,6 +159,11 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.registerDataDiv  = divOf (Param::regDataDiv);
     params.registerLength   = 2 + juce::jlimit (0, 6, juce::roundToInt (paramValue (Param::regLength)));
 
+    // DAC → viritys (I-084).
+    params.dacPitchTarget = juce::roundToInt (paramValue (Param::dacPitchTarget));
+    params.dacPitchRange  = juce::roundToInt (paramValue (Param::dacPitchRange));
+    params.dacPitchScale  = juce::roundToInt (paramValue (Param::dacPitchScale));
+
     // Lähtötasot prosentteina -> 0..1.
     const float oscLevel   = paramValue (Param::oscLevel) / 100.0f;
     const float logicLevel = paramValue (Param::logicLevel) / 100.0f;

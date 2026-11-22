@@ -128,6 +128,9 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     clockDivKnob = &addKnob (shiftRegister, Param::regClockDiv, "Div", 20);
     dataDivKnob  = &addKnob (shiftRegister, Param::regDataDiv, "Div", 20);
     lengthKnob   = &addKnob (shiftRegister, Param::regLength, "Length", 26);
+    dacPitchKnobs = { &addKnob (shiftRegister, Param::dacPitchTarget, "Pitch", 20),
+                      &addKnob (shiftRegister, Param::dacPitchRange, "Range", 20),
+                      &addKnob (shiftRegister, Param::dacPitchScale, "Scale", 20) };
     for (auto& bitLed : registerBitLeds)
     {
         shiftRegister.addAndMakeVisible (bitLed);
@@ -303,9 +306,10 @@ void MainPanel::resized()
     // --- Logiikkarivi -------------------------------------------------------------
     auto logic = area.removeFromTop (logicRowHeight);
     // Tuner oikealle Outputin alle (signaalissa miksauksen ja voimakkuuden välissä).
-    gateA.setBounds (logic.removeFromLeft (250));
+    // Portit kapeammiksi (I-084), jotta rekisteriin mahtuu DAC → Pitch.
+    gateA.setBounds (logic.removeFromLeft (218));
     logic.removeFromLeft (gap);
-    gateB.setBounds (logic.removeFromLeft (250));
+    gateB.setBounds (logic.removeFromLeft (218));
     logic.removeFromLeft (gap);
     tunerPanel.setBounds (logic.removeFromRight (236));
     logic.removeFromRight (gap);
@@ -403,7 +407,8 @@ void MainPanel::layoutRegister()
     auto area = shiftRegister.getContentArea();
     // Clock | Div | Data | Div | Loop | Length | Slew – jakajat tulonsa vieressä.
     layoutRow (area, { registerKnobs[0], clockDivKnob, registerKnobs[1], dataDivKnob,
-                       registerKnobs[2], lengthKnob, registerKnobs[3] });
+                       registerKnobs[2], lengthKnob, registerKnobs[3],
+                       dacPitchKnobs[0], dacPitchKnobs[1], dacPitchKnobs[2] });
 }
 
 void MainPanel::layoutFeedback (int index)
@@ -943,10 +948,12 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         lastRegisterBits = bits;
         lastRegisterChangeMs = now;
     }
-    const bool registerStuck = dac && (now - lastRegisterChangeMs) > 2000;
+    // DAC → Pitch (I-084): rekisteri kuuluu myös virityksen kautta.
+    const bool dacPitch = value (Param::dacPitchTarget) > 0.5f;
+    const bool registerStuck = (dac || dacPitch) && (now - lastRegisterChangeMs) > 2000;
 
-    if (! dac)
-        shiftRegister.setInactive (true, "The DAC is not heard: DAC level is 0 and the DAC is not used by a feedback path that reaches the output.");
+    if (! dac && ! dacPitch)
+        shiftRegister.setInactive (true, "The DAC is not heard: DAC level is 0, DAC Pitch is OFF and the DAC is not used by a feedback path that reaches the output.");
     else if (registerStuck)
         shiftRegister.setInactive (true, index (Param::regClock) == index (Param::regData)
             ? "Register bits are not changing: Clock and Data are the same oscillator (the new bit is always 1)."

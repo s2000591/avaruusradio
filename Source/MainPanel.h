@@ -183,6 +183,7 @@ private:
     Knob* clockDivKnob = nullptr;           // I-081
     Knob* dataDivKnob = nullptr;
     Knob* lengthKnob = nullptr;             // I-083
+    std::array<Knob*, 3> dacPitchKnobs {};  // Pitch, Range, Scale (I-084)
     std::array<Led, 8> registerBitLeds;
 
     // Kellomittari (I-039): todellinen kellotaajuus, keskiarvo n. 2 s.

@@ -498,7 +498,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 3. **Oskillaattorien reset nuoteista** (toistettavat iskut kaaoksessa).
 4. **v1:stä siirretyt (M-34):** stereo (Spread + Coupling), täysi skooppi, help-tila, Hints, reitityksen korostus, difference rectifier.
 5. **Oskillaattorien aaltomuodot (I-075, M-37):** SQR / W1 / W2, kaksi muotoiltavaa aaltoa (Shape, Skew) ja aaltomuotonäyttö – otettu pysyvästi 22.11.2026.
-6. **Rekisterin parannukset (M-38, M-39):** FM-tyyppi EXP / LIN / TZ; rekisteriin Clock Div, Data Div ja Length. Kokeilussa: kvantisoitu DAC → viritys (I-084).
+6. **FM-tyyppi ja rekisterin parannukset (M-38, M-39):** FM-tyyppi EXP / LIN / TZ; rekisteriin Clock Div, Data Div ja Length. Kokeilussa: kvantisoitu DAC → viritys (I-084).
 
 **Avoin (21.11.2026, MOD-askel 1):** parametrien oma pehmennys (n. 50 ms, `smoothingSeconds`) tasoittaa nopeaa modulaatiota → yli n. 10 Hz:n modulaatio jää laimeaksi. Kehittäjä: "muistuta tuosta parametrien pehmennyksestä sopivassa kohdassa niin katsotaan" → **Claude Code muistuttaa ennen envelopeja (askel 2)**. Ratkaisuvaihtoehto: modulaatio lisätään vasta pehmennyksen jälkeen (perusarvo pehmennetään, modulaatio ei). **Ratkaistu 21.11.2026 (kehittäjä hyväksyi):** moottori saa perusarvot (pehmennetään 50 ms kuten ennen) ja moduloidut arvot; erotus lisätään pehmennyksen jälkeen joka näytteellä (`AudioEngine::setTargets (base, modulated)`). Modulaation pehmennys = MOD-paikan Smooth. Skannauspaikat (Feedback Source/Dest, Tap) liukuvat yhä painojen 50 ms:n pehmennyksellä (napsahdusten esto).
 
