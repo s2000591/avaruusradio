@@ -74,6 +74,12 @@ private:
     Knob* stereoCoupling = nullptr;
     ChoiceCycleButton* monoButton = nullptr;   // STEREO / MONO
     ChoiceCycleButton* mixModeButton = nullptr;   // SUM / DIFF (difference rectifier)
+
+    // Output-paneelin välilehdet (22.11.2026): TAP (Tap, LEDit, LIVE, SUM/DIFF) ja
+    // STEREO (Spread, Couple, MONO). Tasonupit näkyvät aina. Ei tallennu.
+    std::array<juce::TextButton, 2> outputTabs;
+    bool outputStereoTab = false;
+    void showOutputTab (bool stereo);
     std::array<juce::TextButton, 2> feedbackLiveButtons, feedbackSoloButtons, feedbackMuteButtons;
     void setupLiveButton (juce::TextButton& button, Panel& panel);
     void layoutFeedbackTitleButtons();   // v2 askel 3: kaikkien oskillaattorien vaihe alkuun

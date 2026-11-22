@@ -175,10 +175,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     logicLevel = &addKnob (output, Param::logicLevel, "Logic", 28);
     dacLevel   = &addKnob (output, Param::dacLevel, "DAC", 28);
     volume     = &addKnob (output, Param::volume, "Volume", 40);
-    stereoSpread   = &addKnob (output, Param::stereoSpread, "Spread", 16);
-    stereoCoupling = &addKnob (output, Param::stereoCoupling, "Couple", 16);
-    monoButton = cycleButtons.add (new ChoiceCycleButton (state, Param::stereoMono, { "STEREO", "MONO" }));
-    monoButton->setTooltip ("STEREO / MONO: MONO sums left and right into both channels - "
+    stereoSpread   = &addKnob (output, Param::stereoSpread, "Spread", 26);
+    stereoCoupling = &addKnob (output, Param::stereoCoupling, "Couple", 26);
+    monoButton = cycleButtons.add (new ChoiceCycleButton (state, Param::stereoMono, { "MONO", "MONO" }));
+    monoButton->setTooltip ("MONO (lit): left and right are summed into both channels - "
                             "check how the stereo sound (Spread) works in mono.");
     output.addAndMakeVisible (monoButton);
     mixModeButton = cycleButtons.add (new ChoiceCycleButton (state, Param::mixMode, { "SUM", "DIFF" }));
@@ -187,6 +187,20 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                                "the logic (gates + DAC) - they cancel when in step and reinforce when not; "
                                "rougher, with doubled frequencies. With Logic and DAC at 0 it rectifies the oscillators.");
     output.addAndMakeVisible (mixModeButton);
+
+    // Välilehdet TAP / STEREO.
+    for (std::size_t t = 0; t < outputTabs.size(); ++t)
+    {
+        auto& tab = outputTabs[t];
+        tab.setButtonText (t == 0 ? "TAP" : "STEREO");
+        tab.setClickingTogglesState (true);
+        tab.setRadioGroupId (0x4f54);
+        tab.setTooltip (t == 0 ? "Tap (where the oscillator chain is heard) and the output mix mode."
+                               : "Stereo: Spread, Couple and MONO.");
+        tab.onClick = [this, t] { showOutputTab (t == 1); };
+        output.addAndMakeVisible (tab);
+    }
+    showOutputTab (false);
 
     // --- TUNER (vaihe 10) ---------------------------------------------------------
     tunerFreq  = &addKnob (tunerPanel, Param::tunerFreq, "Freq", 30);
@@ -490,14 +504,14 @@ void MainPanel::layoutFeedbackTitleButtons()
                     .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
     };
 
-    // Output: LIVE solo-painikkeen vasemmalle puolelle.
+    // Output: välilehdet otsikon perään, LIVE (TAP-välilehdellä) solo-painikkeen vasemmalle.
     auto outputRow = titleRowOf (output);
     outputRow.removeFromRight (22 + 4);
     outputLiveButton.setBounds (outputRow.removeFromRight (36));
-    outputRow.removeFromRight (3);
-    monoButton->setBounds (outputRow.removeFromRight (50));
-    outputRow.removeFromRight (3);
-    mixModeButton->setBounds (outputRow.removeFromRight (34));
+    outputRow.removeFromLeft (64);
+    outputTabs[0].setBounds (outputRow.removeFromLeft (32));
+    outputRow.removeFromLeft (2);
+    outputTabs[1].setBounds (outputRow.removeFromLeft (50));
 
     // Feedback: oikealta S, M, LIVE.
     for (std::size_t k = 0; k < 2; ++k)
@@ -709,15 +723,23 @@ void MainPanel::layoutOutput()
 
     // Ylhäällä Tap ja sen valinta-LEDit, alhaalla tasot ja Volume.
     auto tapRow = area.removeFromTop (tap->getPreferredHeight());
+    const auto fullTapRow = tapRow;   // STEREO-välilehti käyttää koko rivin
     tap->setBounds (tapRow.removeFromLeft (tap->getPreferredWidth()));
     tapRow.removeFromLeft (4);
-    // LEDit ylös, niiden alle stereon Spread ja Coupling (v2).
+    // STEREO-välilehti: Spread ja Couple koko rivillä, MONO oikealla (päällekkäin
+    // TAP-välilehden kanssa; näkyvyys showOutputTab).
+    {
+        auto stereoRow = fullTapRow;
+        monoButton->setBounds (stereoRow.removeFromRight (48).withSizeKeepingCentre (48, 20));
+        layoutRow (stereoRow, { stereoSpread, stereoCoupling });
+    }
+
+    // TAP-välilehti: LEDit ylös, niiden alle SUM / DIFF.
     auto ledRow = tapRow.removeFromTop (24);
     const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size());
     for (auto* led : tapLeds)
         led->setBounds (ledRow.removeFromLeft (ledWidth));
-    layoutRow (tapRow.withTrimmedTop (juce::jmax (0, tapRow.getHeight() - stereoSpread->getPreferredHeight())),
-               { stereoSpread, stereoCoupling });
+    mixModeButton->setBounds (tapRow.withSizeKeepingCentre (44, 20));
 
     area.removeFromTop (2);
     layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
@@ -1038,6 +1060,25 @@ void MainPanel::updateFlex()
                                            state.getRawParameterValue (spec (Param::flexTrigTarget).id)->load())) == 0;
     flexPanel.setInactive (trigOff && ! usedAsSource,
                            "FLEX does nothing yet: set Trig (envelopes or RESET) or use FLEX as a MOD source (live cell density).");
+}
+
+void MainPanel::showOutputTab (bool stereo)
+{
+    outputStereoTab = stereo;
+    outputTabs[0].setToggleState (! stereo, juce::dontSendNotification);
+    outputTabs[1].setToggleState (stereo, juce::dontSendNotification);
+
+    for (juce::Component* c : { static_cast<juce::Component*> (tap), static_cast<juce::Component*> (&outputLiveButton),
+                                static_cast<juce::Component*> (mixModeButton) })
+        if (c != nullptr)
+            c->setVisible (! stereo);
+    for (auto* led : tapLeds)
+        if (led != nullptr)
+            led->setVisible (! stereo);
+    for (juce::Component* c : { static_cast<juce::Component*> (stereoSpread), static_cast<juce::Component*> (stereoCoupling),
+                                static_cast<juce::Component*> (monoButton) })
+        if (c != nullptr)
+            c->setVisible (stereo);
 }
 
 void MainPanel::updateWaveUsage()
