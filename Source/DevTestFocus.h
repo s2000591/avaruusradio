@@ -16,9 +16,9 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: FLEX = AUTOMATA (M-44)
-    Param::flexRule, Param::flexClock, Param::flexClockDiv, Param::flexTrigTarget, Param::flexTap,
-    Param::env1Target, Param::env1Amount,
+    // Testi: PREV / NEXT -napit (I-094)
+    Param::mod1From, Param::mod1To, Param::mod2From, Param::mod2To,
+    Param::env1Target, Param::env2Target,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

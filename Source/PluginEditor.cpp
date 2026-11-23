@@ -41,6 +41,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
             processorRef.loadFactoryPreset (index);   // latautuu aina, myös sama uudelleen
     };
     content.addAndMakeVisible (presetBox);
+    content.addAndMakeVisible (presetStep);
 
     // Presetin tallennus ja lataus tiedostoon (I-032).
     saveButton.onClick = [this] { savePresetFile(); };
@@ -163,7 +164,9 @@ void AvaruusradioEditor::layoutContent()
     titleLabel.setBounds (header.removeFromLeft (165));
     versionLabel.setBounds (header.removeFromLeft (55).withTrimmedBottom (6));
     header.removeFromLeft (gap);
-    presetBox.setBounds (header.removeFromLeft (260).reduced (0, 3));
+    presetBox.setBounds (header.removeFromLeft (220).reduced (0, 3));
+    header.removeFromLeft (4);
+    presetStep.setBounds (header.removeFromLeft (40).reduced (0, 4));
     header.removeFromLeft (8);
     saveButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
     header.removeFromLeft (4);

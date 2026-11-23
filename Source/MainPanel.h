@@ -120,6 +120,7 @@ private:
         Panel* panel = nullptr;
         juce::Label fromLabel, toLabel;
         juce::ComboBox from, to;   // vain käytössä olevat vaihtoehdot (ei varattuja "-")
+        std::unique_ptr<StepButtons> fromStep, toStep;   // < > -selaus (I-094)
         Knob* amount = nullptr;
         Knob* smooth = nullptr;
         Led led;                   // lähteen hetkellinen arvo
@@ -145,6 +146,7 @@ private:
         Panel* panel = nullptr;
         juce::Label toLabel;
         juce::ComboBox to;                         // kohde (sama lista kuin MOD To)
+        std::unique_ptr<StepButtons> toStep;       // < > -selaus (I-094)
         std::vector<Knob*> knobs;                  // aikanupit (+ Random) ja Amount
         juce::TextButton trig { "TRIG" };          // käsilaukaisu (I-076)
         Led led;                                   // envelopen taso
@@ -153,6 +155,7 @@ private:
     void setupEnvelope (std::size_t e);
     void layoutEnvelope (std::size_t e);
     static constexpr int envMenuWidth = 86;   // envelopen TO-valikon leveys
+    static constexpr int stepButtonsWidth = 30;   // < > -napit valikon nimirivillä (I-094)
     void setupModSlot (std::size_t k);
     void layoutModSlot (std::size_t k);
     void syncModSlots();   // parametrit -> valikot (DAW, presetit) ja LEDit

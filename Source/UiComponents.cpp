@@ -291,6 +291,40 @@ void ChoiceSwitch::resized()
 // ChoiceCycleButton
 // =============================================================================
 
+StepButtons::StepButtons (juce::ComboBox& box, const juce::String& what)
+    : comboBox (box)
+{
+    prevButton.setTooltip ("Previous " + what);
+    nextButton.setTooltip ("Next " + what);
+    prevButton.onClick = [this] { step (-1); };
+    nextButton.onClick = [this] { step (+1); };
+    for (auto* b : { &prevButton, &nextButton })
+    {
+        b->setConnectedEdges (b == &prevButton ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
+        addAndMakeVisible (*b);
+    }
+}
+
+void StepButtons::resized()
+{
+    auto area = getLocalBounds();
+    prevButton.setBounds (area.removeFromLeft (area.getWidth() / 2));
+    nextButton.setBounds (area);
+}
+
+void StepButtons::step (int direction)
+{
+    const int n = comboBox.getNumItems();
+    if (n <= 0)
+        return;
+
+    // Ei valintaa (esim. tiedostosta ladattu preset): eteenpäin = ensimmäinen, taaksepäin = viimeinen.
+    const int current = comboBox.getSelectedItemIndex();
+    const int next = current < 0 ? (direction > 0 ? 0 : n - 1)
+                                 : (current + direction + n) % n;
+    comboBox.setSelectedItemIndex (next, juce::sendNotificationSync);
+}
+
 ChoiceCycleButton::ChoiceCycleButton (APVTS& state, Param param, juce::StringArray optionNames)
     : names (std::move (optionNames))
 {

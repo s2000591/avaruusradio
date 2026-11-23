@@ -50,6 +50,7 @@ private:
     juce::Label titleLabel;
     juce::Label versionLabel;   // esim. "v2.0.0 dev": näkee heti, kumpi versio on auki
     juce::ComboBox presetBox;
+    StepButtons presetStep { presetBox, "preset" };   // < > -selaus (I-094)
     juce::Label limitLabel;
     Led limitLed;
     float limitBrightness = 0.0f;

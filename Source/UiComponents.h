@@ -242,6 +242,26 @@ private:
 };
 
 // -----------------------------------------------------------------------------
+// StepButtons: pienet < > -napit valikon viereen (I-094). Selaa valikon
+// vaihtoehtoja yksi kerrallaan avaamatta listaa ja kiertää ympäri, jotta
+// vaihtoehtoja voi kokeilla nopeasti kuunnellen. Valinta lähetetään kuten
+// käyttäjä olisi valinnut sen listasta (onChange -> parametri / preset).
+// -----------------------------------------------------------------------------
+class StepButtons final : public juce::Component
+{
+public:
+    explicit StepButtons (juce::ComboBox& box, const juce::String& what);
+
+    void resized() override;
+
+private:
+    void step (int direction);
+
+    juce::ComboBox& comboBox;
+    juce::TextButton prevButton { "<" }, nextButton { ">" };
+};
+
+// -----------------------------------------------------------------------------
 // LedToggle: klikattava LED + pieni nimi alla (skannausjoukon valinta).
 // ON = oranssi reuna, täyttö kirkkauden mukaan (skannauskohta);
 // OFF = ontto harmaa rengas (mockupin mukaan).

@@ -1727,6 +1727,10 @@ void MainPanel::setupModSlot (std::size_t k)
     attachCombo (ui.to, slot.to);
     ui.panel->addAndMakeVisible (ui.from);
     ui.panel->addAndMakeVisible (ui.to);
+    ui.fromStep = std::make_unique<StepButtons> (ui.from, "source");
+    ui.toStep = std::make_unique<StepButtons> (ui.to, "target");
+    ui.panel->addAndMakeVisible (*ui.fromStep);
+    ui.panel->addAndMakeVisible (*ui.toStep);
 
     ui.amount = &addKnob (*ui.panel, slot.amount, "Amount", 28);
     ui.smooth = &addKnob (*ui.panel, slot.smooth, "Smooth", 26);
@@ -1749,10 +1753,16 @@ void MainPanel::layoutModSlot (std::size_t k)
 
     // Vasemmalla FROM / TO -valikot, oikealla Amount ja Smooth.
     auto menus = area.removeFromLeft (84);
-    ui.fromLabel.setBounds (menus.removeFromTop (11));
+    // < > -napit nimirivin oikeaan reunaan (valikko pysyy täysleveänä).
+    auto placeRow = [] (juce::Rectangle<int> row, juce::Label& label, StepButtons& steps)
+    {
+        steps.setBounds (row.removeFromRight (stepButtonsWidth).withTrimmedTop (-1));
+        label.setBounds (row);
+    };
+    placeRow (menus.removeFromTop (11), ui.fromLabel, *ui.fromStep);
     ui.from.setBounds (menus.removeFromTop (19));
     menus.removeFromTop (3);
-    ui.toLabel.setBounds (menus.removeFromTop (11));
+    placeRow (menus.removeFromTop (11), ui.toLabel, *ui.toStep);
     ui.to.setBounds (menus.removeFromTop (19));
 
     area.removeFromLeft (6);
@@ -1786,6 +1796,8 @@ void MainPanel::setupEnvelope (std::size_t e)
         }
     };
     ui.panel->addAndMakeVisible (ui.to);
+    ui.toStep = std::make_unique<StepButtons> (ui.to, "target");
+    ui.panel->addAndMakeVisible (*ui.toStep);
 
     if (params.attack != Param::count) ui.knobs.push_back (&addKnob (*ui.panel, params.attack, "Att", 24));
     if (params.hold != Param::count)   ui.knobs.push_back (&addKnob (*ui.panel, params.hold, "Hold", 24));
@@ -1817,7 +1829,9 @@ void MainPanel::layoutEnvelope (std::size_t e)
     // Vasemmalla TO-valikko, oikealla nupit.
     auto menu = area.removeFromLeft (envMenuWidth);
     menu = menu.withSizeKeepingCentre (menu.getWidth(), 30);
-    ui.toLabel.setBounds (menu.removeFromTop (11));
+    auto labelRow = menu.removeFromTop (11);
+    ui.toStep->setBounds (labelRow.removeFromRight (stepButtonsWidth).withTrimmedTop (-1));
+    ui.toLabel.setBounds (labelRow);
     ui.to.setBounds (menu.removeFromTop (19));
 
     area.removeFromLeft (4);
