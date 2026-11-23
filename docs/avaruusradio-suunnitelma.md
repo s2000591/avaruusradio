@@ -513,7 +513,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 4. **v1:stä siirretyt (M-34):** stereo (Spread + Coupling, tehty M-43; stereo-panneri myöhempiin versioihin M-44), difference rectifier, täysi skooppi, help-tila, Hints, reitityksen korostus.
 7. **FLEX = AUTOMATA-soluautomaatti (M-44):** tehty 22.11.2026.
 
-**v2:n paneelit lukittu 22.11.2026 (M-45).** Jäljellä viimeistely: täysi skooppi, help-tila, Hints, reitityksen korostus, I-090 (ryhmitellyt valikot), asettelun hionta, käyttöohje (ks. Muistutukset). I-093 ja I-074 tehty 22.11.2026; I-094 (PREV/NEXT-napit) ja I-098 (AUTOMATAan oma Tap ENV 2:lle, M-46) tehty 23.11.2026. Kehittäjä harkitsee v2:n tarjoamista julkisesti palautteen keräämiseksi (I-095).
+**v2:n paneelit lukittu 22.11.2026 (M-45).** Jäljellä viimeistely: täysi skooppi, help-tila, Hints, reitityksen korostus, asettelun hionta, käyttöohje (ks. Muistutukset). I-093 ja I-074 tehty 22.11.2026; I-094 (PREV/NEXT-napit) I-098 (AUTOMATAan oma Tap ENV 2:lle, M-46) ja I-090 (ryhmitellyt valikot; asettelun parannus myöhemmin, I-101) tehty 23.11.2026. Kehittäjä harkitsee v2:n tarjoamista julkisesti palautteen keräämiseksi (I-095).
 5. **Oskillaattorien aaltomuodot (I-075, M-37):** SQR / W1 / W2, kaksi muotoiltavaa aaltoa (Shape, Skew) ja aaltomuotonäyttö – otettu pysyvästi 22.11.2026.
 6. **FM-tyyppi ja rekisterin parannukset (M-38, M-39):** FM-tyyppi EXP / LIN / TZ; rekisteriin Clock Div, Data Div ja Length. Kokeilussa: kvantisoitu DAC → viritys (I-084).
 
