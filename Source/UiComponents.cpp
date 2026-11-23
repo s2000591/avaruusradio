@@ -87,6 +87,31 @@ void AvaruusLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int 
     g.fillPath (pointerPath, juce::AffineTransform::rotation (angle).translated (centre.x, centre.y));
 }
 
+void AvaruusLookAndFeel::drawPopupMenuItem (juce::Graphics& g, const juce::Rectangle<int>& area,
+                                            bool isSeparator, bool isActive, bool isHighlighted, bool isTicked,
+                                            bool hasSubMenu, const juce::String& text, const juce::String& shortcutKeyText,
+                                            const juce::Drawable* icon, const juce::Colour* textColour)
+{
+    // Ryhmän taustasävy (I-090): väri on taustaa varten, ei tekstiä.
+    if (textColour != nullptr && ! isSeparator)
+    {
+        g.setColour (*textColour);
+        g.fillRect (area);
+    }
+    LookAndFeel_V4::drawPopupMenuItem (g, area, isSeparator, isActive, isHighlighted, isTicked,
+                                       hasSubMenu, text, shortcutKeyText, icon, nullptr);
+}
+
+void AvaruusLookAndFeel::drawPopupMenuSectionHeader (juce::Graphics& g, const juce::Rectangle<int>& area,
+                                                     const juce::String& sectionName)
+{
+    // Ryhmän otsikko: pieni ja himmeä kuten paneelien otsikot.
+    g.setColour (UiTheme::muted);
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.drawFittedText (sectionName.toUpperCase(), area.reduced (8, 0).withTrimmedTop (4),
+                      juce::Justification::bottomLeft, 1);
+}
+
 void AvaruusLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& button,
                                                const juce::Colour&, bool isMouseOver, bool isDown)
 {

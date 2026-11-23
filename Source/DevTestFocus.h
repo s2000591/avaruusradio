@@ -16,8 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: AUTOMATA Tap 2 (I-098, M-46)
-    Param::flexTap, Param::flexTap2, Param::flexTrigTarget, Param::flexClock, Param::flexRule,
+    // Testi: ryhmitellyt MOD-valikot (I-090)
+    Param::mod1From, Param::mod1To, Param::mod2From, Param::mod2To,
     Param::env1Target, Param::env2Target,
 };
 

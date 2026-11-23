@@ -13,6 +13,80 @@ namespace
         label.setColour (juce::Label::textColourId, UiTheme::muted);
         label.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
     }
+
+    // --- Ryhmitellyt MOD-valikot (I-090) -----------------------------------------
+    // Valikko avautuu sarakkeina; ryhmillä otsikko ja kevyt taustasävy. Id = indeksi + 1
+    // kuten ennen (tallennukset ennallaan); vain järjestys valikossa muuttuu. < > -napit
+    // selaavat valikon järjestyksessä eli ryhmä kerrallaan.
+    struct MenuGroup
+    {
+        const char* name;               // nullptr = ei otsikkoa (NONE)
+        std::initializer_list<int> indices;
+        bool columnBreakAfter = false;
+    };
+
+    void fillGroupedMenu (juce::ComboBox& box, const char* choices, int numChoices,
+                          std::initializer_list<MenuGroup> groups)
+    {
+        static const juce::Colour tints[] { juce::Colour (0xffece6da), juce::Colour (0xffe4eae2),
+                                            juce::Colour (0xffe3e8ee), juce::Colour (0xffefe4dc) };
+        const auto names = juce::StringArray::fromTokens (choices, "|", "");
+        auto* menu = box.getRootMenu();
+        int groupIndex = 0;
+        [[maybe_unused]] int added = 0;
+        for (const auto& group : groups)
+        {
+            if (group.name != nullptr)
+                menu->addSectionHeader (group.name);
+            for (const int i : group.indices)
+            {
+                jassert (i >= 0 && i < numChoices);
+                juce::PopupMenu::Item item (names[i]);
+                item.itemID = i + 1;
+                if (group.name != nullptr)
+                    item.colour = tints[groupIndex % 4];
+                menu->addItem (std::move (item));
+                ++added;
+            }
+            if (group.name != nullptr)
+                ++groupIndex;
+            if (group.columnBreakAfter)
+                menu->addColumnBreak();
+        }
+        jassert (added == numChoices);   // jokainen vaihtoehto täsmälleen kerran
+    }
+
+    // Lähteet: 0 NONE, 1–6 OSC, 7 GATE A, 8 GATE B, 9 DAC, 10–11 DRIFT X/Y,
+    // 12 VELOCITY, 13 MOD WHEEL, 14 AFTERTOUCH, 15–16 ENV 1/2, 17 AUTOMATA.
+    void fillModSourceMenu (juce::ComboBox& box)
+    {
+        fillGroupedMenu (box, modSourceChoices, numModSources, {
+            { nullptr,           { 0 } },
+            { "Oscillators",     { 1, 2, 3, 4, 5, 6 }, true },
+            { "Logic",           { 7, 8, 9 } },
+            { "Drift",           { 10, 11 }, true },
+            { "MIDI",            { 12, 13, 14 } },
+            { "Env / Automata",  { 15, 16, 17 } },
+        });
+    }
+
+    // Kohteet: 0 NONE, 1–6 OSC FREQ, 7–11 FM, 12 GLOBAL FM, 13 TUNE, 14–19 FB A/B,
+    // 20 TAP, 21–23 tasot, 24 LOOP, 25 SLEW, 26–29 TUNER, 30 DRIFT AMOUNT,
+    // 31–34 WAVE 1/2, 35–36 ENV 1/2 AMOUNT.
+    void fillModTargetMenu (juce::ComboBox& box)
+    {
+        fillGroupedMenu (box, modTargetChoices, numModTargets, {
+            { nullptr,           { 0 } },
+            { "Oscillators",     { 1, 2, 3, 4, 5, 6, 13 } },
+            { "Modulation",      { 30, 35, 36 }, true },
+            { "FM",              { 7, 8, 9, 10, 11, 12 } },
+            { "Register",        { 24, 25 }, true },
+            { "Feedback",        { 14, 15, 16, 17, 18, 19 } },
+            { "Waves",           { 31, 32, 33, 34 }, true },
+            { "Output",          { 20, 21, 22, 23 } },
+            { "Tuner",           { 26, 27, 28, 29 } },
+        });
+    }
 }
 
 MainPanel::MainPanel (AvaruusradioProcessor& p)
@@ -1717,13 +1791,9 @@ void MainPanel::setupModSlot (std::size_t k)
         ui.panel->addAndMakeVisible (*label);
     }
 
-    // Valikoissa vain käytössä olevat vaihtoehdot; id = indeksi + 1.
-    const auto sourceNames = juce::StringArray::fromTokens (modSourceChoices, "|", "");
-    for (int i = 0; i < numModSources; ++i)
-        ui.from.addItem (sourceNames[i], i + 1);
-    const auto targetNames = juce::StringArray::fromTokens (modTargetChoices, "|", "");
-    for (int i = 0; i < numModTargets; ++i)
-        ui.to.addItem (targetNames[i], i + 1);
+    // Valikoissa vain käytössä olevat vaihtoehdot ryhmiteltyinä (I-090); id = indeksi + 1.
+    fillModSourceMenu (ui.from);
+    fillModTargetMenu (ui.to);
 
     ui.from.setTooltip ("Modulation source. Oscillators in LO are ready-made LFOs (square: use Smooth to round them). "
                         "Velocity, mod wheel and aftertouch come from MIDI.");
@@ -1799,9 +1869,7 @@ void MainPanel::setupEnvelope (std::size_t e)
     ui.toLabel.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 9.5f, juce::Font::plain));
     ui.panel->addAndMakeVisible (ui.toLabel);
 
-    const auto targetNames = juce::StringArray::fromTokens (modTargetChoices, "|", "");
-    for (int i = 0; i < numModTargets; ++i)
-        ui.to.addItem (targetNames[i], i + 1);
+    fillModTargetMenu (ui.to);
     ui.to.setTooltip ("What the envelope moves. Amount is a share of that knob's full range. "
                       "The envelope is also a MOD source (ENV " + juce::String (static_cast<int> (e) + 1) + ").");
     const Param targetParam = params.target;

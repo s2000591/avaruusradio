@@ -30,6 +30,15 @@ public:
     // Painikkeet (välilehdet, kytkimet): ohut reunus, valittuna tumma tausta.
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour& backgroundColour,
                                bool isMouseOverButton, bool isButtonDown) override;
+
+    // Ryhmitellyt valikot (I-090): kohteen väri (PopupMenu::Item::colour) tulkitaan
+    // ryhmän taustasävyksi, teksti piirretään tavallisella värillä.
+    void drawPopupMenuItem (juce::Graphics&, const juce::Rectangle<int>& area,
+                            bool isSeparator, bool isActive, bool isHighlighted, bool isTicked,
+                            bool hasSubMenu, const juce::String& text, const juce::String& shortcutKeyText,
+                            const juce::Drawable* icon, const juce::Colour* textColour) override;
+    void drawPopupMenuSectionHeader (juce::Graphics&, const juce::Rectangle<int>& area,
+                                     const juce::String& sectionName) override;
 };
 
 // -----------------------------------------------------------------------------
