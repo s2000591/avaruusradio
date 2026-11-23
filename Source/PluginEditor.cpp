@@ -81,6 +81,13 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     scopeView->setDisplay (user->getBoolValue ("scopeXY", false), user->getIntValue ("scopeGlow", 0));
     scopeView->onSettingsChanged = [this] { saveScopeSettings(); };
     scopeView->onClose = [this] { setScopeVisible (false); };
+    scopeView->onBoundsChanged = [this]
+    {
+        // Paikka ja koko muistetaan (vain kun ikkuna on auki: ei alkuasettelun nollakokoa).
+        if (scopeView->isVisible() && scopeView->getWidth() > 0)
+            if (auto* u = settings.getUserSettings())
+                u->setValue ("scopeBounds", scopeView->getBounds().toString());
+    };
     content.addChildComponent (*scopeView);
 
     scopeButton.setClickingTogglesState (true);
@@ -302,11 +309,19 @@ void AvaruusradioEditor::setTooltipsEnabled (bool enabled)
 
 void AvaruusradioEditor::setScopeVisible (bool visible)
 {
-    // Ensimmäisellä avauksella paikka pääsivun oikeaan alakulmaan (Feedback B:n päälle).
+    // Ensimmäisellä avauksella tallennettu paikka ja koko; jos sitä ei ole (tai se ei
+    // mahdu pääsivulle), oletuspaikka pääsivun oikeaan alakulmaan (Feedback B:n päälle).
     if (visible && scopeView->getWidth() == 0)
-        scopeView->setBounds (UiTheme::baseWidth - UiTheme::padding - 140 - 12 - ScopeView::defaultWidth,
-                              UiTheme::baseHeight - UiTheme::padding - ScopeView::defaultHeight,
-                              ScopeView::defaultWidth, ScopeView::defaultHeight);
+    {
+        auto bounds = juce::Rectangle<int>::fromString (settings.getUserSettings()->getValue ("scopeBounds"));
+        const auto page = content.getLocalBounds();
+        if (bounds.getWidth() < ScopeView::minWidth || bounds.getHeight() < ScopeView::minHeight
+            || ! page.contains (bounds))
+            bounds = { UiTheme::baseWidth - UiTheme::padding - 140 - 12 - ScopeView::defaultWidth,
+                       UiTheme::baseHeight - UiTheme::padding - ScopeView::defaultHeight,
+                       ScopeView::defaultWidth, ScopeView::defaultHeight };
+        scopeView->setBounds (bounds);
+    }
 
     scopeView->setVisible (visible);
     if (visible)

@@ -17,7 +17,8 @@
 //     Driftin attraktori, OUT L/R -stereokuva). Time = piirretyn jäljen pituus.
 //   - GLOW: jälkihehku kuten fosforinäytössä. Kuva piirretään omaan kuvaansa,
 //     jota haalistetaan joka ruudulla (OFF = tyhjennetään joka ruudulla).
-// Ikkunaa voi siirtää vetämällä otsikkoriviä.
+// Ikkunaa voi siirtää vetämällä otsikkoriviä ja sen kokoa muuttaa oikean
+// alakulman kahvasta; paikka ja koko muistetaan (onBoundsChanged -> editori).
 // -----------------------------------------------------------------------------
 class ScopeView final : public juce::Component,
                         private juce::Timer
@@ -90,6 +91,10 @@ public:
         // Ikkuna pysyy kokonaan vanhemman (pääsivun) sisällä vedettäessä.
         constrainer.setMinimumOnscreenAmounts (0xffffff, 0xffffff, 0xffffff, 0xffffff);
 
+        // Koon muutos oikean alakulman kahvasta (pienin koko: säätimet mahtuvat).
+        constrainer.setSizeLimits (minWidth, minHeight, 4000, 4000);
+        addAndMakeVisible (resizer);
+
         setSettings ({ ScopeBuffer::out, ScopeBuffer::off, ScopeBuffer::off, ScopeBuffer::off }, 20, true, true);
         setGlow (0);
     }
@@ -137,8 +142,10 @@ public:
 
     std::function<void()> onClose;
     std::function<void()> onSettingsChanged;
+    std::function<void()> onBoundsChanged;   // siirto tai koon muutos valmis (tallennus)
 
     static constexpr int defaultWidth = 460, defaultHeight = 250;
+    static constexpr int minWidth = 440, minHeight = 160;
 
     void visibilityChanged() override
     {
@@ -173,7 +180,16 @@ public:
             area.removeFromLeft (swatchWidth + 4);
             sourceBoxes[static_cast<std::size_t> (t)].setBounds (area);
         }
+        resizer.setBounds (getLocalBounds().removeFromBottom (14).removeFromRight (14));
         phosphor = {};   // koko muuttui: uusi kuva seuraavalla ruudulla
+        if (onBoundsChanged)
+            onBoundsChanged();
+    }
+
+    void moved() override
+    {
+        if (onBoundsChanged)
+            onBoundsChanged();
     }
 
     void paint (juce::Graphics& g) override
@@ -471,4 +487,5 @@ private:
 
     juce::ComponentDragger dragger;
     juce::ComponentBoundsConstrainer constrainer;
+    juce::ResizableCornerComponent resizer { this, &constrainer };
 };
