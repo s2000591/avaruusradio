@@ -78,6 +78,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
                             user->getIntValue ("scopeTimeMs", 20),
                             user->getBoolValue ("scopeTrigger", true),
                             user->getBoolValue ("scopeAuto", true));
+    scopeView->setDisplay (user->getBoolValue ("scopeXY", false), user->getIntValue ("scopeGlow", 0));
     scopeView->onSettingsChanged = [this] { saveScopeSettings(); };
     scopeView->onClose = [this] { setScopeVisible (false); };
     content.addChildComponent (*scopeView);
@@ -326,5 +327,7 @@ void AvaruusradioEditor::saveScopeSettings()
         user->setValue ("scopeTimeMs", scopeView->getTimeMs());
         user->setValue ("scopeTrigger", scopeView->getTrigger());
         user->setValue ("scopeAuto", scopeView->getAutoScale());
+        user->setValue ("scopeXY", scopeView->getXyMode());
+        user->setValue ("scopeGlow", scopeView->getGlow());
     }
 }
