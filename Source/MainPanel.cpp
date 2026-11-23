@@ -1446,7 +1446,9 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
             return w;
         };
 
-        fb[k].active = value (a ? Param::fbAAmount : Param::fbBAmount) * chaosAmount > tiny;
+        // Mute/solo (I-088) kytkee polun pois kuten äänessäkin -> kaavio näyttää sen.
+        fb[k].active = processorRef.isFeedbackActive (k)
+                       && value (a ? Param::fbAAmount : Param::fbBAmount) * chaosAmount > tiny;
         fb[k].source = weights (a ? Param::fbASource : Param::fbBSource, fbSourceSelectParams[k]);
         fb[k].dest   = weights (a ? Param::fbADest : Param::fbBDest, fbDestSelectParams[k]);
     }
@@ -1714,7 +1716,8 @@ void MainPanel::updateRoles()
         for (std::size_t k = 0; k < feedbackUi.size(); ++k)
         {
             const bool a = (k == 0);
-            if (value (a ? Param::fbAAmount : Param::fbBAmount) * chaosAmount <= tiny)
+            if (! processorRef.isFeedbackActive (k)
+                || value (a ? Param::fbAAmount : Param::fbBAmount) * chaosAmount <= tiny)
                 continue;
 
             std::vector<bool> selected;
