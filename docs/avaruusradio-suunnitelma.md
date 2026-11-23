@@ -470,6 +470,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 
 ## Muistutukset (ennen julkaisua)
 - **Käyttöohje (GUIDE / HOW-IT-WORKS), kehittäjän toive 22.11.2026:** rekisterin ohje päivitetään hyvin mutta lyhyesti – miten se toimii ja miten siitä saa eniten irti (nopea kello tai Clock Div, lyhyt Length + korkea Loop, DAC Pitch, Global FM 0 → sävy kuuluu, alle 50 Hz DAC pois miksauksesta). Lisäksi vinkki: **modulaation kanssa kannattaa lähteä liikkeelle varovaisesti – kaiken ei tarvitse moduloida kaikkea.**
+- **Käyttöohje: AUTOMATAn Tap 2 (I-098, kehittäjän toive 23.11.2026)** – merkitään selvästi, miten toimintoa käytetään: Trig = ENV 1+2 → vasen klikkaus solussa = Tap 1 (oranssi, ENV 1), oikea klikkaus = Tap 2 (sininen, ENV 2), sama solu uudelleen oikealla = LINK (molemmat samasta solusta). Oikea klikkaus ei näy käyttöliittymästä itsestään, joten se mainitaan myös GUIDE-sivulla.
 - **Nimen tarkistus:** onko "Avaruusradio" jo käytössä jonkin tuotteen/pluginin/yrityksen nimenä (haku: KVR, itch.io, Google, tavaramerkkirekisteri).
 - Prosessorikuorma CLEAN-tilassa (ylinäytteistys × 2 moottoria stereossa) – mitattava.
 - Demoäänet ja lyhyt video itch.io-/KVR-sivulle.
