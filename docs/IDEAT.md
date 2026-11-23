@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-109**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-110**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -47,6 +47,7 @@ Versioihin jo aiemmin hyväksytyt kokonaisuudet (v1 lukittu 19.11.2026; v2–v4 
 - **I-101 MOD-valikoiden asettelun parannus** (23.11.2026, kehittäjä: "asettelu ei ole ihan täydellinen mutta pitää miettiä miten parannetaan seuraavissa versioissa") – v2:n ryhmitelty sarakevalikko (I-090) kelpaa, mutta asettelua hiotaan myöhemmin: esim. ryhmien järjestys ja sarakejako, sarakkeiden tasaisempi korkeus, lyhyemmät nimet ryhmän sisällä (ryhmäotsikko kertoo jo moduulin), selvemmät sävyt tai oma piirretty ruudukkovalikko JUCEn popupin sijaan. *Liittyy:* I-090, I-094. **Tila: uusi** (myöhemmät versiot).
 - **I-107 Gate A:lle ja Gate B:lle omat tasonupit** (23.11.2026, kehittäjä: "gate a:lle ja b:lle pitää saada omat volumenupit jossain vaiheessa") – nyt molemmat portit kulkevat yhteisen LOGIC-tason kautta; erilliset GATE A- ja GATE B -tasot antaisivat säätää porttien suhdetta (esim. toinen rytmiksi hiljaa, toinen pääosaan). Luonteva paikka: MIXER-sivu (I-099) tai porttipaneelit; LOGIC jää yhteiseksi tasoksi. Uudet parametrit taulukon loppuun, oletus 100 % (vanhat presetit ennallaan). *Liittyy:* I-099, I-106. **Tila: uusi** (kehittäjä: "jossain vaiheessa", versio auki).
 - **I-108 Mute-painikkeet envelopeille** (23.11.2026, kehittäjä: "mute buttonit envelopeille myös") – ENV-paneeliin M-painike, joka hiljentää envelopen vaikutuksen (kohde ja MOD-lähdekäyttö) ilman että Target- tai Amount-asetus katoaa; kuten Feedback-polkujen M/S (ei tallenneta tilaan, kuten feedbackin mute). Helpottaa vertailua: kuuluuko isku vai ei. Koskee myös v3:n neljää envelopea (I-102). *Liittyy:* I-102, feedbackin M/S. **Tila: uusi** (versio auki).
+- **I-109 Satunnaiset alaotsikot otsikkoriville** (23.11.2026, kehittäjä + selain-Claude) – otsikkoriville nimen perään arvotaan kaksi tekstiä kahdesta erillisestä listasta, näkyvissä yhtä aikaa, esim. *Avaruusradio (space radio) · space noise station · alien ambience generator*. Lista 1, "space noise …": station, observatory, lab, probe, testbed, proving ground, receiver. Lista 2, lausahdukset (lopullinen valinta auki): alien ambience generator, deep space drone synthesizer, interstellar static receiver, cosmic background hum machine, orbital noise transmitter, signals from nowhere, unidentified frequency source, numbers station for nobody, long-range listening device, radio telescope for your DAW. Arvonta kerran pluginin latauksessa (prosessorin luonti): teksti ei vaihdu, kun jo ladattuun pluginiin palataan tai ikkuna avataan uudelleen. Ei vaikuta ääneen eikä tallennu presettiin tai tilaan. Kaikki tekstit englanniksi. *Liittyy:* I-015, I-016. **Tila: uusi.**
 
 ## Harkinnassa
 
