@@ -45,8 +45,10 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    // --- Ohjelmat = tehdaspresetit (Presets.h) -------------------------------
-    int getNumPrograms() override { return static_cast<int> (factoryPresets.size()); }
+    // --- Ohjelmat = tehdaspresetit -------------------------------------------
+    // Ensin Presets.h:n kiinteät presetit (indeksit pysyvät), sitten kehittäjän
+    // tallennuksista upotetut factory-presets/*.avr aakkosjärjestyksessä.
+    int getNumPrograms() override { return static_cast<int> (factoryPresets.size() + embeddedPresets.size()); }
     int getCurrentProgram() override { return currentProgram; }
     void setCurrentProgram (int index) override;
     const juce::String getProgramName (int index) override;
@@ -107,6 +109,15 @@ public:
     // Käyttäjän soundin nimi (tallennettu/ladattu tiedosto); tyhjä = tehdaspresetti.
     // Käsitellään viestisäikeessä (UI). Tallentuu myös tilaan.
     juce::String userPresetName;
+
+    // Upotettu tehdaspreset (.avr BinaryDatana): nimi = tiedostonimi ilman päätettä.
+    struct EmbeddedPreset
+    {
+        juce::String name;
+        const char* data = nullptr;
+        int size = 0;
+    };
+    std::vector<EmbeddedPreset> embeddedPresets;   // täytetään konstruktorissa (ei äänisäikeessä)
 
     // Kaikki parametrit; geneerinen editori rakentaa käyttöliittymän tästä.
     juce::AudioProcessorValueTreeState apvts;

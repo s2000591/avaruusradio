@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "FactoryPresetData.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,6 +20,19 @@ AvaruusradioProcessor::AvaruusradioProcessor()
         normalisedValues[i] = apvts.getRawParameterValue (paramTable[i].id);
         jassert (normalisedValues[i] != nullptr);
     }
+
+    // Upotetut tehdaspresetit (factory-presets/*.avr) aakkosjärjestykseen.
+    for (int i = 0; i < FactoryPresetData::namedResourceListSize; ++i)
+    {
+        const char* resource = FactoryPresetData::namedResourceList[i];
+        int size = 0;
+        const char* data = FactoryPresetData::getNamedResource (resource, size);
+        const juce::String fileName = FactoryPresetData::getNamedResourceOriginalFilename (resource);
+        if (data != nullptr && size > 0 && fileName.endsWithIgnoreCase (".avr"))
+            embeddedPresets.push_back ({ fileName.upToLastOccurrenceOf (".", false, false), data, size });
+    }
+    std::sort (embeddedPresets.begin(), embeddedPresets.end(),
+               [] (const EmbeddedPreset& a, const EmbeddedPreset& b) { return a.name.compareNatural (b.name) < 0; });
 }
 
 // =============================================================================
@@ -476,7 +490,9 @@ const juce::String AvaruusradioProcessor::getProgramName (int index)
     if (index < 0 || index >= getNumPrograms())
         return {};
 
-    return factoryPresets[static_cast<std::size_t> (index)].name;
+    if (index < static_cast<int> (factoryPresets.size()))
+        return factoryPresets[static_cast<std::size_t> (index)].name;
+    return embeddedPresets[static_cast<std::size_t> (index) - factoryPresets.size()].name;
 }
 
 void AvaruusradioProcessor::setCurrentProgram (int index)
@@ -493,6 +509,18 @@ void AvaruusradioProcessor::loadFactoryPreset (int index)
 {
     if (index < 0 || index >= getNumPrograms())
         return;
+
+    if (index >= static_cast<int> (factoryPresets.size()))
+    {
+        // Upotettu .avr: sama lataus kuin LOAD-tiedostolla (puuttuvat parametrit oletusarvoon),
+        // mutta ohjelmanumero ja nimi tehdaspresetin mukaan.
+        const auto& preset = embeddedPresets[static_cast<std::size_t> (index) - factoryPresets.size()];
+        if (auto xml = juce::XmlDocument::parse (juce::String::fromUTF8 (preset.data, preset.size)))
+            applyStateXml (*xml);   // pyytää myös fade-inin
+        currentProgram = index;
+        userPresetName.clear();
+        return;
+    }
 
     currentProgram = index;
     userPresetName.clear();
@@ -579,9 +607,24 @@ bool AvaruusradioProcessor::applyStateXml (const juce::XmlElement& xml)
     auto state = juce::ValueTree::fromXml (xml);
 
     // Versio 0 = vanha tila ilman versionumeroa. Tähän tulevat
-    // muunnokset, jos tilan rakenne joskus muuttuu. Puuttuvat
-    // parametrit saavat JUCEssa automaattisesti oletusarvonsa.
+    // muunnokset, jos tilan rakenne joskus muuttuu.
     [[maybe_unused]] const int loadedVersion = state.getProperty ("stateVersion", 0);
+
+    // Puuttuvat parametrit (tallennettu ennen niiden lisäämistä) -> oletusarvo.
+    // JUCE jättäisi niihin EDELLISEN tilan arvon, jolloin vanha preset kuulostaisi
+    // eri tavalla sen mukaan, mitä oli ladattu ennen sitä (korjattu 23.11.2026).
+    for (const auto& p : paramTable)
+    {
+        if (state.getChildWithProperty ("id", p.id).isValid())
+            continue;
+        if (auto* param = apvts.getParameter (p.id))
+        {
+            juce::ValueTree child ("PARAM");
+            child.setProperty ("id", p.id, nullptr);
+            child.setProperty ("value", param->convertFrom0to1 (param->getDefaultValue()), nullptr);
+            state.appendChild (child, nullptr);
+        }
+    }
 
     currentProgram = juce::jlimit (0, getNumPrograms() - 1,
                                    static_cast<int> (state.getProperty ("program", 0)));

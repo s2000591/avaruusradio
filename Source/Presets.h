@@ -14,7 +14,8 @@
 // Parametri, jota presetissä ei mainita, saa taulukon oletusarvon.
 //
 // Nämä ovat kehitysvaiheen testipresetit (kehittäjän AudioPluginHost-graafeista,
-// kansio graphs/). Julkaisua varten ne korvataan TUNE-työkalun sweet spoteilla.
+// kansio graphs/). Niiden perään tulevat kehittäjän SAVE-tallennuksista upotetut
+// presetit (factory-presets/*.avr, M-47).
 // -----------------------------------------------------------------------------
 
 struct PresetValue

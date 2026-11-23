@@ -96,8 +96,17 @@ target_compile_definitions(Avaruusradio
         JUCE_DISPLAY_SPLASH_SCREEN=0
 )
 
+# Tehdaspresetit: factory-presets/*.avr upotetaan pluginiin (BinaryData).
+# Uusi tehdaspreset = kopioi .avr-tiedosto kansioon ja käännä (nimi = tiedostonimi).
+file(GLOB AVARUUSRADIO_FACTORY_PRESETS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/factory-presets/*.avr")
+juce_add_binary_data(AvaruusradioFactoryPresets
+    HEADER_NAME FactoryPresetData.h
+    NAMESPACE FactoryPresetData
+    SOURCES ${AVARUUSRADIO_FACTORY_PRESETS})
+
 target_link_libraries(Avaruusradio
     PRIVATE
+        AvaruusradioFactoryPresets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
