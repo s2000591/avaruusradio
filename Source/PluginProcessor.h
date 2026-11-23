@@ -238,7 +238,13 @@ private:
     void seedAutomaton() noexcept;
 
     double sampleRate = 44100.0;
-    int scopeSource = -1;   // äänisäikeen kopio skoopin lähteestä (-1 = ei kirjoiteta)
+    // Äänisäikeen kopio skoopin kanavien lähteistä (luetaan kerran lohkossa;
+    // ScopeBuffer::off = kanava ei kirjoiteta) ja lohkon alkupaikka puskurissa.
+    std::array<int, ScopeBuffer::numChannels> scopeSources { ScopeBuffer::off, ScopeBuffer::off,
+                                                             ScopeBuffer::off, ScopeBuffer::off };
+    bool scopeActive = false;
+    std::uint32_t scopeBase = 0;
+    float scopeInternalValue (int source) const noexcept;   // moottorin sisäinen lähde (ei OUT)
 
     AudioEngine engine;        // L (ja mono); mittarit ja modulaatiolähteet luetaan tästä
     AudioEngine engineRight;   // R (stereo, v2): samat parametrit, Spread + Coupling

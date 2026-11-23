@@ -16,9 +16,8 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: ryhmitellyt MOD-valikot (I-090)
-    Param::mod1From, Param::mod1To, Param::mod2From, Param::mod2To,
-    Param::env1Target, Param::env2Target,
+    // Testi: täysi skooppi, askel 1 (neljä käyrää): OUT L/R-ero näkyy Spreadilla
+    Param::stereoSpread, Param::env2Attack, Param::env2Decay,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

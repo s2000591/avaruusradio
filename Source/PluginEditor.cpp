@@ -70,7 +70,11 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     // Skooppi: asetukset käyttäjän asetuksista (ei presettiin).
     scopeView = std::make_unique<ScopeView> (processorRef.scope, [this] { return processorRef.getSampleRate(); });
     auto* user = settings.getUserSettings();
-    scopeView->setSettings (user->getIntValue ("scopeSource", ScopeBuffer::out),
+    // Käyrä 1 käyttää v1:n avainta "scopeSource"; käyrät 2–4 oletuksena OFF.
+    scopeView->setSettings ({ user->getIntValue ("scopeSource", ScopeBuffer::out),
+                              user->getIntValue ("scopeSource2", ScopeBuffer::off),
+                              user->getIntValue ("scopeSource3", ScopeBuffer::off),
+                              user->getIntValue ("scopeSource4", ScopeBuffer::off) },
                             user->getIntValue ("scopeTimeMs", 20),
                             user->getBoolValue ("scopeTrigger", true),
                             user->getBoolValue ("scopeAuto", true));
@@ -299,8 +303,9 @@ void AvaruusradioEditor::setScopeVisible (bool visible)
 {
     // Ensimmäisellä avauksella paikka pääsivun oikeaan alakulmaan (Feedback B:n päälle).
     if (visible && scopeView->getWidth() == 0)
-        scopeView->setBounds (UiTheme::baseWidth - UiTheme::padding - 140 - 12 - 460,
-                              UiTheme::baseHeight - UiTheme::padding - 220, 460, 220);
+        scopeView->setBounds (UiTheme::baseWidth - UiTheme::padding - 140 - 12 - ScopeView::defaultWidth,
+                              UiTheme::baseHeight - UiTheme::padding - ScopeView::defaultHeight,
+                              ScopeView::defaultWidth, ScopeView::defaultHeight);
 
     scopeView->setVisible (visible);
     if (visible)
@@ -315,7 +320,9 @@ void AvaruusradioEditor::saveScopeSettings()
 {
     if (auto* user = settings.getUserSettings())
     {
-        user->setValue ("scopeSource", scopeView->getSource());
+        user->setValue ("scopeSource", scopeView->getSource (0));
+        for (int t = 1; t < ScopeView::numTraces; ++t)
+            user->setValue ("scopeSource" + juce::String (t + 1), scopeView->getSource (t));
         user->setValue ("scopeTimeMs", scopeView->getTimeMs());
         user->setValue ("scopeTrigger", scopeView->getTrigger());
         user->setValue ("scopeAuto", scopeView->getAutoScale());

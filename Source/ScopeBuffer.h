@@ -11,31 +11,47 @@
 // (koko varataan valmiiksi). UI lukee viimeisimmät näytteet; jos äänisäie
 // ehtii samalla kirjoittaa vanhimpien päälle, se näkyy korkeintaan yhtenä
 // virheellisenä ruutuna, ei koskaan kaatumisena.
+//
+// v2 (täysi skooppi): neljä kanavaa samalla kirjoituslaskurilla, joten käyrät
+// ovat aikalinjassa keskenään (tarpeen myös X/Y-tilassa). Äänisäie kirjoittaa
+// lohkon näytteet paikkoihin base + i (write) ja julkaisee ne lopuksi
+// (commit); UI ei lue julkaisemattomia paikkoja.
 // -----------------------------------------------------------------------------
 struct ScopeBuffer
 {
     static constexpr int size = 1 << 16;   // 65 536 näytettä (n. 1,4 s 48 kHz:llä)
     static constexpr std::uint32_t mask = size - 1;
+    static constexpr int numChannels = 4;
 
-    // Lähteet (UI valitsee, äänisäie lukee).
-    enum Source { out = 0, osc1, osc2, osc3, osc4, osc5, osc6, gateA, gateB, dac, numSources };
+    // Lähteet. JÄRJESTYS ON PYSYVÄ (käyttäjän asetukset tallentavat numeron):
+    // v1:n lähteet 0–9, v2:n uudet perään. off = kanava pois.
+    enum Source
+    {
+        off = -1,
+        out = 0, osc1, osc2, osc3, osc4, osc5, osc6, gateA, gateB, dac,
+        outRight, driftX, driftY, env1, env2, mod1, mod2, automata,
+        numSources
+    };
 
-    // Ei "{}"-alustusta: 65 536 alkion alustuslista kaatoi MSVC:n linkittäjän
+    // Ei "{}"-alustusta: suuri alustuslista kaatoi MSVC:n linkittäjän
     // (LNK1163). std::atomic<float> alustuu C++20:ssa joka tapauksessa nollaksi.
-    std::array<std::atomic<float>, size> data;
+    std::array<std::array<std::atomic<float>, size>, numChannels> data;
     std::atomic<std::uint32_t> writeCount { 0 };
-    std::atomic<int> source { out };
+    std::array<std::atomic<int>, numChannels> source { out, off, off, off };
     std::atomic<bool> enabled { false };   // ei kirjoiteta turhaan, kun skooppi on kiinni
 
-    void push (float value) noexcept
+    void write (int channel, std::uint32_t position, float value) noexcept
     {
-        const auto w = writeCount.load (std::memory_order_relaxed);
-        data[w & mask].store (value, std::memory_order_relaxed);
-        writeCount.store (w + 1, std::memory_order_release);
+        data[static_cast<std::size_t> (channel)][position & mask].store (value, std::memory_order_relaxed);
     }
 
-    float read (std::uint32_t index) const noexcept
+    void commit (std::uint32_t numWritten) noexcept
     {
-        return data[index & mask].load (std::memory_order_relaxed);
+        writeCount.fetch_add (numWritten, std::memory_order_release);
+    }
+
+    float read (int channel, std::uint32_t index) const noexcept
+    {
+        return data[static_cast<std::size_t> (channel)][index & mask].load (std::memory_order_relaxed);
     }
 };

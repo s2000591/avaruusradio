@@ -234,8 +234,15 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     smoothedVolume.setTargetValue (paramValue (Param::volume));
     pushEngineTargets();
 
-    // Skoopin lähde luetaan kerran lohkossa (-1 = skooppi kiinni, ei kirjoiteta).
-    scopeSource = scope.enabled.load() ? juce::jlimit (0, ScopeBuffer::numSources - 1, scope.source.load()) : -1;
+    // Skoopin kanavien lähteet luetaan kerran lohkossa (skooppi kiinni -> ei kirjoiteta).
+    scopeActive = scope.enabled.load();
+    scopeBase = scope.writeCount.load (std::memory_order_relaxed);
+    for (int ch = 0; ch < ScopeBuffer::numChannels; ++ch)
+    {
+        const int src = scope.source[static_cast<std::size_t> (ch)].load();
+        scopeSources[static_cast<std::size_t> (ch)] = (scopeActive && src >= 0 && src < ScopeBuffer::numSources)
+                                                          ? src : ScopeBuffer::off;
+    }
 
     // Gaten asetukset luetaan kerran lohkossa. Ajat ovat millisekunteja:
     // askel per näyte = 1 / (aika sekunteina * näytetaajuus).
@@ -264,10 +271,21 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     if (safetyChain.process (buffer))
         resetVoiceState(); // NaN/Inf löytyi: myös oma tilamme voi olla rikki
 
-    // Skooppi: lopullinen lähtö (turvaketjun jälkeen), kanava 0.
-    if (scopeSource == ScopeBuffer::out)
-        for (int i = 0; i < numSamples; ++i)
-            scope.push (buffer.getSample (0, i));
+    // Skooppi: OUT L/R lopullisesta lähdöstä (turvaketjun jälkeen); sisäiset lähteet
+    // kirjoitettiin jo renderVoicessa samoihin paikkoihin. Lopuksi lohko julkaistaan.
+    if (scopeActive)
+    {
+        for (int ch = 0; ch < ScopeBuffer::numChannels; ++ch)
+        {
+            const int src = scopeSources[static_cast<std::size_t> (ch)];
+            if (src != ScopeBuffer::out && src != ScopeBuffer::outRight)
+                continue;
+            const int bufferChannel = (src == ScopeBuffer::outRight && buffer.getNumChannels() > 1) ? 1 : 0;
+            for (int i = 0; i < numSamples; ++i)
+                scope.write (ch, scopeBase + static_cast<std::uint32_t> (i), buffer.getSample (bufferChannel, i));
+        }
+        scope.commit (static_cast<std::uint32_t> (numSamples));
+    }
 
     // --- Tila käyttöliittymän LEDeille (lukitukseton, ks. UiMeters) -----------
     uiMeters.gate.store (gate);
@@ -368,14 +386,14 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         // vasta turvaketjun jälkeen processBlockissa).
         // (-1 = skooppi kiinni: ei mitään. Aiemmin ehto "!= out" päästi -1:n läpi
         // ja luki oskillaattoria -2 -> kaatuminen käynnistyksessä, 21.11.2026.)
-        if (scopeSource > ScopeBuffer::out)
+        if (scopeActive)
         {
-            float tapValue = 0.0f;
-            if (scopeSource <= ScopeBuffer::osc6)       tapValue = engine.getOscillatorOutput (scopeSource - ScopeBuffer::osc1);
-            else if (scopeSource == ScopeBuffer::gateA) tapValue = engine.getGateOutput (0);
-            else if (scopeSource == ScopeBuffer::gateB) tapValue = engine.getGateOutput (1);
-            else                                        tapValue = engine.getDacOutput();
-            scope.push (tapValue);
+            for (int ch = 0; ch < ScopeBuffer::numChannels; ++ch)
+            {
+                const int src = scopeSources[static_cast<std::size_t> (ch)];
+                if (src > ScopeBuffer::out && src != ScopeBuffer::outRight)
+                    scope.write (ch, scopeBase + static_cast<std::uint32_t> (i), scopeInternalValue (src));
+            }
         }
 
         const float gain = gate * volume * maxAmplitude;
@@ -690,6 +708,29 @@ void AvaruusradioProcessor::stepAutomaton() noexcept
     }
     if (fired)
         uiMeters.flexTriggers.fetch_add (1);
+}
+
+float AvaruusradioProcessor::scopeInternalValue (int source) const noexcept
+{
+    // Skoopin sisäiset lähteet (L-kanavan moottori). Drift, envelopet, MOD ja
+    // AUTOMATA päivittyvät ohjausnopeudella; skooppi näyttää ne portaina.
+    switch (source)
+    {
+        case ScopeBuffer::gateA:    return engine.getGateOutput (0);
+        case ScopeBuffer::gateB:    return engine.getGateOutput (1);
+        case ScopeBuffer::dac:      return engine.getDacOutput();
+        case ScopeBuffer::driftX:   return engine.getDriftX();
+        case ScopeBuffer::driftY:   return engine.getDriftY();
+        case ScopeBuffer::env1:     return envelopes[0].getLevel();
+        case ScopeBuffer::env2:     return envelopes[1].getLevel();
+        case ScopeBuffer::mod1:     return modSmoothed[0];
+        case ScopeBuffer::mod2:     return modSmoothed[1];
+        case ScopeBuffer::automata: return flexDensity;
+        default: break;
+    }
+    if (source >= ScopeBuffer::osc1 && source <= ScopeBuffer::osc6)
+        return engine.getOscillatorOutput (source - ScopeBuffer::osc1);
+    return 0.0f;
 }
 
 void AvaruusradioProcessor::triggerEnvelopeNow (std::size_t index) noexcept
