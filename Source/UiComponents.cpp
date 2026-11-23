@@ -494,12 +494,13 @@ void XyScope::push (float x, float y)
     repaint();
 }
 
-void CellRow::setState (int cells, int tapCell, bool flash)
+void CellRow::setState (int cells, int tapCell, int tap2Cell, bool flash)
 {
-    if (cells == cellBits && tapCell == tap && flash == tapFlash)
+    if (cells == cellBits && tapCell == tap && tap2Cell == tap2 && flash == tapFlash)
         return;
     cellBits = cells;
     tap = tapCell;
+    tap2 = tap2Cell;
     tapFlash = flash;
     repaint();
 }
@@ -520,14 +521,27 @@ void CellRow::paint (juce::Graphics& g)
             g.setColour (tapFlash ? UiTheme::title : UiTheme::accent);
             g.drawRoundedRectangle (cell.expanded (0.5f), 2.0f, 1.5f);
         }
+        if (i == tap2)
+        {
+            // Sama solu kuin Tap 1: sininen kehys oranssin ulkopuolelle, jotta molemmat näkyvät.
+            g.setColour (tapFlash ? UiTheme::title : UiTheme::lfo);
+            g.drawRoundedRectangle (cell.expanded (i == tap ? 2.0f : 0.5f), 2.0f, 1.5f);
+        }
     }
 }
 
 void CellRow::mouseDown (const juce::MouseEvent& e)
 {
     const int i = juce::jlimit (0, numCells - 1, static_cast<int> (e.position.x / (static_cast<float> (getWidth()) / numCells)));
-    if (onCellClicked != nullptr)
+    if (e.mods.isPopupMenu())
+    {
+        if (onCellRightClicked != nullptr)
+            onCellRightClicked (i);
+    }
+    else if (onCellClicked != nullptr)
+    {
         onCellClicked (i);
+    }
 }
 
 void WaveDisplay::setShapes (float setShape, float setSkew, float liveShape, float liveSkew)

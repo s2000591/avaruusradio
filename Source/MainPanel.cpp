@@ -126,13 +126,27 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                   &addKnob (flexPanel, Param::flexClockDiv, "Div", 20),
                   &addKnob (flexPanel, Param::flexTrigTarget, "Trig", 20) };
     flexCells.setTooltip ("Cellular automaton: 16 cells, a new generation on every clock step (Rule). "
-                          "Click a cell to choose the Tap cell: when it is alive, Trig fires.");
+                          "Left-click a cell to choose Tap 1 (orange): when it is alive, Trig fires. "
+                          "With Trig = ENV 1+2, right-click a cell to give ENV 2 its own Tap 2 (blue); "
+                          "right-click it again to link it back to Tap 1.");
     flexCells.onCellClicked = [this] (int cell)
     {
         if (auto* p = state.getParameter (spec (Param::flexTap).id))
         {
             p->beginChangeGesture();
             p->setValueNotifyingHost (toNormalised (spec (Param::flexTap), static_cast<float> (cell + 1)));
+            p->endChangeGesture();
+        }
+    };
+    // Oikea klikkaus: Tap 2 (I-098). Sama solu uudelleen -> LINK (0).
+    flexCells.onCellRightClicked = [this] (int cell)
+    {
+        if (auto* p = state.getParameter (spec (Param::flexTap2).id))
+        {
+            const int current = juce::roundToInt (toRealValue (spec (Param::flexTap2), p->getValue()));
+            const int next = (current == cell + 1) ? 0 : cell + 1;
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (toNormalised (spec (Param::flexTap2), static_cast<float> (next)));
             p->endChangeGesture();
         }
     };
@@ -1104,7 +1118,13 @@ void MainPanel::updateFlex()
 
     const int tapCell = juce::roundToInt (toRealValue (spec (Param::flexTap),
                                                    state.getRawParameterValue (spec (Param::flexTap).id)->load())) - 1;
-    flexCells.setState (processorRef.uiMeters.flexCells.load(), tapCell, flexFlashFrames > 0);
+    // Tap 2 näytetään vain ENV 1+2 -tilassa ja kun sillä on oma solu (ei LINK).
+    const int trigTarget = juce::roundToInt (toRealValue (spec (Param::flexTrigTarget),
+                                                       state.getRawParameterValue (spec (Param::flexTrigTarget).id)->load()));
+    const int tap2Value = juce::roundToInt (toRealValue (spec (Param::flexTap2),
+                                                      state.getRawParameterValue (spec (Param::flexTap2).id)->load()));
+    const int tap2Cell = (trigTarget == 3 && tap2Value > 0) ? tap2Value - 1 : -1;
+    flexCells.setState (processorRef.uiMeters.flexCells.load(), tapCell, tap2Cell, flexFlashFrames > 0);
     flexLed.setBrightness (flexFlashFrames > 0 ? 1.0f : 0.0f);
 
     // Himmeä, jos triggeri ei ohjaa mitään eikä FLEX ole MOD-lähteenä.
@@ -1112,10 +1132,9 @@ void MainPanel::updateFlex()
     for (const auto& slot : modSlotParams)
         usedAsSource = usedAsSource || juce::roundToInt (toRealValue (spec (slot.from),
                                            state.getRawParameterValue (spec (slot.from).id)->load())) == modFlex;
-    const bool trigOff = juce::roundToInt (toRealValue (spec (Param::flexTrigTarget),
-                                           state.getRawParameterValue (spec (Param::flexTrigTarget).id)->load())) == 0;
+    const bool trigOff = trigTarget == 0;
     flexPanel.setInactive (trigOff && ! usedAsSource,
-                           "FLEX does nothing yet: set Trig (envelopes or RESET) or use FLEX as a MOD source (live cell density).");
+                           "AUTOMATA does nothing yet: set Trig (envelopes or RESET) or use AUTOMATA as a MOD source (live cell density).");
 }
 
 void MainPanel::showOutputTab (bool stereo)

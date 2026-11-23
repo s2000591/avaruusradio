@@ -228,6 +228,7 @@ private:
     static constexpr std::uint16_t flexSeedPattern = 1u << 7;   // yksi solu keskellä
     std::uint16_t flexCells = flexSeedPattern;
     int flexRuleValue = 30, flexClockOsc = 0, flexDivision = 1, flexTapCell = 7, flexTarget = 0;
+    int flexTap2Cell = -1;   // ENV 2:n oma Tap-solu (I-098); -1 = LINK (sama kuin Tap 1)
     int flexDivCounter = 0;
     bool flexPreviousClockHigh = false;
     float flexDensity = 1.0f / 16.0f;   // elävien solujen osuus (MOD-lähde FLEX)

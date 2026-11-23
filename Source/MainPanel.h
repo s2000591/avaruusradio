@@ -132,7 +132,8 @@ private:
     Panel env2Panel { "ENV 2 AHD" };
 
     // FLEX-paikka (M-40, M-42): varattu v2:een, sisältö päätetään myöhemmin (nuotti E0).
-    Panel flexPanel { "FLEX" };
+    // 23.11.2026: näkyvä nimi FLEX -> AUTOMATA (väliaikainen ratkaisu v2:een, M-46).
+    Panel flexPanel { "AUTOMATA" };
     CellRow flexCells;
     std::array<Knob*, 4> flexKnobs {};                 // Rule, Clock, Div, Trig
     juce::TextButton flexStepButton { "STEP" }, flexSeedButton { "SEED" };

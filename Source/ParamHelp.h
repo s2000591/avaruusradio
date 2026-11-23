@@ -168,10 +168,15 @@ inline juce::String paramHelp (Param p)
         case Param::flexClockDiv:
             return "Clock divider: one generation per N clock edges.";
         case Param::flexTap:
-            return "Tap cell (click a cell in the FLEX panel): when it is alive in a new generation, Trig fires.";
+            return "Tap 1 cell (left-click a cell in the AUTOMATA panel): when it is alive in a new generation, Trig fires. "
+                   "With Trig = ENV 1+2 it fires ENV 1 only, if Tap 2 has its own cell.";
+        case Param::flexTap2:
+            return "Tap 2 cell for ENV 2 (right-click a cell in the AUTOMATA panel; right-click it again for LINK). "
+                   "Used with Trig = ENV 1+2: two rhythms from the same automaton. LINK = same cell as Tap 1.";
         case Param::flexTrigTarget:
             return "What the automaton triggers: envelopes (ENV 1, ENV 2 or both) or RESET of all oscillators. "
-                   "The live cell density is also the MOD source FLEX.";
+                   "With ENV 1+2, Tap 2 (right-click a cell) can give ENV 2 its own rhythm. "
+                   "The live cell density is also the MOD source AUTOMATA.";
         case Param::stereoSpread:
             return "Stereo width: the right channel is a second engine with a slightly different tuning "
                    "(a few cents, opposite on odd and even oscillators) and Drift at a different phase. 0 % = mono.";

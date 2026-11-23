@@ -162,6 +162,9 @@ namespace ParamIDs
     inline constexpr const char* flexClockDiv   = "flexClockDiv";
     inline constexpr const char* flexTap        = "flexTap";
     inline constexpr const char* flexTrigTarget = "flexTrigTarget";
+
+    // Versio 2 viimeistely: ENV 2:n oma Tap-solu (I-098, 23.11.2026).
+    inline constexpr const char* flexTap2       = "flexTap2";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -250,7 +253,7 @@ inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
 inline constexpr int numModSources = 18;   // käytössä olevat (0 = NONE)
 inline constexpr int numModTargets = 37;
-inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|FLEX|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
 inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
 
 // TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
@@ -391,6 +394,7 @@ enum class Param : std::size_t
     flexClockDiv,
     flexTap,
     flexTrigTarget,
+    flexTap2,
     count
 };
 
@@ -625,11 +629,15 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // FLEX = AUTOMATA (M-44): 16 solun 1D-soluautomaatti (Wolframin säännöt 0–255).
     // Kellona oskillaattorin nouseva reuna (+ jakaja); Tap-solu elossa -> triggeri.
     // Oletus Trig OFF -> vanhat soundit ennallaan.
-    { ParamIDs::flexRule,       4, "Flex Rule",       0.0f, 255.0f, 127.5f, 1.0f, 30.0f, "",  0.0f },
-    { ParamIDs::flexClock,      4, "Flex Clock",      0.0f, 5.0f,   2.5f,  1.0f, 0.0f,  "",  0.0f, oscChoices },
-    { ParamIDs::flexClockDiv,   4, "Flex Clock Div",  0.0f, 8.0f,   4.0f,  1.0f, 0.0f,  "",  0.0f, divChoices },
-    { ParamIDs::flexTap,        4, "Flex Tap Cell",   1.0f, 16.0f,  8.5f,  1.0f, 8.0f,  "",  0.0f },
-    { ParamIDs::flexTrigTarget, 4, "Flex Trig",       0.0f, 4.0f,   2.0f,  1.0f, 0.0f,  "",  0.0f, "OFF|ENV 1|ENV 2|ENV 1+2|RESET" },
+    { ParamIDs::flexRule,       4, "Automata Rule",       0.0f, 255.0f, 127.5f, 1.0f, 30.0f, "",  0.0f },
+    { ParamIDs::flexClock,      4, "Automata Clock",      0.0f, 5.0f,   2.5f,  1.0f, 0.0f,  "",  0.0f, oscChoices },
+    { ParamIDs::flexClockDiv,   4, "Automata Clock Div",  0.0f, 8.0f,   4.0f,  1.0f, 0.0f,  "",  0.0f, divChoices },
+    { ParamIDs::flexTap,        4, "Automata Tap 1",   1.0f, 16.0f,  8.5f,  1.0f, 8.0f,  "",  0.0f },
+    { ParamIDs::flexTrigTarget, 4, "Automata Trig",       0.0f, 4.0f,   2.0f,  1.0f, 0.0f,  "",  0.0f, "OFF|ENV 1|ENV 2|ENV 1+2|RESET" },
+    // ENV 2:n oma Tap-solu (I-098): 0 = LINK (sama kuin Tap 1), 1–16 = solu. Käytössä
+    // vain Trig = ENV 1+2 -tilassa. Oletus LINK -> vanhat soundit ennallaan.
+    { ParamIDs::flexTap2,       4, "Automata Tap 2",      0.0f, 16.0f,  8.0f,  1.0f, 0.0f,  "",  0.0f,
+      "LINK|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -767,7 +775,8 @@ namespace GroupData
     };
 
     inline constexpr Param flex[] {
-        Param::flexRule, Param::flexClock, Param::flexClockDiv, Param::flexTap, Param::flexTrigTarget
+        Param::flexRule, Param::flexClock, Param::flexClockDiv, Param::flexTap, Param::flexTrigTarget,
+        Param::flexTap2
     };
 
     inline constexpr Param envelopes[] {
@@ -804,7 +813,7 @@ inline constexpr std::array<ParamGroup, 14> paramGroups {{
     { "output",      "Output",              GroupData::output },
     { "modulation",  "Modulation",          GroupData::modulation },
     { "envelopes",   "Envelopes",           GroupData::envelopes },
-    { "flex",        "Flex (Automata)",     GroupData::flex },
+    { "flex",        "Automata",     GroupData::flex },
 }};
 
 // -----------------------------------------------------------------------------

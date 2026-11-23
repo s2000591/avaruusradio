@@ -112,22 +112,25 @@ private:
 };
 
 // -----------------------------------------------------------------------------
-// CellRow: FLEX-automaatin solut (v2, M-44). Elävät solut palavat; Tap-solu on
-// kehystetty. Solun klikkaus valitsee Tap-solun (onCellClicked).
+// CellRow: AUTOMATA-solut (v2, M-44). Elävät solut palavat; Tap 1 on kehystetty
+// oranssilla, Tap 2 (ENV 2:n oma solu, I-098) sinisellä. Vasen klikkaus valitsee
+// Tap 1:n (onCellClicked), oikea Tap 2:n (onCellRightClicked).
 // -----------------------------------------------------------------------------
 class CellRow final : public juce::Component,
                       public juce::SettableTooltipClient
 {
 public:
-    std::function<void (int)> onCellClicked;   // solun indeksi 0..numCells-1
-    void setState (int cells, int tapCell, bool flash);
+    std::function<void (int)> onCellClicked;        // solun indeksi 0..numCells-1
+    std::function<void (int)> onCellRightClicked;   // sama, oikea hiiren nappi
+    // tap2Cell = -1: Tap 2:ta ei näytetä (LINK tai ei käytössä).
+    void setState (int cells, int tapCell, int tap2Cell, bool flash);
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
 
     static constexpr int numCells = 16;
 
 private:
-    int cellBits = 0, tap = 7;
+    int cellBits = 0, tap = 7, tap2 = -1;
     bool tapFlash = false;
 };
 

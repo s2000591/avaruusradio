@@ -635,6 +635,7 @@ void AvaruusradioProcessor::readFlexParams() noexcept
     flexDivision  = divValues[static_cast<std::size_t> (juce::jlimit (0, numDivChoices - 1, value (Param::flexClockDiv)))];
     flexTapCell   = juce::jlimit (1, flexNumCells, value (Param::flexTap)) - 1;
     flexTarget    = juce::jlimit (0, 4, value (Param::flexTrigTarget));
+    flexTap2Cell  = juce::jlimit (0, flexNumCells, value (Param::flexTap2)) - 1;
 }
 
 void AvaruusradioProcessor::seedAutomaton() noexcept
@@ -669,18 +670,26 @@ void AvaruusradioProcessor::stepAutomaton() noexcept
     uiMeters.flexCells.store (flexCells);
 
     // Triggeri: Tap-solu elossa tässä sukupolvessa (sarake luetaan rytmiksi).
-    if (((flexCells >> flexTapCell) & 1) == 0)
-        return;
+    // ENV 1+2: Tap 1 -> ENV 1 ja Tap 2 -> ENV 2 (I-098; LINK = sama solu kuin Tap 1),
+    // jolloin samasta automaatista saa kaksi eri rytmiä.
+    auto isAlive = [this] (int cell) { return ((flexCells >> cell) & 1) != 0; };
+    const bool tap1 = isAlive (flexTapCell);
+    const bool tap2 = isAlive (flexTap2Cell >= 0 ? flexTap2Cell : flexTapCell);
 
-    uiMeters.flexTriggers.fetch_add (1);
+    bool fired = false;
     switch (flexTarget)
     {
-        case 1: triggerEnvelopeNow (0); break;
-        case 2: triggerEnvelopeNow (1); break;
-        case 3: triggerEnvelopeNow (0); triggerEnvelopeNow (1); break;
-        case 4: engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); break;
-        default: break;
+        case 1: if (tap1) { triggerEnvelopeNow (0); fired = true; } break;
+        case 2: if (tap1) { triggerEnvelopeNow (1); fired = true; } break;
+        case 3:
+            if (tap1) { triggerEnvelopeNow (0); fired = true; }
+            if (tap2) { triggerEnvelopeNow (1); fired = true; }
+            break;
+        case 4: if (tap1) { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); fired = true; } break;
+        default: fired = tap1; break;   // OFF: LED vilkkuu silti Tap 1:n tahdissa
     }
+    if (fired)
+        uiMeters.flexTriggers.fetch_add (1);
 }
 
 void AvaruusradioProcessor::triggerEnvelopeNow (std::size_t index) noexcept
