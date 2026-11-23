@@ -64,6 +64,18 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     tipsButton.onClick = [this] { setHintsLevel (Hints::level == Hints::full ? Hints::subtle
                                                : Hints::level == Hints::subtle ? Hints::off : Hints::full); };
     content.addAndMakeVisible (tipsButton);
+
+    // Help-tila: ? avaa selitysruudut pääsivun paneelien päälle; klikkaus sulkee.
+    helpButton.setClickingTogglesState (true);
+    helpButton.setTooltip ("Help: a short explanation on top of every panel. Click anywhere to close.");
+    helpButton.onClick = [this]
+    {
+        if (helpButton.getToggleState())
+            mainTabButton.setToggleState (true, juce::sendNotificationSync);   // radioryhmä + showTab
+        mainPanel.setHelpVisible (helpButton.getToggleState());
+    };
+    mainPanel.onHelpClosed = [this] { helpButton.setToggleState (false, juce::dontSendNotification); };
+    content.addAndMakeVisible (helpButton);
     {
         // v1:n asetus showTooltips (pois -> SUBTLE) on uuden asetuksen oletus.
         auto* user = settings.getUserSettings();
@@ -189,6 +201,8 @@ void AvaruusradioEditor::layoutContent()
     loadButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
     header.removeFromLeft (4);
     tipsButton.setBounds (header.removeFromLeft (92).reduced (0, 4));
+    header.removeFromLeft (4);
+    helpButton.setBounds (header.removeFromLeft (28).reduced (0, 4));
     header.removeFromLeft (4);
     scopeButton.setBounds (header.removeFromLeft (60).reduced (0, 4));
 

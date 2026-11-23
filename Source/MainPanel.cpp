@@ -1,5 +1,6 @@
 #include "MainPanel.h"
 #include "PluginProcessor.h"
+#include "PanelHelp.h"
 
 #include <cmath>
 
@@ -97,6 +98,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                          &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB,
                          &mod1Panel, &mod2Panel, &wavesPanel, &env1Panel, &env2Panel, &flexPanel })
         addAndMakeVisible (panel);
+    addChildComponent (helpOverlay);   // help-tila: piilossa, kunnes ?-painike avaa
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
         setupModSlot (k);
@@ -481,9 +483,86 @@ void MainPanel::layoutRow (juce::Rectangle<int> area, std::initializer_list<Knob
 // Asettelu
 // =============================================================================
 
+// =============================================================================
+// Help-tila (v2)
+// =============================================================================
+
+std::vector<std::pair<Panel*, const char*>> MainPanel::helpTexts()
+{
+    return { { &drift, PanelHelp::drift }, { &control, PanelHelp::control },
+             { &oscillators, PanelHelp::oscillators }, { &midi, PanelHelp::midi },
+             { &output, PanelHelp::output }, { &tunerPanel, PanelHelp::tuner },
+             { &gateA, PanelHelp::gate }, { &gateB, PanelHelp::gate },
+             { &shiftRegister, PanelHelp::shiftRegister },
+             { &feedbackA, PanelHelp::feedback }, { &feedbackB, PanelHelp::feedback },
+             { &mod1Panel, PanelHelp::mod }, { &mod2Panel, PanelHelp::mod },
+             { &wavesPanel, PanelHelp::waves },
+             { &env1Panel, PanelHelp::envelope }, { &env2Panel, PanelHelp::envelope },
+             { &flexPanel, PanelHelp::automata } };
+}
+
+void MainPanel::setHelpVisible (bool shouldBeVisible)
+{
+    helpOverlay.setVisible (shouldBeVisible);
+    if (shouldBeVisible)
+        helpOverlay.toFront (false);
+}
+
+void MainPanel::HelpOverlay::mouseDown (const juce::MouseEvent&)
+{
+    setVisible (false);
+    if (panel.onHelpClosed)
+        panel.onHelpClosed();
+}
+
+void MainPanel::HelpOverlay::paint (juce::Graphics& g)
+{
+    // Koko sivu hieman himmeäksi, jotta ruudut erottuvat.
+    g.fillAll (UiTheme::background.withAlpha (0.35f));
+
+    for (const auto& [target, text] : panel.helpTexts())
+    {
+        if (target == nullptr || ! target->isVisible())
+            continue;
+        const auto box = getLocalArea (target, target->getLocalBounds()).toFloat().reduced (3.0f);
+
+        g.setColour (UiTheme::panel.withAlpha (0.95f));
+        g.fillRoundedRectangle (box, UiTheme::panelRadius);
+        g.setColour (UiTheme::modulation.withAlpha (0.8f));
+        g.drawRoundedRectangle (box, UiTheme::panelRadius, 1.5f);
+
+        // Otsikko (paneelin nimi) ja teksti; fontti pienenee, kunnes teksti mahtuu.
+        auto area = box.reduced (10.0f, 7.0f);
+        g.setColour (UiTheme::modulation.darker (0.3f));
+        g.setFont (juce::FontOptions (10.5f, juce::Font::bold).withKerningFactor (0.12f));
+        g.drawText (target->getTitle(), area.removeFromTop (14.0f), juce::Justification::centredLeft);
+        area.removeFromTop (2.0f);
+
+        juce::AttributedString attributed;
+        juce::TextLayout layout;
+        for (float size = 12.5f; size >= 8.5f; size -= 0.5f)
+        {
+            attributed = {};
+            attributed.setJustification (juce::Justification::topLeft);
+            attributed.setWordWrap (juce::AttributedString::byWord);
+            attributed.append (text, juce::FontOptions (size), UiTheme::title);
+            layout.createLayout (attributed, area.getWidth());
+            if (layout.getHeight() <= area.getHeight())
+                break;
+        }
+        layout.draw (g, area);
+    }
+
+    // Ohje alalaitaan.
+    g.setColour (UiTheme::muted);
+    g.setFont (juce::FontOptions (11.0f));
+    g.drawText ("Click anywhere to close help", getLocalBounds().removeFromBottom (14), juce::Justification::centred);
+}
+
 void MainPanel::resized()
 {
     using namespace UiTheme;
+    helpOverlay.setBounds (getLocalBounds());
 
     auto area = getLocalBounds();
 

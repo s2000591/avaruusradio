@@ -22,7 +22,24 @@ public:
 
     void resized() override;
 
+    // Help-tila (v2): selitysruudut paneelien päälle. Klikkaus sulkee ja kutsuu onHelpClosed.
+    void setHelpVisible (bool shouldBeVisible);
+    std::function<void()> onHelpClosed;
+
 private:
+    // Help-kerros: päällimmäinen läpinäkyvä komponentti, joka piirtää jokaisen
+    // paneelin päälle ruudun (paneelin nimi + PanelHelp-teksti).
+    class HelpOverlay final : public juce::Component
+    {
+    public:
+        explicit HelpOverlay (MainPanel& owner) : panel (owner) {}
+        void paint (juce::Graphics&) override;
+        void mouseDown (const juce::MouseEvent&) override;
+    private:
+        MainPanel& panel;
+    };
+    HelpOverlay helpOverlay { *this };
+    std::vector<std::pair<Panel*, const char*>> helpTexts();
     void timerCallback() override;
 
     // Korostus osoittamalla (I-037): hiiri oskillaattorinupin päällä ->

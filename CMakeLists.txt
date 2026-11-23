@@ -85,6 +85,7 @@ target_sources(Avaruusradio
         Source/FlowDiagram.h
         Source/GuidePage.h
         Source/ParamHelp.h
+        Source/PanelHelp.h
         Source/TunerFilter.h
 )
 

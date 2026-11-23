@@ -66,6 +66,7 @@ class Panel : public juce::Component,
 {
 public:
     explicit Panel (juce::String titleText, juce::String subtitleText = {});
+    const juce::String& getTitle() const { return title; }   // help-tila (paneelin nimi)
 
     void paint (juce::Graphics&) override;
 

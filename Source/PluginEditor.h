@@ -72,6 +72,7 @@ private:
     // Kun ikkunaa ei ole, tooltipit eivät näy (JUCE tarvitsee sen).
     std::unique_ptr<juce::TooltipWindow> tooltipWindow;
     juce::TextButton tipsButton { "HINTS FULL" };
+    juce::TextButton helpButton { "?" };   // help-tila: selitysruudut paneelien päälle
 
     // Yksinkertainen skooppi (M-34): leijuu pääsivun päällä, SCOPE avaa/sulkee.
     juce::TextButton scopeButton { "SCOPE" };
