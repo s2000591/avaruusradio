@@ -208,6 +208,18 @@ private:
     double scanGlowChangedMs = -1.0e9;
     std::vector<std::pair<juce::Component*, float>> scanGlowTargets;
 
+    // Reitityksen korostus (v2 viimeistely): hiiri modulaattoripaneelin päällä
+    // (0 = MOD 1, 1 = MOD 2, 2 = ENV 1, 3 = ENV 2, 4 = AUTOMATA) -> sen lähde ja
+    // kohde hehkuvat vihreinä; hiiri moduloidun nupin päällä -> sitä moduloivat
+    // paneelit hehkuvat. activeScanGlow = routeGlowBase + paneeli / routeKnobGlow.
+    static constexpr int routeGlowBase = 200;
+    static constexpr int routeKnobGlow = 300;
+    int hoveredRoutePanel = -1;
+    Param hoveredKnobParam = Param::count;
+    Panel* routePanelAt (int index);
+    void addRouteGlowTargets (const std::function<void (juce::Component*)>& add);
+    bool isKnobModulated (Param param) const;   // jokin MOD/ENV moduloi tätä (Amount ≠ 0)
+
     // Suorituskyky (22.11.2026): piirretään uudelleen vain kehysten/hehkujen alue,
     // ei koko pääpaneelia 30 kertaa sekunnissa (UI:n ruudunpäivitys putosi).
     juce::Rectangle<int> overlayArea (const juce::Component* target, int margin) const;

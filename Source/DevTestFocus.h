@@ -16,8 +16,9 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: täysi skooppi, askel 2 (X/Y + GLOW)
-    Param::stereoSpread, Param::osc2Freq, Param::driftAmount,
+    // Testi: reitityksen korostus
+    Param::mod1From, Param::mod1To, Param::mod1Amount, Param::env1Target, Param::env1Amount,
+    Param::flexTrigTarget,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

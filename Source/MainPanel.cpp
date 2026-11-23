@@ -438,6 +438,13 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         if (auto* knob = scanKnobAt (s))
             knob->addMouseListener (this, true);
 
+    // Reitityksen korostus: modulaattoripaneelit ja kaikki nupit (moduloitu nuppi
+    // -> sitä moduloivat paneelit). JUCE ei lisää samaa kuuntelijaa kahdesti.
+    for (int r = 0; r < 5; ++r)
+        routePanelAt (r)->addMouseListener (this, true);
+    for (auto* knob : knobs)
+        knob->addMouseListener (this, true);
+
     // 30 Hz: hitaiden oskillaattorien LEDit vilkkuvat sulavasti.
     startTimerHz (30);
 }
@@ -1054,6 +1061,17 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
         activeScanGlow = hoveredScanKnob;
         scanGlowChangedMs = now;
     }
+    // Reitityksen korostus: hiiri modulaattoripaneelin tai moduloidun nupin päällä.
+    else if (hoveredRoutePanel >= 0)
+    {
+        activeScanGlow = routeGlowBase + hoveredRoutePanel;
+        scanGlowChangedMs = now;
+    }
+    else if (hoveredKnobParam != Param::count && isKnobModulated (hoveredKnobParam))
+    {
+        activeScanGlow = routeKnobGlow;
+        scanGlowChangedMs = now;
+    }
 
     // Valintanupit (I-093): kohdeoskillaattori tai kohdenuppi hehkuu samalla tavalla.
     for (std::size_t i = 0; i < choiceGlowParams.size(); ++i)
@@ -1082,7 +1100,11 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
     {
         auto add = [this] (juce::Component* c, float w) { if (c != nullptr && w > 0.01f) scanGlowTargets.emplace_back (c, w); };
 
-        if (activeScanGlow >= choiceGlowBase)
+        if (activeScanGlow >= routeGlowBase)
+        {
+            addRouteGlowTargets ([&add] (juce::Component* c) { add (c, 1.0f); });
+        }
+        else if (activeScanGlow >= choiceGlowBase)
         {
             const Param param = choiceGlowParams[static_cast<std::size_t> (activeScanGlow - choiceGlowBase)];
             const int choice = juce::roundToInt (toRealValue (spec (param), state.getRawParameterValue (spec (param).id)->load()));
@@ -1664,8 +1686,136 @@ Knob* MainPanel::scanKnobAt (int index) const
     }
 }
 
+bool MainPanel::isKnobModulated (Param param) const
+{
+    // Vain moduloitu nuppi käynnistää korostuksen; muuten valintanuppien oma
+    // kohdehehku (I-093) jäisi hiiren alle peittoon.
+    auto real = [this] (Param p)
+    {
+        return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
+    };
+    for (const auto& slot : modSlotParams)
+        if (juce::roundToInt (real (slot.from)) != modNone && modTargetParam (juce::roundToInt (real (slot.to))) == param
+            && std::abs (real (slot.amount)) > 0.0f)
+            return true;
+    for (const auto& env : envelopeParams)
+        if (modTargetParam (juce::roundToInt (real (env.target))) == param && std::abs (real (env.amount)) > 0.0f)
+            return true;
+    return false;
+}
+
+Panel* MainPanel::routePanelAt (int index)
+{
+    switch (index)
+    {
+        case 0:  return &mod1Panel;
+        case 1:  return &mod2Panel;
+        case 2:  return &env1Panel;
+        case 3:  return &env2Panel;
+        default: return &flexPanel;
+    }
+}
+
+void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)>& add)
+{
+    auto real = [this] (Param p)
+    {
+        return juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load()));
+    };
+    auto realFloat = [this] (Param p)
+    {
+        return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
+    };
+    auto targetKnob = [this] (int targetIndex) -> juce::Component*
+    {
+        const Param target = modTargetParam (targetIndex);
+        return target != Param::count ? knobForParam[static_cast<std::size_t> (target)] : nullptr;
+    };
+
+    // MOD-lähteen paikka pääsivulla (oskillaattori, paneeli; MIDI-lähteillä ei paikkaa).
+    auto sourceComponent = [this] (int source) -> juce::Component*
+    {
+        if (source >= modOsc1 && source <= modOsc6)
+            return oscKnobs[static_cast<std::size_t> (source - modOsc1)];
+        switch (source)
+        {
+            case modGateA:  return &gateA;
+            case modGateB:  return &gateB;
+            case modDac:    return &shiftRegister;
+            case modDriftX:
+            case modDriftY: return &drift;
+            case modEnv1:   return &env1Panel;
+            case modEnv2:   return &env2Panel;
+            case modFlex:   return &flexPanel;
+            default:        return nullptr;
+        }
+    };
+
+    const int flexTrig = real (Param::flexTrigTarget);   // 0 OFF, 1 ENV 1, 2 ENV 2, 3 ENV 1+2, 4 RESET
+
+    if (activeScanGlow == routeKnobGlow)
+    {
+        // Moduloitu nuppi -> sitä moduloivat paneelit (Amount ≠ 0).
+        for (std::size_t k = 0; k < modSlotParams.size(); ++k)
+        {
+            const auto& slot = modSlotParams[k];
+            if (real (slot.from) != modNone && modTargetParam (real (slot.to)) == hoveredKnobParam
+                && std::abs (realFloat (slot.amount)) > 0.0f)
+                add (routePanelAt (static_cast<int> (k)));
+        }
+        for (std::size_t e = 0; e < envelopeParams.size(); ++e)
+            if (modTargetParam (real (envelopeParams[e].target)) == hoveredKnobParam
+                && std::abs (realFloat (envelopeParams[e].amount)) > 0.0f)
+                add (routePanelAt (2 + static_cast<int> (e)));
+        return;
+    }
+
+    const int panel = activeScanGlow - routeGlowBase;
+    if (panel <= 1)
+    {
+        // MOD 1/2: lähde ja kohde.
+        const auto& slot = modSlotParams[static_cast<std::size_t> (panel)];
+        add (sourceComponent (real (slot.from)));
+        add (targetKnob (real (slot.to)));
+    }
+    else if (panel <= 3)
+    {
+        // ENV 1/2: kohde, laukaisijana AUTOMATA (jos Trig ohjaa tätä envelopea)
+        // ja MOD-paikat, jotka käyttävät envelopea lähteenä.
+        const int e = panel - 2;
+        add (targetKnob (real (envelopeParams[static_cast<std::size_t> (e)].target)));
+        if (flexTrig == e + 1 || flexTrig == 3)
+            add (&flexPanel);
+        for (std::size_t k = 0; k < modSlotParams.size(); ++k)
+            if (real (modSlotParams[k].from) == (e == 0 ? modEnv1 : modEnv2))
+                add (routePanelAt (static_cast<int> (k)));
+    }
+    else
+    {
+        // AUTOMATA: kello-oskillaattori, laukaistavat envelopet / oskillaattorit (RESET)
+        // ja MOD-paikat, jotka käyttävät sitä lähteenä.
+        const int clock = real (Param::flexClock);
+        if (clock >= 0 && clock < numOscillators)
+            add (oscKnobs[static_cast<std::size_t> (clock)]);
+        if (flexTrig == 1 || flexTrig == 3) add (&env1Panel);
+        if (flexTrig == 2 || flexTrig == 3) add (&env2Panel);
+        if (flexTrig == 4)                  add (&oscillators);
+        for (std::size_t k = 0; k < modSlotParams.size(); ++k)
+            if (real (modSlotParams[k].from) == modFlex)
+                add (routePanelAt (static_cast<int> (k)));
+    }
+}
+
 void MainPanel::mouseEnter (const juce::MouseEvent& e)
 {
+    // Reitityksen korostus: modulaattoripaneeli tai moduloitu nuppi (ei poissulje alla olevia).
+    for (int r = 0; r < 5; ++r)
+        if (auto* panel = routePanelAt (r); panel == e.eventComponent || panel->isParentOf (e.eventComponent))
+            hoveredRoutePanel = r;
+    for (std::size_t p = 0; p < knobForParam.size(); ++p)
+        if (auto* knob = knobForParam[p]; knob != nullptr && (knob == e.eventComponent || knob->isParentOf (e.eventComponent)))
+            hoveredKnobParam = static_cast<Param> (p);
+
     for (int s = 0; s < 5; ++s)
         if (auto* knob = scanKnobAt (s); knob != nullptr && (knob == e.eventComponent || knob->isParentOf (e.eventComponent)))
         {
@@ -1684,6 +1834,16 @@ void MainPanel::mouseEnter (const juce::MouseEvent& e)
 
 void MainPanel::mouseExit (const juce::MouseEvent& e)
 {
+    // Siirtyminen paneelin tai nupin osasta toiseen ei poista korostusta.
+    if (hoveredRoutePanel >= 0 && ! routePanelAt (hoveredRoutePanel)->getScreenBounds().contains (e.getScreenPosition()))
+        hoveredRoutePanel = -1;
+    if (hoveredKnobParam != Param::count)
+    {
+        auto* knob = knobForParam[static_cast<std::size_t> (hoveredKnobParam)];
+        if (knob == nullptr || ! knob->getScreenBounds().contains (e.getScreenPosition()))
+            hoveredKnobParam = Param::count;
+    }
+
     if (hoveredScanKnob >= 0)
     {
         auto* knob = scanKnobAt (hoveredScanKnob);
@@ -1714,9 +1874,10 @@ void MainPanel::paintOverChildren (juce::Graphics& g)
             continue;
         const auto area = getLocalArea (target, target->getLocalBounds()).toFloat().expanded (3.0f);
         const float a = weight * scanGlowFade;
-        g.setColour (UiTheme::value.withAlpha (0.10f * a));
+        const auto colour = activeScanGlow >= routeGlowBase ? UiTheme::modulation : UiTheme::value;
+        g.setColour (colour.withAlpha (0.10f * a));
         g.fillRoundedRectangle (area, 6.0f);
-        g.setColour (UiTheme::value.withAlpha (0.70f * a));
+        g.setColour (colour.withAlpha (0.70f * a));
         g.drawRoundedRectangle (area, 6.0f, 1.5f);
     }
 
