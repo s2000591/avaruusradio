@@ -18,17 +18,22 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - **Pois v2:sta:** Morph, tahdistettu LFO, Randomize, logiikan morph, FREEZE (→ v3 / harkinta), stereo-panneri (→ myöhemmin, M-44); efekti-ideat eivät kuulu v2:een.
 - Käyttöliittymä tiivistetään, ikkunaa ei kasvateta.
 
-## Versio 3 – modulaattorit 2 + 2 + 1
-- **2 LFO-paikkaa (X/Y):** CLASSIC, BEZIER (ADDAC507-henkinen), SWELL (ADDAC508-aaltosimulaatio).
-- **2 envelope-paikkaa (1D):** DECAY, AHD, LOOP, BOUNCE (+ ehdokkaat ADSR, SPRING, BURST, RANDOM, FOLLOW).
-- **FLEX:** kaikki moodit; BOUNCE (Ladik-henkinen, KICK-jongleeraus) myös rytmigeneraattorina.
-- **Moodikohtaiset parametrit:** perusmoodit numeroituina (DECAY1…), erikoismoodit uniikkeja.
-- **Mode-valitsin ristiinhäivytyksellä, X/Y-sääntö, laukaisuketjujen silmukkasuoja.**
+## Versio 3 – modulaatio ja morph (päivitetty 23.11.2026, M-49, M-50)
+- **4 envelopea** kahdessa paneelissa (2 välilehteä kummassakin, välilehden LED näyttää piilossa olevan aktiivisuuden): DECAY, AHD, LOOP, BOUNCE (+ ehdokkaat ADSR, SPRING, BURST, RANDOM, FOLLOW). Laukaisunuotit esim. C0, D0, F#0, G0 (I-102).
+- **2 LFO-paneelia (X/Y):** CLASSIC, BEZIER (ADDAC507-henkinen), SWELL (ADDAC508), **STEPS** 4/8 askelta (I-103, I-105).
+- **MOD 1 + 2** yhteen paneeliin; **Feedback A + B** yhteen paneeliin (I-097).
+- **TRIGGER-paneeli:** AUTOMATA (FLEXistä) + myöhemmin COMPARE, LIFE, EUCLID, CHANCE (I-104).
+- **Morph:** XY + 4 snapshotia (A–D), Morph X/Y mod-kohteina, snapshotit nuoteista F1–B1; **sweet spot -kirjanmerkit** (I-020) (M-49).
+- **MIXER-sivu:** oskillaattorikohtaiset tasot 1–6 (ei mod-kohteita), LOGIC/DAC-tasot myös siellä (I-099).
+- Moodikohtaiset parametrit, Mode-valitsin ristiinhäivytyksellä, X/Y-sääntö, laukaisuketjujen silmukkasuoja.
+- Ehdokkaat (tila *uusi*): I-091 virityslukko, I-100 FM-tyyppi MOD-kohteeksi.
+- Paneelien asettelu päätetään toteutuksen yhteydessä.
 
 ## Versio 4 – "jos jaksaa"
+- **MIXER-sivun loppuosa:** pan, mute/solo, signaaliketju ja efektit ennen/jälkeen miksauksen (I-099, I-106; vaatii linjauksen I-008 tarkistuksen).
 - **Porttien Div-nuppi (Dichotomy Paradox):** ÷1…÷16 toiseen tuloon → aliharmoniset, syvä pulssi.
 - **PENDULUM:** kaksoisheiluri LFO-paikkoihin (X/Y); myöhemmin LORENZ/Rössler.
-- **STEPS:** 4-askelinen sekvensseri envelope-paikkoihin. (Kohde-ideoita: ks. `IDEAT.md` I-021, I-022.)
+- ~~STEPS envelope-paikkoihin~~ → siirretty v3:een LFO-paikan moodiksi (I-105).
 - **S&H:** näytteistää valitun lähteen laukaisusta.
 - **Triggerigeneraattori FLEXiin:** COMPARE (komparaattori), AUTOMATA (soluautomaatti), LIFE, EUCLID, CHANCE.
 - **Drift-tyypit:** SLOTH, TRIPLE, HYPER, JERK, (DOUBLE WELL) + Character ja Spread.
