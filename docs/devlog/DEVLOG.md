@@ -4,6 +4,43 @@ Uusin merkintä ylimpänä. Kuvakaappaukset ja äänitiedostot ovat kansiossa `m
 
 ---
 
+## 23.11.2026 (17:15–19:40) – v2:n viimeistely: skooppi, opasteet, tehdaspresetit
+
+Lyhyt mutta tehokas ilta: v2:n viimeistelylistasta valmistuivat lähes kaikki ominaisuudet. Jäljellä ovat asettelun hionta ja käyttöohjeen viimeistely. Kehittäjä arkkitehtuurista: "äänimaailma on juuri sellainen kuin kuvittelin ja toivoin".
+
+**Mitä tehtiin**
+- **PREV / NEXT -napit (I-094):** < > presettivalikon viereen sekä MOD FROM/TO- ja ENV TO -valikoiden nimiriville; selaus kiertää ympäri.
+- **AUTOMATA (I-098, M-46):** FLEX-nimi vaihdettiin näkyviin kohtiin AUTOMATAksi (väliaikainen ratkaisu v2:een; ID:t ennallaan). ENV 2 sai oman Tap-solun (uusi parametri `flexTap2`, oletus LINK): Trig = ENV 1+2 → vasen klikkaus = Tap 1 (oranssi, ENV 1), oikea klikkaus = Tap 2 (sininen, ENV 2), sama solu uudelleen = LINK.
+- **Ryhmitellyt MOD-valikot (I-090):** FROM kolmessa ja TO neljässä sarakkeessa, ryhmäotsikot ja taustasävyt. Kehittäjä: "kelpaa tähän versioon" → asettelun parannus myöhemmin (I-101).
+- **Täysi skooppi (M-48):** 4 käyrää omilla väreillään ja uudet lähteet (OUT L/R, Drift, ENV, MOD, AUTOMATA), X/Y-tila (Lissajous, attraktori, stereokuva), GLOW-jälkihehku, koon muutos kulmasta; paikka, koko ja asetukset muistetaan.
+- **Tehdaspresetit (M-47):** kehittäjän 48 tallennusta upotettiin pluginiin (`factory-presets/`, JUCE BinaryData). 10 ongelma- tai kysymysnimistä jätettiin pois. Uusi tehdaspreset = .avr-tiedoston kopiointi kansioon.
+- **Bugikorjaus:** tilasta puuttuva parametri jäi JUCEssa edellisen presetin arvoon → nyt oletusarvo (LOAD, DAW-projektit, tehdaspresetit).
+- **Reitityksen korostus:** hiiri MOD-, ENV- tai AUTOMATA-paneelin päällä → lähde ja kohde hehkuvat vihreinä; hiiri moduloidun nupin päällä → sitä moduloivat paneelit hehkuvat.
+- **Hints FULL / SUBTLE / OFF** korvasi TIPS-painikkeen.
+- **Help-tila:** ?-painike, selitysruudut kaikkien paneelien päälle (tekstit `Source/PanelHelp.h`, kehittäjä hyväksyi).
+- **Käyttöohjeen luonnos** `docs/USER-GUIDE.md` (englanniksi): paneelit, rekisterin ohje, AUTOMATAn Tap 1 / Tap 2, modulaatiovinkki, laukaisuoktaavi, skooppi.
+
+**Päätökset**
+- FLEX → AUTOMATA väliaikaisena nimenä v2:een (M-46).
+- Skoopin asetukset käyttäjän asetuksiin, ei projektiin; ei SETUP-välilehteä (M-48).
+- Tehdaspresetit upotettuina .avr-tiedostoina eikä Presets.h:n arvotaulukoina (M-47).
+- Käyttöohjeeseen selvä ohje AUTOMATAn Tap 2:n käytöstä (oikea klikkaus ei näy käyttöliittymästä itsestään).
+
+**Kokeiltu ja hylätty / muutettu**
+- Nupin päällä oleva hiiri käynnisti aluksi aina reitityksen korostuksen, mikä olisi peittänyt valintanuppien oman kohdehehkun (I-093) → korostus vain, kun nuppia oikeasti moduloidaan.
+
+**Uudet ideat (IDEAT.md)**
+I-101 MOD-valikoiden asettelun parannus myöhemmissä versioissa.
+
+**Kesken / seuraava askel**
+- Kehittäjä kokeilee syntikkaa ja tekee presettejä; parhaat siirretään `factory-presets/`-kansioon.
+- Asettelun hionta lähipäivinä.
+- Käyttöohjeen tarkistus (kehittäjä) ja GUIDE-sivun päivitys (Tap 2, Hints, ?, skooppi).
+- Ennen julkista v2:ta: presettien karsinta (I-096: Mod, Feedback B, muunnelmat, "Test:"-presetit), Release-käännös ja prosessorikuorma, pluginval.
+- HOW-IT-WORKS-osiot (aaltomuodot, FM-tyypit, rekisteri, envelopet, stereo, DIFF, AUTOMATA) ehdotetaan kehittäjälle ensin.
+
+---
+
 ## 22.11.2026 (12:30–20:00) – versio 2 lähes valmiiksi, paneelit lukittu
 
 Pitkä päivä, jonka aikana v2:n ominaisuudet valmistuivat ja paneelit lukittiin (M-45). Kehittäjä: "olen varma että modulaarisyntikoista pitävät rakastavat tätä" – v2:ta harkitaan tarjottavaksi julkisesti palautteen keräämiseksi (I-095).
