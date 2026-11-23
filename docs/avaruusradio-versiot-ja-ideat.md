@@ -35,9 +35,11 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - **PENDULUM:** kaksoisheiluri LFO-paikkoihin (X/Y); myöhemmin LORENZ/Rössler.
 - ~~STEPS envelope-paikkoihin~~ → siirretty v3:een LFO-paikan moodiksi (I-105).
 - **S&H:** näytteistää valitun lähteen laukaisusta.
-- **Triggerigeneraattori FLEXiin:** COMPARE (komparaattori), AUTOMATA (soluautomaatti), LIFE, EUCLID, CHANCE.
+- **TRIGGER-paneelin lisämoodit:** COMPARE (komparaattori), LIFE, EUCLID, CHANCE (AUTOMATA jo v2/v3).
 - **Drift-tyypit:** SLOTH, TRIPLE, HYPER, JERK, (DOUBLE WELL) + Character ja Spread.
-- **WAVE-nuppi:** oskillaattorit kantti → kolmio → sini; logiikka näkee yhä kanttiaallon.
+- ~~WAVE-nuppi~~ – hoidettu v2:ssa (SQR / W1 / W2, I-075).
+- **Rekisteri ja logiikka** (`IDEAT.md`, siirretty v4): I-003 analogitila, I-004 Path → logiikka, I-005 rekisterin kello DAW/MIDI, I-021 porttityyppien sekvensointi, I-022 Tap-sekvensointi, I-028 Loopin XOR-tila, I-085 Clock/Data porteista, I-086 bitit laukaisuiksi.
+- **Efektit** mikserisivulle: useampi sallittu (linjaus I-008 päivitetty 23.11.2026).
 - **PLL-radiovirittin** (Giant B0n0 -henkinen), paikka auki.
 
 ## Muut ideat

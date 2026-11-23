@@ -1,8 +1,8 @@
 # Avaruusradio – versio 4 / "jos jaksaa" -ideat
 
-Lisätään vasta, kun kaikki muu (v1–v3) on valmista. Täydentää pääsuunnitelmaa (avaruusradio-suunnitelma.md). Päivitetty 19.11.2026.
+Lisätään vasta, kun kaikki muu (v1–v3) on valmista. Täydentää pääsuunnitelmaa (avaruusradio-suunnitelma.md). Päivitetty 19.11.2026; siivottu v3-päätösten mukaiseksi 23.11.2026 (M-50, M-51).
 
-**Periaate:** modulaattoreita on 5 paikkaa (2 LFO-paikkaa + 2 envelope-paikkaa + 1 FLEX), eikä määrä kasva. Uudet ideat tulevat **uusina moodeina** näihin paikkoihin, eivät uusina moduuleina tai paneeleina. Parametrit ovat moodikohtaisia; erikoismoodit ovat uniikkeja (yksi kerrallaan käytössä), perusmoodit (CLASSIC, DECAY, AHD) monistettavissa numeroituina (DECAY1, DECAY2…). Paneeleja ei lisätä.
+**Periaate (päivitetty 23.11.2026, M-50):** modulaattorit ovat v3:sta alkaen 4 envelopea (2 paneelia × 2 välilehteä), 2 LFO-paneelia ja TRIGGER-paneeli; FLEX-paikkaa ei enää ole. Uudet modulaattori-ideat tulevat **uusina moodeina** näihin paneeleihin, eivät uusina moduuleina. Parametrit ovat moodikohtaisia; erikoismoodit ovat uniikkeja (yksi kerrallaan käytössä), perusmoodit (CLASSIC, DECAY, AHD) monistettavissa numeroituina (DECAY1, DECAY2…). v4:ssä lisäksi MIXER-sivun loppuosa ja efektit (I-099, I-106) sekä rekisteri- ja logiikkaideat (`IDEAT.md`, siirretty v4).
 
 ## 1. Dichotomy Paradox -inspiraatio (Nonlinear Circuits) → logiikkalohkon laajennus
 - Alkuperäinen: ristitulogeneraattori. Kahden VCO:n taajuudet jaetaan /2, /4, /8 ja /16, vastaavat jaetut signaalit AND-/XOR-portitetaan keskenään, ja tulokset miksataan attenuverter-nupeilla (keskellä nolla). Lähes samoille taajuuksille viritetyt signaalit antavat parhaat tulokset.
@@ -24,7 +24,7 @@ Lisätään vasta, kun kaikki muu (v1–v3) on valmista. Täydentää pääsuunn
 - **LORENZ / Rössler** (myöhemmin): kaaosattraktori, X/Y-projektio lähtöinä.
 
 ## 3. Envelope-paikkojen uudet moodit (1D, laukaistavat)
-- **STEPS (4-askelinen sekvensseri):** jokainen laukaisu siirtää seuraavaan askeleeseen.
+- ~~**STEPS (4-askelinen sekvensseri)**~~ → **siirretty v3:een LFO-paikan moodiksi (I-105, 23.11.2026).** Alla oleva kuvaus jää viitteeksi: jokainen laukaisu siirtää seuraavaan askeleeseen.
   - Kohde-ideoita (porttityypit, Tap): ks. `IDEAT.md` I-021, I-022.
   - **Neljä nuppia = neljä askelarvoa** → sopii suoraan 4 nupin asetteluun.
   - Laukaisu: laukaisuoktaavin nuotti, DAW-tahti, portti, Bézier-piste, FLEXin triggerimoodit…; mahdollinen reset-nuotti alkuun.
@@ -35,8 +35,8 @@ Lisätään vasta, kun kaikki muu (v1–v3) on valmista. Täydentää pääsuunn
   - Kaaoksen näytteistys → kaoottinen mutta portaittainen "melodia" ohjausjännitteeksi.
 - Muut ehdokkaat (pääsuunnitelmassa): ADSR, SPRING, BURST, RANDOM, FOLLOW.
 
-## 4. Triggerigeneraattori → FLEXin omat moodit (päätetty: ei omaa paneelia)
-Laukaisulähde, joka tuottaa rytmejä envelopeille, oskillaattorien resetille, S&H:lle ja STEPSille. Elää **vain FLEX-paikassa** (FLEXin moodilistassa on lisäksi kaikki LFO- ja envelope-moodit). Näkyy kaikissa laukaisulähteen valitsimissa ja reitityksen korostuksessa.
+## 4. Triggerigeneraattori → TRIGGER-paneelin moodit (päivitetty 23.11.2026: oma paneeli v3:sta alkaen, I-104)
+Laukaisulähde, joka tuottaa rytmejä envelopeille, oskillaattorien resetille, S&H:lle ja STEPSille. Elää **TRIGGER-paneelissa** (v3: AUTOMATA; v4: muut moodit). Näkyy kaikissa laukaisulähteen valitsimissa ja reitityksen korostuksessa. *(Vanha linjaus "vain FLEX-paikassa, ei omaa paneelia" kumottu 23.11.2026.)*
 
 **Rakenne:** kello/tulo → algoritmi → 2 triggerilähtöä (TRIG A, TRIG B) + arvo (esim. elävien solujen määrä) + LEDit, jotka näyttävät tilan.
 
@@ -74,7 +74,7 @@ Laukaisulähde, joka tuottaa rytmejä envelopeille, oskillaattorien resetille, S
 - **Lisänupit (ehdotus):** Amount · Rate · **Character** (järjestelmän epälineaarisuus/kerroin: säännöllisempi ↔ villimpi) · **Spread** (X ja Y lähes samaa reittiä ↔ täysin eri suuntiin). SETUP: Bias/offset.
 - Visualisointi: drift-LEDien lisäksi attraktorin muoto skoopin X/Y-tilassa (Drift X vs. Drift Y).
 
-## 6. Oskillaattorien aaltomuoto: kantti → sini (käyttäjän idea, kokeiluun)
+## 6. ~~Oskillaattorien aaltomuoto: kantti → sini~~ – **hoidettu v2:ssa** (SQR / W1 / W2 -aaltomuodot, I-075, M-37; merkitty hoidetuksi 23.11.2026). Alla oleva teksti jää viitteeksi.
 - Riski: laite on kanttiaaltojen, logiikan ja aliasoinnin varaan rakennettu – pelkkä sinikytkin voisi muuttaa sen tavalliseksi FM-syntikaksi.
 - **Ehdotus: globaali jatkuva WAVE-nuppi** (kantti → kolmio → sini), oletus kantti. Control-osioon tai SETUPiin.
   - **Logiikka käyttää aina oskillaattorin merkkiä** (komparaattori: > 0 = 1) → portit ja rekisteri saavat edelleen kanttiaallon, joten logiikan henki säilyy.
@@ -87,6 +87,6 @@ Laukaisulähde, joka tuottaa rytmejä envelopeille, oskillaattorien resetille, S
 - Lukittuu kaaokseen, ulisee ja liukuu. Ei vielä sijoitettu; mahdollisesti filtterin (Tuner) vaihtoehtoinen tila tai oma ääniosio.
 
 ## Moodilistat tämän jälkeen
-- LFO-paikat (2D): CLASSIC · BEZIER · SWELL · PENDULUM (· LORENZ)
-- Envelope-paikat (1D): DECAY · AHD · LOOP · BOUNCE · (ADSR · SPRING · BURST · RANDOM · FOLLOW) · STEPS · S&H
-- FLEX: kaikki yllä olevat + COMPARE · AUTOMATA · LIFE · EUCLID · CHANCE
+- LFO-paneelit (2D): CLASSIC · BEZIER · SWELL · STEPS (v3) · PENDULUM (· LORENZ)
+- Envelope-paneelit (1D): DECAY · AHD · LOOP · BOUNCE · (ADSR · SPRING · BURST · RANDOM · FOLLOW) · S&H
+- TRIGGER-paneeli: AUTOMATA (v2/v3) · COMPARE · LIFE · EUCLID · CHANCE
