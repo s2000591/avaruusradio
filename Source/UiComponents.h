@@ -42,6 +42,23 @@ public:
 };
 
 // -----------------------------------------------------------------------------
+// Hints (v2, I-023): kuinka paljon käyttöliittymä opastaa. Käyttäjän asetus
+// (editori tallentaa), yhteinen kaikille komponenteille; vain UI-säie käyttää.
+//   OFF    = ei tooltipejä, ei himmennyksiä eikä hiiren alla syttyviä korostuksia
+//   SUBTLE = himmennykset ja korostukset, ei tooltipejä
+//   FULL   = kaikki (oletus)
+// -----------------------------------------------------------------------------
+namespace Hints
+{
+    enum Level { off = 0, subtle = 1, full = 2 };
+    inline int level = full;
+
+    // Himmennyksen läpinäkyvyys: OFF-tasolla ei himmennetä.
+    inline float dimAlpha (float dimmed = 0.45f) { return level == off ? 1.0f : dimmed; }
+    inline bool highlightsOn() { return level != off; }
+}
+
+// -----------------------------------------------------------------------------
 // Paneeli: pyöristetty laatikko, otsikko vasemmassa yläkulmassa.
 // -----------------------------------------------------------------------------
 class Panel : public juce::Component,

@@ -59,13 +59,17 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     options.osxLibrarySubFolder = "Application Support";
     settings.setStorageParameters (options);
 
-    tipsButton.setClickingTogglesState (true);
-    tipsButton.setTooltip ("Show or hide these help tips");
-    tipsButton.onClick = [this] { setTooltipsEnabled (tipsButton.getToggleState()); };
+    tipsButton.setTooltip ("How much the plugin guides you. FULL = tips like this one, dimmed parts and highlights. "
+                           "SUBTLE = dimmed parts and highlights, no tips. OFF = a plain panel. Click to change.");
+    tipsButton.onClick = [this] { setHintsLevel (Hints::level == Hints::full ? Hints::subtle
+                                               : Hints::level == Hints::subtle ? Hints::off : Hints::full); };
     content.addAndMakeVisible (tipsButton);
-    const bool tipsOn = settings.getUserSettings()->getBoolValue ("showTooltips", true);
-    tipsButton.setToggleState (tipsOn, juce::dontSendNotification);
-    setTooltipsEnabled (tipsOn);
+    {
+        // v1:n asetus showTooltips (pois -> SUBTLE) on uuden asetuksen oletus.
+        auto* user = settings.getUserSettings();
+        const int fallback = user->getBoolValue ("showTooltips", true) ? Hints::full : Hints::subtle;
+        setHintsLevel (user->getIntValue ("hintsLevel", fallback));
+    }
 
     // Skooppi: asetukset käyttäjän asetuksista (ei presettiin).
     scopeView = std::make_unique<ScopeView> (processorRef.scope, [this] { return processorRef.getSampleRate(); });
@@ -184,7 +188,7 @@ void AvaruusradioEditor::layoutContent()
     header.removeFromLeft (4);
     loadButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
     header.removeFromLeft (4);
-    tipsButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    tipsButton.setBounds (header.removeFromLeft (92).reduced (0, 4));
     header.removeFromLeft (4);
     scopeButton.setBounds (header.removeFromLeft (60).reduced (0, 4));
 
@@ -296,15 +300,20 @@ void AvaruusradioEditor::timerCallback()
     }
 }
 
-void AvaruusradioEditor::setTooltipsEnabled (bool enabled)
+void AvaruusradioEditor::setHintsLevel (int level)
 {
-    if (enabled && tooltipWindow == nullptr)
+    Hints::level = juce::jlimit (0, 2, level);
+    const bool tooltips = Hints::level == Hints::full;
+    if (tooltips && tooltipWindow == nullptr)
         tooltipWindow = std::make_unique<juce::TooltipWindow> (this, 600);
-    else if (! enabled)
+    else if (! tooltips)
         tooltipWindow.reset();
 
+    tipsButton.setButtonText (Hints::level == Hints::full ? "HINTS FULL" : Hints::level == Hints::subtle ? "HINTS SUBTLE" : "HINTS OFF");
+    tipsButton.setToggleState (Hints::level != Hints::off, juce::dontSendNotification);
+
     if (auto* user = settings.getUserSettings())
-        user->setValue ("showTooltips", enabled);
+        user->setValue ("hintsLevel", Hints::level);
 }
 
 void AvaruusradioEditor::setScopeVisible (bool visible)

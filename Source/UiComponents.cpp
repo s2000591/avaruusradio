@@ -491,13 +491,13 @@ namespace
 
 void Panel::setInactive (bool shouldBeInactive, const juce::String& reason)
 {
-    setAlpha (shouldBeInactive ? inactiveAlpha : 1.0f);
+    setAlpha (shouldBeInactive ? Hints::dimAlpha (inactiveAlpha) : 1.0f);
     setTooltip (shouldBeInactive ? reason : juce::String());
 }
 
 void Knob::setInactive (bool shouldBeInactive, const juce::String& reason)
 {
-    setAlpha (shouldBeInactive ? inactiveAlpha : 1.0f);
+    setAlpha (shouldBeInactive ? Hints::dimAlpha (inactiveAlpha) : 1.0f);
     // Himmennettynä ensin syy, sitten selitys.
     slider.setTooltip (shouldBeInactive && reason.isNotEmpty() ? reason + "\n\n" + helpText : helpText);
 }

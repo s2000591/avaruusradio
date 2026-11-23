@@ -1268,7 +1268,7 @@ void MainPanel::updateWaveUsage()
     // Jos vain toinen on käytössä: käyttämättömän valintanappi ja nupit himmeinä.
     for (std::size_t w = 0; w < waveUi.size(); ++w)
     {
-        const float alpha = (! any || used[w]) ? 1.0f : 0.4f;
+        const float alpha = (! any || used[w]) ? 1.0f : Hints::dimAlpha (0.4f);
         waveSelectButtons[w].setAlpha (alpha);
         auto& ui = waveUi[w];
         for (juce::Component* c : { static_cast<juce::Component*> (ui.shape), static_cast<juce::Component*> (ui.skew),
@@ -1464,9 +1464,9 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         const juce::String reason = "OSC " + juce::String (static_cast<int> (i) + 1)
             + " does not reach the output: not tapped, and no audible path through FM, gates, register or feedback.";
         oscKnobs[i]->setInactive (! osc[i], reason);
-        oscLeds[i].setAlpha (osc[i] ? 1.0f : 0.45f);
-        rangeSwitches[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
-        waveButtons[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
+        oscLeds[i].setAlpha (osc[i] ? 1.0f : Hints::dimAlpha());
+        rangeSwitches[i]->setAlpha (osc[i] ? 1.0f : Hints::dimAlpha());
+        waveButtons[i]->setAlpha (osc[i] ? 1.0f : Hints::dimAlpha());
 
         if (i + 1 < osc.size())
             depthKnobs[i]->setInactive (! osc[i + 1],
@@ -1476,7 +1476,7 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         // jos oskillaattori ei itse vaikuta kuuluvaan ääneen.
         for (auto& ui : feedbackUi)
         {
-            ui.destLeds[i]->setAlpha (osc[i] ? 1.0f : 0.45f);
+            ui.destLeds[i]->setAlpha (osc[i] ? 1.0f : Hints::dimAlpha());
             ui.destLeds[i]->setStatusText (osc[i] ? juce::String()
                 : "OSC " + juce::String (static_cast<int> (i) + 1)
                   + " does not reach the output - feeding it has no effect on the sound.");
@@ -1808,6 +1808,10 @@ void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)
 
 void MainPanel::mouseEnter (const juce::MouseEvent& e)
 {
+    // Hints OFF: ei hiiren alla syttyviä korostuksia (säätämisen aikainen hehku jää).
+    if (! Hints::highlightsOn())
+        return;
+
     // Reitityksen korostus: modulaattoripaneeli tai moduloitu nuppi (ei poissulje alla olevia).
     for (int r = 0; r < 5; ++r)
         if (auto* panel = routePanelAt (r); panel == e.eventComponent || panel->isParentOf (e.eventComponent))
