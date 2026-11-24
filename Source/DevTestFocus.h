@@ -16,8 +16,9 @@
 // -----------------------------------------------------------------------------
 
 inline constexpr std::array testFocusParams {
-    // Testi: feedback A/B solo ja mute
-    Param::fbAAmount, Param::fbBAmount,
+    // Testi: oskillaattoriosion RND-kokeilu (I-109)
+    Param::frequency, Param::osc2Freq, Param::osc3Freq, Param::osc4Freq, Param::osc5Freq, Param::osc6Freq,
+    Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56,
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

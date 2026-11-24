@@ -243,6 +243,15 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     resetAllButton.onClick = [this] { processorRef.requestOscillatorReset(); };
     oscillators.addAndMakeVisible (resetAllButton);
 
+    // --- RND (kokeilu I-109): arpoo oskillaattoriosion. Vain Debug-käännöksessä,
+    // ei vielä julkaistavaan versioon. ---------------------------------------------
+    randomOscButton.setTooltip ("Randomise the oscillator section: frequencies, LO/HI, waveforms and FM depths "
+                                "(depths kept moderate). Experimental.");
+    randomOscButton.onClick = [this] { randomiseOscillators(); };
+   #if JUCE_DEBUG
+    oscillators.addAndMakeVisible (randomOscButton);
+   #endif
+
     // --- MIDI -------------------------------------------------------------------
     gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
     attack   = &addKnob (midi, Param::attack, "Attack", 26);
@@ -788,12 +797,50 @@ void MainPanel::layoutControl()
     layoutRow (area, { tune, chaos });
 }
 
+// Kokeilu I-109: arpoo oskillaattoriosion uusiksi. Taajuudet tasaisesti nupin
+// koko alueelta (nupin käyrä huolehtii järkevästä jakaumasta), LO/HI ja
+// aaltomuoto satunnaisesti, FM-syvyydet maltillisesti (enintään 3 oct / 4), jotta
+// tulos ei ole aina pelkkää kohinaa. Taajuuksien ja syvyyksien pehmennys estää
+// naksahdukset; kaikki muu (feedback, rekisteri, filtteri) jää ennalleen.
+void MainPanel::randomiseOscillators()
+{
+    auto setReal = [this] (Param param, float realValue)
+    {
+        if (auto* p = state.getParameter (spec (param).id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (toNormalised (spec (param), realValue));
+            p->endChangeGesture();
+        }
+    };
+    auto setNormalised = [this] (Param param, float normalised)
+    {
+        if (auto* p = state.getParameter (spec (param).id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (normalised);
+            p->endChangeGesture();
+        }
+    };
+
+    for (std::size_t i = 0; i < static_cast<std::size_t> (numOscillators); ++i)
+    {
+        setNormalised (oscFreqParams[i], oscRandom.nextFloat());
+        if (oscHasRangeSwitch (i))
+            setReal (oscRangeParams[i], static_cast<float> (oscRandom.nextInt (2)));
+        setReal (oscWaveParams[i], static_cast<float> (oscRandom.nextInt (3)));
+        if (i + 1 < static_cast<std::size_t> (numOscillators))
+            setReal (fmDepthParams[i], oscRandom.nextFloat() * 3.0f);
+    }
+}
+
 void MainPanel::layoutOscillators()
 {
     // RESET otsikon oikealle puolelle.
     resetAllButton.setBounds (oscillators.getLocalBounds().reduced (Panel::innerPadding, 0)
                                          .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
                                          .withTrimmedLeft (110).withWidth (50));
+    randomOscButton.setBounds (resetAllButton.getBounds().translated (54, 0).withWidth (40));
 
     // Sarakkeet: Osc 1 | 1>2 | Osc 2 | 2>3 | ... | Osc 6.
     // Syvyysnupit ovat pienempiä ja hieman alempana (kuten mockupissa),
