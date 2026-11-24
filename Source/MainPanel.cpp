@@ -512,6 +512,7 @@ void MainPanel::setHelpVisible (bool shouldBeVisible)
     helpOverlay.setVisible (shouldBeVisible);
     if (shouldBeVisible)
         helpOverlay.toFront (false);
+    repaint();   // FM-nuolet ja hehkut pois / takaisin heti
 }
 
 void MainPanel::HelpOverlay::mouseDown (const juce::MouseEvent&)
@@ -1995,6 +1996,11 @@ void MainPanel::mouseExit (const juce::MouseEvent& e)
 
 void MainPanel::paintOverChildren (juce::Graphics& g)
 {
+    // Help-tilassa selitysruudut peittävät paneelit: FM-nuolia ja hehkuja ei
+    // piirretä, muuten ne näkyisivät ruutujen läpi (piirto tapahtuu lasten päälle).
+    if (helpOverlay.isVisible())
+        return;
+
     paintChain (g);
 
     // Skannausnupin hehku (hillitty meripihka, voimakkuus = paino × häivytys).
