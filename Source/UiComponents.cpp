@@ -120,11 +120,19 @@ void AvaruusLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& 
     const auto bounds = button.getLocalBounds().toFloat().reduced (0.5f);
     const bool on = button.getToggleState();
 
+    // Toisiinsa liitetyt painikkeet (esim. välilehtiryhmä): liitetyn reunan
+    // kulmat suoriksi, jolloin painikkeet näyttävät yhdeltä segmenttiryhmältä.
+    const bool left  = button.isConnectedOnLeft();
+    const bool right = button.isConnectedOnRight();
+    juce::Path shape;
+    shape.addRoundedRectangle (bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), 3.0f, 3.0f,
+                               ! left, ! right, ! left, ! right);
+
     g.setColour (on ? knob : (isMouseOver ? innerBorder.withAlpha (0.5f) : juce::Colours::transparentBlack));
-    g.fillRoundedRectangle (bounds, 3.0f);
+    g.fillPath (shape);
 
     g.setColour (isDown ? accent : headerLine);
-    g.drawRoundedRectangle (bounds, 3.0f, 1.0f);
+    g.strokePath (shape, juce::PathStrokeType (1.0f));
 }
 
 // =============================================================================

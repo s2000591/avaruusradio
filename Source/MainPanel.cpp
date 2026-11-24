@@ -697,9 +697,11 @@ void MainPanel::layoutFeedbackTitleButtons()
     outputRow.removeFromRight (22 + 4);
     mixModeButton->setBounds (outputRow.removeFromRight (38));   // SUM / DIFF koskee koko lähtöä
     outputRow.removeFromLeft (64);
-    outputTabs[0].setBounds (outputRow.removeFromLeft (32));
-    outputRow.removeFromLeft (2);
-    outputTabs[1].setBounds (outputRow.removeFromLeft (50));
+    // Välilehdet kiinni toisissaan (segmenttiryhmä), jotta ne erottuvat SUM- ja S-painikkeista.
+    outputTabs[0].setBounds (outputRow.removeFromLeft (34));
+    outputTabs[1].setBounds (outputRow.removeFromLeft (52));
+    outputTabs[0].setConnectedEdges (juce::Button::ConnectedOnRight);
+    outputTabs[1].setConnectedEdges (juce::Button::ConnectedOnLeft);
 
     // Feedback: oikealta S, M, LIVE.
     for (std::size_t k = 0; k < 2; ++k)
@@ -960,13 +962,17 @@ void MainPanel::layoutOutput()
         layoutRow (stereoRow, { stereoSpread, stereoCoupling });
     }
 
-    // TAP-välilehti: LEDit ylös, niiden alle SUM / DIFF.
-    auto ledRow = tapRow.removeFromTop (24);
-    const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size());
-    for (auto* led : tapLeds)
-        led->setBounds (ledRow.removeFromLeft (ledWidth));
-    // LIVE koskee LEDejä -> niiden alle oikeaan reunaan.
-    outputLiveButton.setBounds (tapRow.removeFromRight (40).withSizeKeepingCentre (40, 20));
+    // TAP-välilehti: LEDit ja niiden LIVE samalla rivillä, rivi Tap-nupin
+    // kiekon korkeudella (ei enää yksinäistä LIVEä LEDien alla).
+    auto ledRow = tapRow.withSizeKeepingCentre (tapRow.getWidth(), 24)
+                        .withY (tap->getY() + 10);
+    outputLiveButton.setBounds (ledRow.removeFromRight (38).withSizeKeepingCentre (38, 20));
+    ledRow.removeFromRight (2);
+    // ALL tarvitsee leveämmän paikan tekstilleen, muut jakavat loput tasan.
+    tapLeds.back()->setBounds (ledRow.removeFromRight (26));
+    const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size() - 1);
+    for (std::size_t i = 0; i + 1 < tapLeds.size(); ++i)
+        tapLeds[i]->setBounds (ledRow.removeFromLeft (ledWidth));
 
     area.removeFromTop (2);
     layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
