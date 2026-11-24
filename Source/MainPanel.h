@@ -84,7 +84,7 @@ private:
     Panel control    { "CONTROL" };
     Panel oscillators { "OSCILLATORS", "FM chain 1 > 6" };
     juce::TextButton resetAllButton { "RESET" };
-    // Kokeilu (I-109): oskillaattoriosion satunnaistus, vain Debug-käännöksessä.
+    // RND (I-109, M-52): oskillaattoriosion satunnaistus.
     juce::TextButton randomOscButton { "RND" };
     juce::Random oscRandom;
     void randomiseOscillators();

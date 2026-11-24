@@ -243,14 +243,11 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     resetAllButton.onClick = [this] { processorRef.requestOscillatorReset(); };
     oscillators.addAndMakeVisible (resetAllButton);
 
-    // --- RND (kokeilu I-109): arpoo oskillaattoriosion. Vain Debug-käännöksessä,
-    // ei vielä julkaistavaan versioon. ---------------------------------------------
+    // --- RND (I-109, M-52): arpoo oskillaattoriosion. Versiossa 2 sellaisenaan. ----
     randomOscButton.setTooltip ("Randomise the oscillator section: frequencies, LO/HI, waveforms and FM depths "
-                                "(depths kept moderate). Experimental.");
+                                "(depths kept moderate). Feedback, register and filter are left as they are.");
     randomOscButton.onClick = [this] { randomiseOscillators(); };
-   #if JUCE_DEBUG
     oscillators.addAndMakeVisible (randomOscButton);
-   #endif
 
     // --- MIDI -------------------------------------------------------------------
     gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
@@ -797,7 +794,7 @@ void MainPanel::layoutControl()
     layoutRow (area, { tune, chaos });
 }
 
-// Kokeilu I-109: arpoo oskillaattoriosion uusiksi. Taajuudet tasaisesti nupin
+// I-109 (M-52): arpoo oskillaattoriosion uusiksi. Taajuudet tasaisesti nupin
 // koko alueelta (nupin käyrä huolehtii järkevästä jakaumasta), LO/HI ja
 // aaltomuoto satunnaisesti, FM-syvyydet maltillisesti (enintään 3 oct / 4), jotta
 // tulos ei ole aina pelkkää kohinaa. Taajuuksien ja syvyyksien pehmennys estää
