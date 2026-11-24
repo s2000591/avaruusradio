@@ -25,6 +25,16 @@ The output always passes a **safety chain** that cannot be switched off: NaN gua
 
 Change one thing at a time. Many knobs only matter when something upstream lets them through – a dimmed knob or panel tells you it is not heard right now (hover it to see why).
 
+## Easy to miss
+
+A few important features are not visible on the panel itself:
+
+- **The LEDs of Tap and Feedback (SRC / DST) are switches.** Click an LED to turn it on or off. The scan knob sweeps **only the lit LEDs** and skips the rest. Turning most of them off is the quickest way to focus a scan on two or three points – and it often changes the sound more than any knob.
+- **AUTOMATA, right-click:** with Trig = ENV 1+2, right-click a cell to give ENV 2 its own Tap 2 – two rhythms from one automaton (see AUTOMATA below).
+- **Trigger octave:** MIDI notes C0 / D0 fire the envelopes, E0 steps AUTOMATA, F0 resets the oscillators (see MIDI below).
+- **Hover to see connections:** hover an oscillator to see where its signal goes, a MOD / ENV / AUTOMATA panel to see its source and target glow green, or a modulated knob to see what moves it.
+- **< >** next to the preset, MOD and ENV menus step through the choices while you listen.
+
 ## How the sound is made
 
 ```
@@ -81,7 +91,7 @@ An 8-bit shift register clocked by one oscillator and fed by another. The **DAC*
 
 ### FEEDBACK A / FEEDBACK B
 Close the loop: a source (an oscillator, a gate or the DAC) bends the oscillators' FM inputs. This is where real chaos begins – small differences grow and the sound never quite repeats.
-- **Source** and **Dest** are *scan* knobs: they sweep across the lit LEDs (click an LED to include or exclude it) and crossfade between neighbours. The in-between positions are often the most chaotic.
+- **Source** and **Dest** are *scan* knobs: they sweep across the lit LEDs and crossfade between neighbours. **Click an LED to turn it on or off** – unlit LEDs are skipped. The in-between positions are often the most chaotic.
 - **Amount** is the depth in octaves (multiplied by Global FM). Small amounts add life, large amounts add chaos.
 - **LIVE / SET** – the LEDs show the live scan position or only the set one. **S** solos and **M** mutes the path (not saved).
 
@@ -113,11 +123,11 @@ A 16-cell cellular automaton that makes rhythms. On each clock step (a rising ed
 A resonant filter that sweeps continuously **LP > BP > HP**, like tuning a radio. **Freq**, **Reso** and **Mode**; **Drift** lets the Drift orbit move it. **CUT −nn dB** in the title means the filter is removing most of the sound.
 
 ### OUTPUT
-- **TAP** tab: **Tap** picks where in the oscillator chain you listen (OSC 1–6 or ALL, a scan knob). **OSC / LOGIC / DAC** set the levels of the three sound sources. **SUM / DIFF** selects a plain sum or a difference rectifier (|oscillators − (gates + DAC)|): the two parts cancel when they move in step and reinforce when they don't – rougher, with doubled frequencies. With LOGIC and DAC at 0 it simply rectifies the oscillators. **Volume** is the final level.
+- **TAP** tab: **Tap** picks where in the oscillator chain you listen (OSC 1–6 or ALL, a scan knob). **Click an LED to turn it on or off** – Tap scans only the lit ones. Oscillators below 20 Hz are skipped automatically (they would only click). **OSC / LOGIC / DAC** set the levels of the three sound sources. **SUM / DIFF** selects a plain sum or a difference rectifier (|oscillators − (gates + DAC)|): the two parts cancel when they move in step and reinforce when they don't – rougher, with doubled frequencies. With LOGIC and DAC at 0 it simply rectifies the oscillators. **Volume** is the final level.
 - **STEREO** tab: **Spread** makes the right channel a second engine with a slightly different tuning and Drift phase; **Couple** sets how closely it follows the left channel. **MONO** sums both channels for a mono check.
 
 ### MIDI
-**GATE**: sound only while a note is held (**Attack** / **Release**). **DRONE**: always on (with a short fade-in). The **trigger octave** (the two lowest octaves) does not play pitches:
+**GATE**: sound only while a note is held (**Attack** / **Release**). **DRONE**: always on (fades in over 4 s). The **trigger octave** (the two lowest octaves) does not play pitches:
 
 | Note | Action |
 |---|---|

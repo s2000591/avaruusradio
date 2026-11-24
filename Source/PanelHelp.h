@@ -36,7 +36,8 @@ namespace PanelHelp
 
     inline constexpr const char* feedback =
         "Closes the loop: a source (oscillator, gate or DAC) bends the oscillators' FM inputs. Source and Dest scan "
-        "across the lit LEDs, Amount sets the depth. Small amounts add life, large amounts add chaos.";
+        "only the lit LEDs - the LEDs are switches: click one to turn it on or off. "
+        "Amount sets the depth. Small amounts add life, large amounts add chaos.";
 
     inline constexpr const char* mod =
         "Pick a source (FROM) and a knob to move (TO). Amount is a share of that knob's range, Smooth rounds "
@@ -59,6 +60,7 @@ namespace PanelHelp
         "A resonant filter that sweeps LP > BP > HP, like tuning a radio. Drift can move it.";
 
     inline constexpr const char* output =
-        "Tap picks which oscillators you hear. OSC / LOGIC / DAC mix the three sound sources, SUM / DIFF selects "
+        "Tap picks which oscillators you hear. It scans only the lit LEDs - click an LED to turn it on or off. "
+        "OSC / LOGIC / DAC mix the three sound sources, SUM / DIFF selects "
         "plain sum or difference rectifier. STEREO tab: Spread and Couple. The limiter always keeps the output safe.";
 }

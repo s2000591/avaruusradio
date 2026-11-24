@@ -155,7 +155,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         // SET / LIVE: näytetäänkö asetettu muoto vai modulaation hetkellinen muoto.
         ui.liveButton.setClickingTogglesState (true);
         ui.liveButton.setToggleState (true, juce::dontSendNotification);
-        ui.liveButton.setTooltip ("LIVE: the display follows modulation (MOD 1/2) in real time; the set shape stays faint behind it. "
+        ui.liveButton.setTooltip ("LIVE: the display follows modulation (MOD and envelopes) in real time; the set shape stays faint behind it. "
                                   "SET: shows only the shape set by the knobs.");
         ui.liveButton.onClick = [&ui] { ui.liveButton.setButtonText (ui.liveButton.getToggleState() ? "LIVE" : "SET"); };
         ui.panel->addAndMakeVisible (ui.liveButton);

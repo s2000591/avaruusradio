@@ -27,7 +27,7 @@ inline juce::String paramHelp (Param p)
                    "HI: audio range (50 Hz - 5 kHz).";
         if (p == oscWaveParams[static_cast<std::size_t> (i)])
             return "OSC " + n + " waveform (click to cycle). SQR: the original square. "
-                   "W1 / W2: the shape set in the WAVE 1 / WAVE 2 panel. "
+                   "W1 / W2: the shape set in the WAVES panel (1 / 2). "
                    "The shape goes to the sound, FM and feedback; logic gates and the register still see the square.";
         if (i < numOscillators - 1 && p == fmDepthParams[static_cast<std::size_t> (i)])
             return "FM depth " + n + " > " + juce::String (i + 2) + ": how many octaves OSC " + n
@@ -41,14 +41,16 @@ inline juce::String paramHelp (Param p)
         const juce::String fb = (k == 0) ? "A" : "B";
         for (auto sp : fbSourceSelectParams[k])
             if (p == sp)
-                return "Include this source in the Feedback " + fb + " scan (click to toggle).";
+                return "Click to turn this source on or off for the Feedback " + fb + " scan. "
+                       "Lit = scanned, unlit = skipped by the Source knob.";
         for (auto dp : fbDestSelectParams[k])
             if (p == dp)
-                return "Include this oscillator's FM input in the Feedback " + fb + " scan (click to toggle).";
+                return "Click to turn this oscillator's FM input on or off for the Feedback " + fb + " scan. "
+                       "Lit = scanned, unlit = skipped by the Dest knob.";
     }
     for (auto tp : tapSelectParams)
         if (p == tp)
-            return "Include this point in the Tap scan (click to toggle).";
+            return "Click to turn this point on or off for the Tap scan. Lit = scanned, unlit = skipped by the Tap knob.";
 
     switch (p)
     {
@@ -110,16 +112,16 @@ inline juce::String paramHelp (Param p)
                    "100 % = each step just glides into the next. Works the same at any clock rate.";
         case Param::fbASource: case Param::fbBSource:
             return "Feedback source: scans the selected sources (OSC 1-6, GATE A/B, DAC) and crossfades "
-                   "between neighbours. Click the SRC LEDs to choose which are scanned.";
+                   "between neighbours. Only lit SRC LEDs are scanned: click an LED to turn it on or off.";
         case Param::fbADest: case Param::fbBDest:
             return "Feedback destination: scans the selected oscillators' FM inputs and splits the signal "
-                   "between neighbours. Click the DST LEDs to choose which are scanned.";
+                   "between neighbours. Only lit DST LEDs are scanned: click an LED to turn it on or off.";
         case Param::fbAAmount: case Param::fbBAmount:
             return "Feedback depth in octaves (multiplied by Global FM). Feedback closes the loop - "
                    "this is where real chaos starts.";
         case Param::tap:
             return "Where in the oscillator chain you listen: OSC 1-6 or ALL (sum). "
-                   "Click the LEDs to choose which points are scanned.";
+                   "Only lit LEDs are scanned: click an LED to turn it on or off.";
         case Param::driftAmount:
             return "How much the slow chaotic Drift moves the tuning (+/- 6 semitones at 100 %) "
                    "and the feedback scan knobs (+/- 25 %).";
@@ -227,6 +229,18 @@ inline const std::vector<GuideSection>& guideSections()
             "Tap chooses where in the oscillator chain you listen. Osc / Logic / DAC set the levels "
             "of the three sound sources.",
             "Feedback A/B closes the loop. Start with small Amounts." } },
+        { "EASY TO MISS", {
+            "The LEDs of Tap and Feedback (SRC / DST) are switches. Click an LED to turn it on or off: the scan "
+            "knob sweeps only the lit ones. Turning most of them off is the quickest way to focus a scan on two "
+            "or three points.",
+            "AUTOMATA: with Trig = ENV 1+2, right-click a cell to give ENV 2 its own Tap 2 (blue) - two rhythms "
+            "from one automaton. Right-click it again to link back.",
+            "Trigger octave: MIDI notes C0 / D0 fire ENV 1 / 2, E0 steps AUTOMATA, F0 resets the oscillators.",
+            "Hover an oscillator to see where its signal goes. Hover a MOD, ENV or AUTOMATA panel to see its "
+            "source and target glow green; hover a modulated knob to see what moves it.",
+            "The < > buttons next to the menus step through the choices while you listen.",
+            "RND rolls a new oscillator section. There is no undo: save a sound you like first.",
+            "S (solo) and M (mute) are listening tools and are not saved." } },
         { "READING THE PANEL", {
             "A dimmed panel or knob is not heard right now. Hover it to see why.",
             "Gate title: OUT ... Hz shows how fast the gate output changes. STATIC means it never "
@@ -234,7 +248,7 @@ inline const std::vector<GuideSection>& guideSections()
             "Register title: CLOCK ... Hz and the 8 bit LEDs. Bits that don't move = no sound from the DAC.",
             "Tuner title: CUT -nn dB means the filter removes most of the sound.",
             "LIMIT lights when the safety limiter is working.",
-            "S (solo) and M (mute) pulse while on. They are not saved.",
+            "S (solo) and M (mute) pulse while on.",
             "SCOPE shows the output or any internal signal." } },
         { "WHEN SOMETHING SOUNDS WRONG", {
             "Clicks or snapping -> switch to CLEAN. In RAW, slow gates and DAC steps click. "
