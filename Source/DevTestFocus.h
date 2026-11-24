@@ -15,11 +15,8 @@
 // Vain NÄYTTÖNIMI muuttuu – ID:t, tallennettu tila ja automaatio eivät.
 // -----------------------------------------------------------------------------
 
-inline constexpr std::array testFocusParams {
-    // Testi: oskillaattoriosion RND-kokeilu (I-109)
-    Param::frequency, Param::osc2Freq, Param::osc3Freq, Param::osc4Freq, Param::osc5Freq, Param::osc6Freq,
-    Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56,
-};
+// Tyhjä lista = ei korostuksia (nykyinen testi ei koske säätimiä).
+inline constexpr std::array<Param, 0> testFocusParams {};
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)
 
