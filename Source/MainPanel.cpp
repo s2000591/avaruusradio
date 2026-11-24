@@ -26,7 +26,7 @@ namespace
         bool columnBreakAfter = false;
     };
 
-    void fillGroupedMenu (juce::ComboBox& box, const char* choices, int numChoices,
+    void fillGroupedMenu (juce::ComboBox& box, const char* choices, [[maybe_unused]] int numChoices,
                           std::initializer_list<MenuGroup> groups)
     {
         static const juce::Colour tints[] { juce::Colour (0xffece6da), juce::Colour (0xffe4eae2),
