@@ -18,7 +18,8 @@ namespace PanelHelp
 
     inline constexpr const char* oscillators =
         "Six oscillators in an FM chain: each one modulates the next (1 > 2 > ... > 6), small knobs = FM depth. "
-        "LO turns an oscillator into a slow LFO. Hover an oscillator to see where it goes.";
+        "LO turns an oscillator into a slow LFO. RND rolls new frequencies, LO / HI, waveforms and FM depths. "
+        "Hover an oscillator to see where it goes.";
 
     inline constexpr const char* midi =
         "GATE: sound only while a note is held. DRONE: always on. Notes in the trigger octave do not play pitches: "

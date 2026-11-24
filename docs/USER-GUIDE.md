@@ -59,6 +59,7 @@ Six oscillators in an FM chain: each one modulates the next (1 > 2 > … > 6); t
 - **LO / HI** – LO turns an oscillator into a slow LFO (0.05–50 Hz, blue ring); its LED blinks at its own rate.
 - **SQR / W1 / W2** – waveform: the original square, or one of the two shapeable waves (see WAVES).
 - **RESET** restarts every oscillator from the same point (repeatable hits). MIDI note F0 does the same.
+- **RND** rolls a new oscillator section: frequencies, LO / HI, waveforms and FM depths (depths stay moderate). Feedback, register, filter and levels are left alone, so the patch keeps its character. There is no undo – save a sound you like before rolling again.
 - Hover an oscillator to see where its signal goes.
 
 ### GATE A / GATE B
