@@ -1,6 +1,6 @@
 # Avaruusradio VSTi – ohjeet Claude Codelle
 
-Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, JUCE 8 (FetchContent, lukittu tagiin `8.0.15`), CMake, Visual Studio 2026, Windows. Kohde-DAW FL Studio.
+Kokeellinen avaruusambient-drone/kohinainstrumentti (VST3 + Standalone). C++20, JUCE 8 (FetchContent, lukittu tagiin `8.0.15`), CMake, Visual Studio 2026, Windows. Kohde-DAWit Cubase Elements ja Renoise (kehittäjän päätös 25.11.2026, M-55; FL Studiota ei hankita).
 
 **Suunnitelma:** `docs/avaruusradio-suunnitelma.md` (pääsuunnitelma), `docs/avaruusradio-versiot-ja-ideat.md` (versiot lyhyesti), `docs/avaruusradio-v4-ideat.md`. Lue suunnitelma ennen uuden vaiheen aloittamista. Toteutusjärjestys on suunnitelman kohdassa "Toteutusjärjestys".
 
@@ -64,7 +64,7 @@ cmake --build build --config Debug --target AudioPluginHost
 - `cmake` ei ole PATHissa: käytä Visual Studion mukana tulevaa `C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe`.
 - Git Bashissa MSBuild-liput annetaan muodossa `-v:minimal`, ei `/v:minimal` (Git Bash muuttaa `/`-alkuiset argumentit poluiksi).
 - Jos VST3:n linkitys epäonnistuu virheellä LNK1168, AudioPluginHost (tai DAW) pitää pluginia auki: pyydä kehittäjää sulkemaan se.
-- Testaus aluksi Standalonella ja JUCEn AudioPluginHostilla (`start-standalone.bat`, `start-host.bat`); FL Studio myöhemmin. Ennen julkaisua pluginval.
+- Testaus aluksi Standalonella ja JUCEn AudioPluginHostilla (`start-standalone.bat`, `start-host.bat`); Cubase Elements ja Renoise myöhemmin. Ennen julkaisua pluginval.
 - **Versiot (M-35):** `main` = versio 2 (kehitys, CMake `VERSION 2.x`), haara `release-v1` = version 1 julkaisu. Version 2 testaus: **`start-host-V2.bat`** ja **`start-standalone-V2.bat`** (varoittavat, jos haara ei ole `main`). Plugin näyttää versionsa otsikon vieressä (esim. `v2.0.0 dev`). Kun annat testiohjeen versiolle 2, viittaa näihin bat-tiedostoihin.
 
 Tuotokset (Debug):

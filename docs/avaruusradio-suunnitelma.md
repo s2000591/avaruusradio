@@ -29,7 +29,7 @@ Takaisinkytkennät ja kaaos voivat räjähtää hetkessä täysille, joten läht
 
 ## Teknologia ja työnjako
 - **C++ + JUCE** (päätetty). Ei Python-prototyyppiä. Rust/nih-plug ehkä joskus myöhemmin kokeiluna.
-- **Käyttöjärjestelmä: Windows**, DAW: FL Studio.
+- **Käyttöjärjestelmä: Windows**, DAW: Cubase Elements ja Renoise (25.11.2026, M-55; alun perin FL Studio).
 - **Työnjako: AI kirjoittaa koodin.** Oppiminen ei ole enää päätavoite (21.11.2026, M-28): C++/JUCE-selitykset vain pyydettäessä. Koodiin selittävät kommentit, pienet askeleet, jokainen askel käännetään ja kuunnellaan. Koodaus mieluiten Claude Codella omalla koneella.
 - JUCE Starter -lisenssi (ilmainen; ks. Jakelu ja lisenssit). Vaihtoehto: avoin lähdekoodi AGPLv3-lisenssillä.
 - VST3 SDK on MIT-lisenssillä (versiosta 3.8 alkaen) → ei erillistä sopimusta Steinbergin kanssa.
@@ -123,6 +123,7 @@ Jokainen muutos 19.11.2026 lukittuun suunnitelmaan kirjataan tähän: **mitä mu
 | M-52 | 24.11.2026 | **Randomize-painikkeen ensimmäinen versio: RND oskillaattoriosiossa** (I-116). Arpoo kuuden oskillaattorin taajuudet, LO/HI:n, aaltomuodot ja FM-syvyydet (0–3 oct, ei täyttä 4 oct); feedback, rekisteri, filtteri, tasot ja turva-asetukset jäävät ennalleen. Suunnitelman "Randomize-painike" oli koko pluginin satunnaistus TUNE-työkalun sweet/bad-alueilla ja osiolukituksilla; nyt yksi osio, kiinteät alueet. | Kehittäjä 24.11.2026: ensin kokeilu, sitten "randomisoija toimii tosi hyvin jätetään se versioon 2 sellaisenaan" | Ei uusia parametreja eikä tilan muutoksia. Ei undoa (I-014). Koko pluginin randomisointi ja lukitukset jäävät myöhemmäksi |
 | M-53 | 25.11.2026 | **PWM-kielto poistettu:** alkuperäinen linjaus "vain FM (PWM ja sync jätetty pois)" kumottu PWM:n osalta. Ideana globaali PW-säädin SQR-oskillaattoreille (I-117), alue rajattu ääripäistä; logiikka ja rekisteri näkevät pulssinleveyden. Sync edelleen pois (idea I-121 auki). | Kehittäjä: "poistetaan vanha päätös"; PW laajentaa kanttioskillaattorien sävyä ja porttien/rekisterin rytmejä | Toteutettaessa uusi parametri taulukon loppuun, oletus 50 % (vanhat soundit ennallaan); PW myös MOD-kohteeksi |
 | M-54 | 25.11.2026 | **Oskilloskooppi pois v2:n julkaisuversiosta.** Täysi skooppi (M-48) ei tule v2-releaseen. | Kehittäjän päätös 25.11.2026 | Toteutus Claude Codelle: skooppi pois release-käännöksestä; ohjeista (USER-GUIDE, GUIDE-sivu, help) poistetaan tai merkitään skoopin maininnat. Paluu myöhempään versioon auki. |
+| M-55 | 25.11.2026 | **Kehittäjän DAWit: Cubase Elements ja Renoise, ei FL Studiota.** Ohjeet ja testiohjeet jatkossa Cubaselle. | Kehittäjän päätös 25.11.2026 | Nuottien nimet eroavat: Cubasessa MIDI-nuotti 0 = C-2 (FL:ssä C0) → laukaisuoktaavien nimet ohjeissa ja help-teksteissä tarkistettava. Plugin itsessään DAW-riippumaton (VST3). |
 
 ## Kehitystyökalu: TUNE-välilehti (vain kehitysversiossa)
 **Pois v1:stä (21.11.2026, M-32, I-065).** Osio jää viitteeksi, jos selkeä tarve ilmenee.
@@ -219,7 +220,7 @@ Kaikkea ei tarvitse automatisoida. Sääntö: **automatisoitava, jos sitä halua
 
 ## MIDI-gate ja nuottien jako (v1)
 **Nuottien jako (päätetty; päivitetty: kaksi laukaisuoktaavia – resetit ovat käyttäjälle äärimmäisen tärkeitä):**
-- **Laukaisuoktaavit = kaksi alinta oktaavia** (MIDI-nuotit 0–23, FL Studiossa C0–B1). Nämä nuotit **eivät avaa gatea**; v1:ssä ne eivät vielä tee mitään (paitsi mahdollisesti osc reset), v2:sta alkaen kartta alla.
+- **Laukaisuoktaavit = kaksi alinta oktaavia** (MIDI-nuotit 0–23, FL Studiossa C0–B1, Cubasessa oletuksena C-2–B-1). Nämä nuotit **eivät avaa gatea**; v1:ssä ne eivät vielä tee mitään (paitsi mahdollisesti osc reset), v2:sta alkaen kartta alla.
 - **Kaikki muut nuotit (MIDI 24 →) avaavat gaten.** Sävelkorkeus ei aluksi vaikuta ääneen.
 
 **Laukaisunuottien kartta (ehdotus, kiinteä; "learn" mahdollisesti myöhemmin)**
