@@ -1,0 +1,31 @@
+# Windows-käännös GitHub Actionsissa: tekee VST3:n ja Standalonen artefakteiksi,
+# jotta valmiin pluginin saa koneelle ilman omaa käännöstä (hae-vst.ps1).
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Konfiguroi
+        run: cmake -B build -A x64 -DAVARUUSRADIO_BUILD_PLUGINHOST=OFF
+
+      - name: Käännä
+        run: cmake --build build --config Release --target Avaruusradio_VST3 Avaruusradio_Standalone --parallel
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Avaruusradio-VST3-Windows
+          path: build/Avaruusradio_artefacts/Release/VST3/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Avaruusradio-Standalone-Windows
+          path: build/Avaruusradio_artefacts/Release/Standalone/
