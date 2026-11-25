@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-117**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-122**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -59,6 +59,16 @@ Ryhmä numeroasemien (shortwave numbers stations) innoittamia ideoita. Yleisidea
 - **I-113 JAMMER** (23.11.2026, kehittäjä + selain-Claude) – häirintälähettimen pyyhkäisevä, kupliva ääni ("bubble jammer") kerroksena tai efektinä; määrä MOD-kohteeksi, jolloin häirintä nousee ja laskee. *Liittyy:* I-059, I-106. **Tila: uusi.**
 - **I-114 Koodiryhmät siemenenä** (23.11.2026, kehittäjä + selain-Claude) – satunnaisuuden/kaaoksen siemen näytetään numeroasematyyliin viisinumeroisina ryhminä (esim. `47291 08835`); koodin voi kirjoittaa ja jakaa, jolloin toinen saa saman "lähetyksen". *Liittyy:* I-110, presetit. **Tila: uusi.**
 - **I-115 FORMANT-moodi filtteriin** (23.11.2026, kehittäjä + selain-Claude) – vokaalisuodin tekee kaaoksesta puheenomaista mutinaa ("melkein ääni kohinan alla") ilman puhesynteesiä; vokaalin valinta/liuku MOD-kohteeksi. *Liittyy:* Tuner, I-007. **Tila: uusi.**
+
+### Oskillaattoriosio (I-117–I-121)
+
+Ryhmä oskillaattoriosion laajennusideoita (25.11.2026).
+
+- **I-117 Globaali PW-säädin SQR-oskillaattoreille** (25.11.2026, kehittäjä + selain-Claude) – yksi pulssinleveysnuppi kaikille SQR-tilassa oleville oskillaattoreille. Alue rajattu (esim. 5–95 %), ettei ääni katoa ääripäissä. Logiikkaportit ja rekisteri näkevät uuden pulssinleveyden (kehittäjä: kyllä) → PW muuttaa myös porttien ja rekisterin rytmejä. FM-ketjussa epäsymmetrinen pulssi myös virittää (tasakomponentti) – hyväksytty sivuvaikutus. Päällekkäisyys WAVE 1/2:n Skew'n kanssa (kantti-asento) ei haittaa. MOD-kohteeksi → PWM. Kumoaa alkuperäisen linjauksen "vain FM (PWM ja sync jätetty pois)" PWM:n osalta (kehittäjä: "poistetaan vanha päätös"; Muutosloki M-53). *Liittyy:* I-075, M-37, logiikkaportit, rekisteri, MOD 1/2. **Tila: uusi** (versio auki).
+- **I-118 Taajuusjakaja (sub)** (25.11.2026, kehittäjä + selain-Claude) – Osc 6:n kantti jaetaan flip-flopilla /2 ja /4 → analoginen, Jupiter Storm -henkinen ali-oktaavi; sopii logiikkateemaan. Oma taso tai TAP-kohde; jakajan lähdöt mahdollisesti myös porttien/rekisterin lähteiksi. *Liittyy:* logiikkaportit, rekisteri, TAP. **Tila: uusi.**
+- **I-119 RATIO LOCK** (25.11.2026, kehittäjä + selain-Claude) – kytkin, jolla oskillaattorien taajuudet napsahtavat kokonaislukusuhteisiin Osc 6:een nähden → FM metallisempi ja sävyllisempi, vähemmän kohinaa. Pois päältä = vapaa kaaos kuten nyt. Avoin: koskeeko LO-oskillaattoreita. *Liittyy:* FM-ketju, I-116 (RND). **Tila: uusi.**
+- **I-120 RND:n nudge-tila ja oskillaattorikohtainen lukko** (25.11.2026, kehittäjä + selain-Claude) – (1) nudge: arpoo vain pieniä muutoksia nykyisestä asetuksesta (mutaatio) täyden arvonnan sijaan; (2) lukko: oskillaattorikohtainen lukitus, jotta esim. hyvä Osc 6 säilyy arvonnassa. *Liittyy:* I-116, M-52. **Tila: uusi.**
+- **I-121 Hard sync, oskillaattorikohtainen** (25.11.2026, kehittäjä + selain-Claude) – jokaiselle oskillaattorille oma sync-valinta (kehittäjä: "osc kohtainen"); luonteva lähde ketjun edellinen oskillaattori. Sync hylättiin alun perin yhdessä PWM:n kanssa ("vain FM"); nyt kirjattu ideaksi, päätös auki. *Liittyy:* I-117, FM-ketju, I-062 (MIDI-vaiheen nollaus). **Tila: uusi.**
 
 ## Harkinnassa
 
