@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-122**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-123**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -69,6 +69,7 @@ Ryhmä oskillaattoriosion laajennusideoita (25.11.2026).
 - **I-119 RATIO LOCK** (25.11.2026, kehittäjä + selain-Claude) – kytkin, jolla oskillaattorien taajuudet napsahtavat kokonaislukusuhteisiin Osc 6:een nähden → FM metallisempi ja sävyllisempi, vähemmän kohinaa. Pois päältä = vapaa kaaos kuten nyt. Avoin: koskeeko LO-oskillaattoreita. *Liittyy:* FM-ketju, I-116 (RND). **Tila: uusi.**
 - **I-120 RND:n nudge-tila ja oskillaattorikohtainen lukko** (25.11.2026, kehittäjä + selain-Claude) – (1) nudge: arpoo vain pieniä muutoksia nykyisestä asetuksesta (mutaatio) täyden arvonnan sijaan; (2) lukko: oskillaattorikohtainen lukitus, jotta esim. hyvä Osc 6 säilyy arvonnassa. *Liittyy:* I-116, M-52. **Tila: uusi.**
 - **I-121 Hard sync, oskillaattorikohtainen** (25.11.2026, kehittäjä + selain-Claude) – jokaiselle oskillaattorille oma sync-valinta (kehittäjä: "osc kohtainen"); luonteva lähde ketjun edellinen oskillaattori. Sync hylättiin alun perin yhdessä PWM:n kanssa ("vain FM"); nyt kirjattu ideaksi, päätös auki. *Liittyy:* I-117, FM-ketju, MIDI-vaiheen nollaus (v2). **Tila: uusi.**
+- **I-122 Mikrotonaalinen viritys: Scala- ja MTS-ESP-tuki** (27.11.2026, Claude Code; kehittäjä: "hyvä idea kirjaa vaan") – nuottinumerosta taajuudeksi -muunnos viritystaulukon kautta: Scala-tiedostot (.scl/.kbm) ja/tai ODDSound MTS-ESP (sama viritys kaikille tukeville syntikoille projektissa). Toimii sävelkorkeutta seuraavissa osissa (gate-nuottien viritys); drift ja kaaos lisätään viritetyn perusarvon päälle. Koskee myös muita plugareita (Endless, Peltikatto ym.), joissa nuotit ohjaavat sävelkorkeutta. *Liittyy:* I-001. **Tila: uusi.**
 
 ## Harkinnassa
 
