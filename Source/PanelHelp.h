@@ -67,6 +67,13 @@ namespace PanelHelp
         "(Y = a pulse on every step). FREE = Hz, SYNC = DAW tempo. TO + Amount move a knob directly; "
         "Trig fires an envelope on every cycle or step.";
 
+    inline constexpr const char* morph =
+        "Four snapshots A-D in the corners of the pad. Click an empty corner to store the current sound; "
+        "click a stored one to morph there (Glide). Drag the pad or move X / Y - also from MOD, envelopes and LFOs. "
+        "Empty corners follow the knobs. MIDI notes F1 / G1 / A1 / B1 jump to A / B / C / D. "
+        "MARK saves a bookmark (1-8) of the whole sound; click a number to go back, right-click to send it "
+        "to a corner. Bookmarks stay with the project, not in presets.";
+
     inline constexpr const char* tuner =
         "A resonant filter that sweeps LP > BP > HP, like tuning a radio. Drift can move it.";
 

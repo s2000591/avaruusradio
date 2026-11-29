@@ -377,6 +377,34 @@ private:
 };
 
 // -----------------------------------------------------------------------------
+// MorphPad (v3 build 2, M-49): XY-alusta. Vetäminen asettaa Morph X / Y -parametrit.
+// Kulmat A (vasen ala), B (oikea ala), C (vasen ylä), D (oikea ylä); tallennettu
+// kulma täytettynä. Rengas = nuppien asento, täytetty piste = todellinen
+// (Glide + modulaatio) asento.
+// -----------------------------------------------------------------------------
+class MorphPad final : public juce::Component,
+                       public juce::SettableTooltipClient
+{
+public:
+    explicit MorphPad (APVTS& state);
+    std::function<bool (int)> isStored;
+    void setLive (bool active, float x, float y);
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+
+private:
+    void setFromMouse (const juce::MouseEvent&);
+    juce::RangedAudioParameter* paramX = nullptr;
+    juce::RangedAudioParameter* paramY = nullptr;
+    bool liveActive = false;
+    float liveX = 0.0f, liveY = 0.0f, lastX = -1.0f, lastY = -1.0f;
+    std::array<bool, 4> lastStored {};
+};
+
+// -----------------------------------------------------------------------------
 // Skannauksen painot käyttöliittymää varten (sama sääntö kuin moottorissa):
 // paikka 0..1 valittujen kohtien yli -> paino jokaiselle kohdalle.
 // -----------------------------------------------------------------------------

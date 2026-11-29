@@ -22,11 +22,12 @@
 // Hiljainen suunnitellusti: Volume = 1,0 antaa huipuksi -12 dBFS (M-33).
 // SafetyChain on aina processBlockin viimeinen vaihe.
 // -----------------------------------------------------------------------------
-class AvaruusradioProcessor final : public juce::AudioProcessor
+class AvaruusradioProcessor final : public juce::AudioProcessor,
+                                    private juce::Timer
 {
 public:
     AvaruusradioProcessor();
-    ~AvaruusradioProcessor() override = default;
+    ~AvaruusradioProcessor() override { stopTimer(); }
 
     // --- Ääni -------------------------------------------------------------
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
@@ -60,12 +61,33 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     // Tila XML-muodossa: samaa käyttävät DAW-projekti ja SAVE/LOAD-tiedostot.
-    std::unique_ptr<juce::XmlElement> createStateXml();
+    // v3: Morph-snapshotit kuuluvat soundiin (mukana aina); sweet spot -kirjanmerkit
+    // kuuluvat projektiin, eivät presettikirjastoon (SAVE jättää ne pois, I-020).
+    std::unique_ptr<juce::XmlElement> createStateXml (bool includeBookmarks = true);
     bool applyStateXml (const juce::XmlElement& xml);   // false = ei Avaruusradion tila
 
     // Tehdaspresetin lataus käyttöliittymästä: latautuu aina, myös jos sama
     // presetti on jo valittuna (toisin kuin hostin setCurrentProgram).
     void loadFactoryPreset (int index);
+
+    // --- Morph (v3 build 2, M-49) ----------------------------------------------------
+    // Neljä snapshotia A–D (kulmat). Tallennettu kulma korvaa nuppien arvot siinä kulmassa;
+    // tyhjä kulma = nupit sellaisinaan. Ilman snapshotteja Morph ei vaikuta mitään.
+    // Kutsutaan viestisäikeestä (UI).
+    void storeSnapshot (int corner);                    // nykyiset nupit -> kulma
+    void clearSnapshot (int corner);
+    bool isSnapshotStored (int corner) const noexcept { return morphStored[static_cast<std::size_t> (corner)].load(); }
+    void moveMorphToCorner (int corner);                // X/Y-parametrit kulmaan (Glide liu'uttaa)
+
+    // --- Sweet spot -kirjanmerkit (I-020) ---------------------------------------------
+    // 8 paikkaa koko tilalle (kaikki parametrit). Projektin mukana, ei presettikirjastoon.
+    static constexpr int numBookmarks = 8;
+    int storeBookmark();                                 // palauttaa paikan (vanhin korvataan)
+    void recallBookmark (int slot);                      // fade-in kuten presetissä
+    void clearBookmark (int slot);
+    void bookmarkToCorner (int slot, int corner);        // kirjanmerkki snapshot-kulmaan
+    bool isBookmarkUsed (int slot) const;
+    juce::String getBookmarkLabel (int slot) const;
 
     // Solo (kuuntelutyökalu): ei parametri, ei tallennu, ei automaatiota.
     // Soolattu lähde kuuluu vähintään 50 %:n tasolla, muut mykistetään.
@@ -172,6 +194,11 @@ public:
         std::array<std::atomic<int>, numLfos> lfoStep {};
         std::array<std::atomic<std::uint32_t>, numLfos> lfoTriggers {};
 
+        // Morph (build 2): onko aktiivinen, asento (pehmennetty) ja morphatut perusarvot.
+        std::atomic<bool> morphActive { false };
+        std::atomic<float> morphX { 0.0f }, morphY { 0.0f };
+        std::array<std::atomic<float>, static_cast<std::size_t> (Param::count)> morphed {};
+
         // VU-mittarit (I-038): Osc, Logic, DAC – suurin huippu edellisen UI-luvun jälkeen.
         std::array<std::atomic<float>, 3> sourcePeak {};
         float takeSourcePeak (int i) noexcept { return sourcePeak[static_cast<std::size_t> (i)].exchange (0.0f); }
@@ -207,8 +234,32 @@ private:
     {
         const auto i = static_cast<std::size_t> (p);
         const float offset = applyModulation ? modOffset[i] : 0.0f;
-        return juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + offset);
+        return juce::jlimit (0.0f, 1.0f, baseNormalised (i) + offset);
     }
+
+    // Perusarvo 0–1 Morph-kerroksen jälkeen (kerrokset: perusarvo -> morph -> modulaatio).
+    float baseNormalised (std::size_t i) const noexcept
+    {
+        return morphActive ? morphedBase[i] : normalisedValues[i]->load();
+    }
+
+    // --- Morph (äänisäie) ---
+    void updateMorph (double controlSeconds) noexcept;
+    std::array<std::array<std::atomic<float>, static_cast<std::size_t> (Param::count)>, numMorphSnapshots> morphSnapshots {};
+    std::array<std::atomic<bool>, numMorphSnapshots> morphStored {};
+    std::array<float, static_cast<std::size_t> (Param::count)> morphedBase {};
+    bool morphActive = false, morphPrimed = false;
+    float morphSmoothX = 0.0f, morphSmoothY = 0.0f;
+    std::atomic<int> morphCornerRequest { -1 };   // nuotit F1–B1 -> kulma (viestisäie asettaa X/Y)
+    void timerCallback() override;
+
+    // --- Kirjanmerkit (viestisäie; lukko, koska DAW voi tallentaa muusta säikeestä) ---
+    struct Bookmark { bool used = false; juce::String label; std::vector<float> values; };
+    std::array<Bookmark, numBookmarks> bookmarks;
+    juce::CriticalSection bookmarkLock;
+    std::vector<float> captureParameterValues() const;
+    void writeMorphXml (juce::XmlElement& xml, bool includeBookmarks);
+    void readMorphXml (const juce::XmlElement& xml);
 
     // Lähettää moottorille perusarvot ja moduloidut arvot (ks. AudioEngine::setTargets).
     void pushEngineTargets() noexcept;
@@ -256,6 +307,7 @@ private:
     static constexpr int firstGateNote = 24;
     static constexpr int resetAllNote = 5;   // F0: kaikkien oskillaattorien reset
     static constexpr int flexStepNote = 4;   // E0: FLEX-automaatti yksi sukupolvi eteenpäin
+    static constexpr std::array<int, numMorphSnapshots> morphCornerNotes { 17, 19, 21, 23 };   // F1 G1 A1 B1 -> A–D
 
     // --- FLEX = AUTOMATA (M-44) ----------------------------------------------
     // 16 solun rivi, reunat yhdessä. Uusi solu = säännön bitti (vasen, itse, oikea).

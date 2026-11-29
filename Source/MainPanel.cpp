@@ -76,13 +76,14 @@ namespace
     // Kohteet: 0 NONE, 1–6 OSC FREQ, 7–11 FM, 12 GLOBAL FM, 13 TUNE, 14–19 FB A/B,
     // 20 TAP, 21–23 tasot, 24 LOOP, 25 SLEW, 26–29 TUNER, 30 DRIFT AMOUNT,
     // 31–34 WAVE 1/2, 35–36 ENV 1/2 AMOUNT; v3: 37–38 ENV 3/4 AMOUNT, 39–44 LFO 1/2
-    // RATE / SHAPE / AMOUNT, 45 PULSE WIDTH, 46 FM MODE (porrastettu, I-100).
+    // RATE / SHAPE / AMOUNT, 45 PULSE WIDTH, 46 FM MODE (porrastettu, I-100), 47–48 MORPH X / Y.
     void fillModTargetMenu (juce::ComboBox& box)
     {
         fillGroupedMenu (box, modTargetChoices, numModTargets, {
             { nullptr,           { 0 } },
             { "Oscillators",     { 1, 2, 3, 4, 5, 6, 13, 45 } },
             { "Modulation",      { 30, 35, 36, 37, 38, 41, 44 } },
+            { "Morph",           { 47, 48 } },
             { "LFO",             { 39, 40, 42, 43 }, true },
             { "FM",              { 7, 8, 9, 10, 11, 12, 46 } },
             { "Register",        { 24, 25 }, true },
@@ -143,6 +144,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     showEnvelope (2);
     for (std::size_t l = 0; l < lfoUi.size(); ++l)
         setupLfo (l);
+    setupMorph();
 
     // --- DRIFT ------------------------------------------------------------------
     drift.addAndMakeVisible (driftScope);
@@ -571,7 +573,8 @@ std::vector<std::pair<Panel*, const char*>> MainPanel::helpTexts()
              { &wavesPanel, PanelHelp::waves },
              { &envContainers[0], PanelHelp::envelope }, { &envContainers[1], PanelHelp::envelope },
              { &flexPanel, PanelHelp::automata },
-             { &lfoPanels[0], PanelHelp::lfo }, { &lfoPanels[1], PanelHelp::lfo } };
+             { &lfoPanels[0], PanelHelp::lfo }, { &lfoPanels[1], PanelHelp::lfo },
+             { &morphPanel, PanelHelp::morph } };
 }
 
 void MainPanel::setHelpVisible (bool shouldBeVisible)
@@ -699,9 +702,11 @@ void MainPanel::resized()
         for (std::size_t e = 0; e < envPanels.size(); ++e)
             envPanels[e].setBounds (envContainers[e / 2].getBounds());
 
-        // Rivi 5: LFO 1 · LFO 2 (buildissa 2 oikealle Morph).
+        // Rivi 5: LFO 1 · LFO 2 · MORPH.
         area.removeFromTop (rowGap);
         auto lfoRow = area.removeFromTop (modulationRowHeight);
+        morphPanel.setBounds (lfoRow.removeFromRight (330));
+        lfoRow.removeFromRight (gap);
         const int lfoWidth = (lfoRow.getWidth() - gap) / 2;
         lfoPanels[0].setBounds (lfoRow.removeFromLeft (lfoWidth));
         lfoRow.removeFromLeft (gap);
@@ -716,6 +721,7 @@ void MainPanel::resized()
             layoutWaveBlock (w);
         for (std::size_t l = 0; l < lfoUi.size(); ++l)
             layoutLfo (l);
+        layoutMorph();
     }
 
     layoutDrift();
@@ -2577,7 +2583,7 @@ void MainPanel::layoutLfo (std::size_t l)
     area.removeFromLeft (4);
 
     // Oikealle Amount, sitten Rate/Division, Shape, (Morph | Length + askeleet).
-    const int slot = 62;
+    const int slot = 56;
     auto place = [] (Knob* knob, juce::Rectangle<int> cell)
     {
         knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (cell.getWidth() + 4, knob->getPreferredWidth()), knob->getPreferredHeight()));
@@ -2776,6 +2782,18 @@ void MainPanel::syncModSlots()
         modulated[t] = true;
     }
 
+    // Morph (build 2): morphattu perusarvo näkyy renkaana (nuppi ei liiku).
+    if (processorRef.uiMeters.morphActive.load())
+        for (std::size_t p = 0; p < offsets.size(); ++p)
+        {
+            const float diff = processorRef.uiMeters.morphed[p].load() - state.getRawParameterValue (paramTable[p].id)->load();
+            if (std::abs (diff) > 1.0e-4f)
+            {
+                offsets[p] += diff;
+                modulated[p] = true;
+            }
+        }
+
     // Envelopejen ja LFO:jen suorat kohteet samalla tavalla.
     auto addDirect = [&] (Param targetParam, Param amountParam, float value)
     {
@@ -2812,6 +2830,187 @@ void MainPanel::syncModSlots()
 
     updateWaveDisplays (offsets);
     updateWaveUsage();
+    updateMorphPanel();
+}
+
+// =============================================================================
+// MORPH (v3 build 2, M-49) ja sweet spot -kirjanmerkit (I-020)
+// =============================================================================
+
+void MainPanel::setupMorph()
+{
+    static_assert (std::tuple_size_v<decltype (bookmarkButtons)> == AvaruusradioProcessor::numBookmarks);
+    addAndMakeVisible (morphPanel);
+    morphPad = std::make_unique<MorphPad> (state);
+    morphPad->isStored = [this] (int c) { return processorRef.isSnapshotStored (c); };
+    morphPanel.addAndMakeVisible (*morphPad);
+
+    static constexpr const char* names[] { "A", "B", "C", "D" };
+    for (int c = 0; c < numMorphSnapshots; ++c)
+    {
+        auto& button = cornerButtons[static_cast<std::size_t> (c)];
+        button.setButtonText (names[c]);
+        button.onClick = [this, c]
+        {
+            // Tyhjä kulma: tallenna nykyinen soundi. Tallennettu: siirry kulmaan (Glide).
+            // Shift- tai oikea klikkaus = valikko.
+            if (juce::ModifierKeys::currentModifiers.isPopupMenu())
+                return;   // oikea klikkaus: valikko mouseDownissa
+            else if (juce::ModifierKeys::currentModifiers.isShiftDown())
+                showCornerMenu (c);
+            else if (processorRef.isSnapshotStored (c))
+                processorRef.moveMorphToCorner (c);
+            else
+                processorRef.storeSnapshot (c);
+        };
+        button.addMouseListener (this, false);
+        morphPanel.addAndMakeVisible (button);
+    }
+
+    markButton.setTooltip ("Bookmark the current sound (sweet spot). Saved with the project, not as a preset. "
+                           "When all 8 are used, the oldest is replaced.");
+    markButton.onClick = [this] { processorRef.storeBookmark(); };
+    morphPanel.addAndMakeVisible (markButton);
+
+    for (int b = 0; b < AvaruusradioProcessor::numBookmarks; ++b)
+    {
+        auto& button = bookmarkButtons[static_cast<std::size_t> (b)];
+        button.setButtonText (juce::String (b + 1));
+        button.onClick = [this, b]
+        {
+            if (juce::ModifierKeys::currentModifiers.isPopupMenu())
+                return;   // oikea klikkaus: valikko mouseDownissa
+            else if (juce::ModifierKeys::currentModifiers.isShiftDown())
+                showBookmarkMenu (b);
+            else
+                processorRef.recallBookmark (b);
+        };
+        button.addMouseListener (this, false);
+        morphPanel.addAndMakeVisible (button);
+    }
+
+    morphXKnob = &addKnob (morphPanel, Param::morphX, "X", 26);
+    morphYKnob = &addKnob (morphPanel, Param::morphY, "Y", 26);
+    morphGlideKnob = &addKnob (morphPanel, Param::morphGlide, "Glide", 22);
+}
+
+void MainPanel::layoutMorph()
+{
+    auto titleRow = morphPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                              .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
+    titleRow.removeFromLeft (60);
+    markButton.setBounds (titleRow.removeFromLeft (42));
+    titleRow.removeFromLeft (4);
+    const int markWidth = juce::jmin (22, (titleRow.getWidth() - 7 * 2) / 8);
+    for (auto& button : bookmarkButtons)
+    {
+        button.setBounds (titleRow.removeFromLeft (markWidth));
+        titleRow.removeFromLeft (2);
+    }
+
+    // Sisältö: C/A vasemmalla, alusta, D/B oikealla, sitten nupit X, Y, Glide.
+    auto area = morphPanel.getContentArea();
+    const int padSize = juce::jmin (area.getHeight(), 66);
+    auto padRow = area.removeFromLeft (22 + 4 + padSize + 4 + 22).withSizeKeepingCentre (22 + 4 + padSize + 4 + 22, padSize);
+    auto left = padRow.removeFromLeft (22);
+    auto right = padRow.removeFromRight (22);
+    padRow.removeFromLeft (4);
+    padRow.removeFromRight (4);
+    morphPad->setBounds (padRow);
+    cornerButtons[2].setBounds (left.removeFromTop (20));
+    cornerButtons[0].setBounds (left.removeFromBottom (20));
+    cornerButtons[3].setBounds (right.removeFromTop (20));
+    cornerButtons[1].setBounds (right.removeFromBottom (20));
+
+    area.removeFromLeft (6);
+    layoutRow (area.withSizeKeepingCentre (area.getWidth(), morphXKnob->getPreferredHeight()),
+               { morphXKnob, morphYKnob, morphGlideKnob });
+}
+
+void MainPanel::updateMorphPanel()
+{
+    auto& meters = processorRef.uiMeters;
+    morphPad->setLive (meters.morphActive.load(), meters.morphX.load(), meters.morphY.load());
+
+    static constexpr const char* names[] { "A", "B", "C", "D" };
+    bool any = false;
+    for (int c = 0; c < numMorphSnapshots; ++c)
+    {
+        const bool stored = processorRef.isSnapshotStored (c);
+        any = any || stored;
+        auto& button = cornerButtons[static_cast<std::size_t> (c)];
+        if (button.getToggleState() != stored)
+        {
+            button.setToggleState (stored, juce::dontSendNotification);
+            button.setTooltip (juce::String ("Corner ") + names[c] + (stored
+                ? ": stored. Click = morph here. Right-click = store again, load a bookmark, clear."
+                : ": empty (follows the knobs). Click = store the current sound here. Right-click = more."));
+        }
+    }
+
+    for (int b = 0; b < AvaruusradioProcessor::numBookmarks; ++b)
+    {
+        auto& button = bookmarkButtons[static_cast<std::size_t> (b)];
+        const bool used = processorRef.isBookmarkUsed (b);
+        if (button.getToggleState() != used || (used && ! button.getTooltip().contains (processorRef.getBookmarkLabel (b))))
+        {
+            button.setToggleState (used, juce::dontSendNotification);
+            button.setTooltip (used ? "Bookmark " + juce::String (b + 1) + " (" + processorRef.getBookmarkLabel (b)
+                                          + "). Click = go back to it. Right-click = send to a Morph corner, clear."
+                                    : "Empty bookmark. Press MARK to save the current sound.");
+            button.setAlpha (used ? 1.0f : 0.45f);
+        }
+    }
+
+    // Morph X/Y/Glide himmeinä, kun yhtään kulmaa ei ole tallennettu.
+    for (auto* k : { morphXKnob, morphYKnob, morphGlideKnob })
+        k->setInactive (! any, "No snapshot stored yet: click a corner button (A-D) to store the current sound.");
+}
+
+void MainPanel::mouseDown (const juce::MouseEvent& e)
+{
+    if (! e.mods.isPopupMenu())
+        return;
+    for (int c = 0; c < numMorphSnapshots; ++c)
+        if (e.eventComponent == &cornerButtons[static_cast<std::size_t> (c)])
+            showCornerMenu (c);
+    for (int b = 0; b < AvaruusradioProcessor::numBookmarks; ++b)
+        if (e.eventComponent == &bookmarkButtons[static_cast<std::size_t> (b)])
+            showBookmarkMenu (b);
+}
+
+void MainPanel::showCornerMenu (int corner)
+{
+    static constexpr const char* names[] { "A", "B", "C", "D" };
+    juce::PopupMenu menu;
+    menu.addSectionHeader (juce::String ("Morph corner ") + names[corner]);
+    menu.addItem ("Store the current sound here", [this, corner] { processorRef.storeSnapshot (corner); });
+    menu.addItem ("Morph here", processorRef.isSnapshotStored (corner), false, [this, corner] { processorRef.moveMorphToCorner (corner); });
+    juce::PopupMenu marks;
+    for (int b = 0; b < AvaruusradioProcessor::numBookmarks; ++b)
+        if (processorRef.isBookmarkUsed (b))
+            marks.addItem ("Bookmark " + juce::String (b + 1) + "  " + processorRef.getBookmarkLabel (b),
+                           [this, b, corner] { processorRef.bookmarkToCorner (b, corner); });
+    menu.addSubMenu ("Store a bookmark here", marks, marks.getNumItems() > 0);
+    menu.addSeparator();
+    menu.addItem ("Clear (follow the knobs)", processorRef.isSnapshotStored (corner), false,
+                  [this, corner] { processorRef.clearSnapshot (corner); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&cornerButtons[static_cast<std::size_t> (corner)]));
+}
+
+void MainPanel::showBookmarkMenu (int slot)
+{
+    if (! processorRef.isBookmarkUsed (slot))
+        return;
+    static constexpr const char* names[] { "A", "B", "C", "D" };
+    juce::PopupMenu menu;
+    menu.addSectionHeader ("Bookmark " + juce::String (slot + 1) + "  " + processorRef.getBookmarkLabel (slot));
+    menu.addItem ("Go back to it", [this, slot] { processorRef.recallBookmark (slot); });
+    for (int c = 0; c < numMorphSnapshots; ++c)
+        menu.addItem (juce::String ("Send to Morph corner ") + names[c], [this, slot, c] { processorRef.bookmarkToCorner (slot, c); });
+    menu.addSeparator();
+    menu.addItem ("Clear", [this, slot] { processorRef.clearBookmark (slot); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&bookmarkButtons[static_cast<std::size_t> (slot)]));
 }
 
 void MainPanel::updateWaveDisplays (const std::array<float, static_cast<std::size_t> (Param::count)>& offsets)

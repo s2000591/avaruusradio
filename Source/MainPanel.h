@@ -14,7 +14,7 @@ class AvaruusradioProcessor;
 //   Logiikka:    GATE A · GATE B · REGISTER · TUNER
 //   Rivi 3:      FEEDBACK (A|B) · TRIGGER · WAVES (SQR|1|2) · MIDI
 //   Rivi 4:      MOD (1 + 2) · ENV (1|2) · ENV (3|4)
-//   Rivi 5:      LFO 1 · LFO 2 (Morph tulee tähän buildissa 2)
+//   Rivi 5:      LFO 1 · LFO 2 · MORPH (build 2)
 // -----------------------------------------------------------------------------
 class MainPanel final : public juce::Component,
                         private juce::Timer
@@ -48,6 +48,7 @@ private:
     // kohteet, joihin sen signaali menee, saavat kehyksen.
     void mouseEnter (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
+    void mouseDown (const juce::MouseEvent&) override;   // v3: oikea klikkaus Morph-kulmiin ja kirjanmerkkeihin
     void paintOverChildren (juce::Graphics&) override;
 
     // Roolimerkit ja korostuksen kohteet parametreista (I-037).
@@ -200,6 +201,21 @@ private:
     void setupLfo (std::size_t l);
     void layoutLfo (std::size_t l);
     void updateLfoPanel (std::size_t l);
+
+    // --- MORPH (v3 build 2, M-49) ja sweet spot -kirjanmerkit (I-020) --------------------
+    Panel morphPanel { "MORPH" };
+    std::unique_ptr<MorphPad> morphPad;
+    std::array<juce::TextButton, numMorphSnapshots> cornerButtons;
+    std::array<juce::TextButton, 8> bookmarkButtons;   // = AvaruusradioProcessor::numBookmarks
+    juce::TextButton markButton { "MARK" };
+    Knob* morphXKnob = nullptr;
+    Knob* morphYKnob = nullptr;
+    Knob* morphGlideKnob = nullptr;
+    void setupMorph();
+    void layoutMorph();
+    void updateMorphPanel();
+    void showCornerMenu (int corner);
+    void showBookmarkMenu (int slot);
     CellRow flexCells;
     std::array<Knob*, 4> flexKnobs {};                 // Rule, Clock, Div, Trig
     juce::TextButton flexStepButton { "STEP" }, flexSeedButton { "SEED" };

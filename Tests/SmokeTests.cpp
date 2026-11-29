@@ -139,6 +139,45 @@ int main (int argc, char* argv[])
         }
     }
 
+    // 3b. Morph (build 2): snapshotit A ja D eri asetuksilla, X/Y liikkuu LFO:lla ja nuoteilla.
+    {
+        auto& proc = dynamic_cast<AvaruusradioProcessor&> (*processor);
+        processor->setCurrentProgram (1);
+        proc.storeSnapshot (0);
+        setReal (*processor, Param::tunerFreq, 300.0f);
+        setReal (*processor, Param::fmDepth12, 3.0f);
+        setReal (*processor, Param::fmMode, 2.0f);
+        proc.storeSnapshot (3);
+        setReal (*processor, Param::lfo1Mode, 0.0f);
+        setReal (*processor, Param::lfo1Target, 47.0f);   // MORPH X
+        setReal (*processor, Param::lfo1Amount, 100.0f);
+        setReal (*processor, Param::lfo1Rate, 2.0f);
+        setReal (*processor, Param::morphY, 50.0f);
+        const float peak = run (*processor, 4.12);
+        check (peak >= 0.0f && peak <= 1.0f, "morph peak " + juce::String (peak));
+        check (proc.uiMeters.morphActive.load() && proc.uiMeters.morphX.load() > 0.05f, "morph active and moving");
+        std::cout << "morph peak " << peak << " x " << proc.uiMeters.morphX.load() << " active " << proc.uiMeters.morphActive.load() << " stored " << proc.isSnapshotStored (0) << " lfo " << proc.uiMeters.lfoX[0].load() << " tgt " << proc.apvts.getRawParameterValue (ParamIDs::lfo1Target)->load() << std::endl;
+
+        // Kirjanmerkit: tallennus ja tilan kierto. SAVE-tiedostoon (false) ei kirjanmerkkejä.
+        const int slot = proc.storeBookmark();
+        check (slot == 0 && proc.isBookmarkUsed (0), "bookmark stored");
+        auto withMarks = proc.createStateXml (true);
+        auto withoutMarks = proc.createStateXml (false);
+        check (withMarks->getChildByName ("BOOKMARKS") != nullptr, "bookmarks in project state");
+        check (withoutMarks->getChildByName ("BOOKMARKS") == nullptr, "no bookmarks in preset file");
+        proc.clearBookmark (0);
+        proc.clearSnapshot (0);
+        proc.clearSnapshot (3);
+        proc.applyStateXml (*withMarks);
+        check (proc.isBookmarkUsed (0), "bookmark restored");
+        check (proc.isSnapshotStored (0) && proc.isSnapshotStored (3) && ! proc.isSnapshotStored (1), "snapshots restored");
+        proc.applyStateXml (*withoutMarks);
+        check (proc.isBookmarkUsed (0), "preset load keeps project bookmarks");
+        proc.recallBookmark (0);
+        const float peak2 = run (*processor, 1.0);
+        check (peak2 >= 0.0f && peak2 <= 1.0f, "bookmark recall peak " + juce::String (peak2));
+    }
+
     // 4. Editorin kuvakaappaus
     if (argc > 1)
     {

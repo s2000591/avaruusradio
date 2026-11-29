@@ -957,3 +957,102 @@ void Knob::setModulation (float modulatedNormalised)
         slider.repaint();
     }
 }
+
+// =============================================================================
+// MorphPad (v3 build 2)
+// =============================================================================
+
+MorphPad::MorphPad (APVTS& state)
+{
+    paramX = state.getParameter (spec (Param::morphX).id);
+    paramY = state.getParameter (spec (Param::morphY).id);
+    setTooltip ("Drag to morph between the four snapshots. A stored corner replaces the knobs there; "
+                "an empty corner follows the knobs. Ring = position set, dot = where the sound is now "
+                "(Glide and modulation).");
+}
+
+void MorphPad::setLive (bool active, float x, float y)
+{
+    bool changed = active != liveActive || std::abs (x - liveX) > 0.002f || std::abs (y - liveY) > 0.002f
+                   || std::abs (paramX->getValue() - lastX) > 0.001f || std::abs (paramY->getValue() - lastY) > 0.001f;
+    for (int c = 0; c < 4; ++c)
+    {
+        const bool s = isStored != nullptr && isStored (c);
+        changed = changed || s != lastStored[static_cast<std::size_t> (c)];
+        lastStored[static_cast<std::size_t> (c)] = s;
+    }
+    liveActive = active;
+    liveX = x;
+    liveY = y;
+    lastX = paramX->getValue();
+    lastY = paramY->getValue();
+    if (changed)
+        repaint();
+}
+
+void MorphPad::paint (juce::Graphics& g)
+{
+    auto area = getLocalBounds().toFloat().reduced (1.0f);
+    g.setColour (UiTheme::displayBackground);
+    g.fillRoundedRectangle (area, 3.0f);
+    g.setColour (UiTheme::panelBorder);
+    g.drawRoundedRectangle (area, 3.0f, 1.0f);
+
+    // Ruudukko keskelle.
+    g.setColour (UiTheme::displayGrid);
+    g.drawHorizontalLine (juce::roundToInt (area.getCentreY()), area.getX(), area.getRight());
+    g.drawVerticalLine (juce::roundToInt (area.getCentreX()), area.getY(), area.getBottom());
+
+    auto pointAt = [&area] (float x, float y)
+    {
+        return juce::Point<float> (area.getX() + 4.0f + x * (area.getWidth() - 8.0f),
+                                   area.getBottom() - 4.0f - y * (area.getHeight() - 8.0f));
+    };
+
+    // Kulmat: tallennettu = täytetty neliö.
+    for (int c = 0; c < 4; ++c)
+    {
+        const auto p = pointAt ((c == 1 || c == 3) ? 1.0f : 0.0f, c >= 2 ? 1.0f : 0.0f);
+        const auto r = juce::Rectangle<float> (6.0f, 6.0f).withCentre (p);
+        g.setColour (UiTheme::led);
+        if (lastStored[static_cast<std::size_t> (c)])
+            g.fillRect (r);
+        else
+            g.drawRect (r, 1.0f);
+    }
+
+    // Asetettu asento (rengas) ja todellinen (piste).
+    const auto set = pointAt (paramX->getValue(), paramY->getValue());
+    g.setColour (UiTheme::displayTrace.withAlpha (0.8f));
+    g.drawEllipse (juce::Rectangle<float> (9.0f, 9.0f).withCentre (set), 1.2f);
+    if (liveActive)
+    {
+        g.setColour (UiTheme::displayTrace);
+        g.fillEllipse (juce::Rectangle<float> (5.0f, 5.0f).withCentre (pointAt (liveX, liveY)));
+    }
+}
+
+void MorphPad::setFromMouse (const juce::MouseEvent& e)
+{
+    const auto area = getLocalBounds().toFloat().reduced (5.0f);
+    const float x = juce::jlimit (0.0f, 1.0f, (static_cast<float> (e.x) - area.getX()) / area.getWidth());
+    const float y = juce::jlimit (0.0f, 1.0f, (area.getBottom() - static_cast<float> (e.y)) / area.getHeight());
+    paramX->setValueNotifyingHost (x);
+    paramY->setValueNotifyingHost (y);
+    repaint();
+}
+
+void MorphPad::mouseDown (const juce::MouseEvent& e)
+{
+    paramX->beginChangeGesture();
+    paramY->beginChangeGesture();
+    setFromMouse (e);
+}
+
+void MorphPad::mouseDrag (const juce::MouseEvent& e) { setFromMouse (e); }
+
+void MorphPad::mouseUp (const juce::MouseEvent&)
+{
+    paramX->endChangeGesture();
+    paramY->endChangeGesture();
+}

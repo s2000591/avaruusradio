@@ -258,7 +258,7 @@ void AvaruusradioEditor::savePresetFile()
 
         file = file.withFileExtension ("avr");
         processorRef.userPresetName = file.getFileNameWithoutExtension();   // nimi valikkoon
-        if (auto xml = processorRef.createStateXml())
+        if (auto xml = processorRef.createStateXml (false))   // kirjanmerkit eivät kuulu presettiin (I-020)
             xml->writeTo (file);   // tavallista XML-tekstiä
     });
 }

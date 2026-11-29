@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <span>
+#include <string_view>
 
 // -----------------------------------------------------------------------------
 // Parametri-ID:t.
@@ -253,6 +254,11 @@ namespace ParamIDs
     inline constexpr const char* osc4Level  = "osc4Level";
     inline constexpr const char* osc5Level  = "osc5Level";
     inline constexpr const char* osc6Level  = "osc6Level";
+
+    // Morph (v3 build 2, M-49): XY-asento neljän snapshotin (A–D) välillä ja Glide.
+    inline constexpr const char* morphX     = "morphX";
+    inline constexpr const char* morphY     = "morphY";
+    inline constexpr const char* morphGlide = "morphGlide";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -342,9 +348,9 @@ inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
 // v3 (29.11.2026): lähteet 18–23 (ENV 3/4, LFO X/Y) ja kohteet 37–46 lisätty varattuihin paikkoihin.
 inline constexpr int numModSources = 24;   // käytössä olevat (0 = NONE)
-inline constexpr int numModTargets = 47;
+inline constexpr int numModTargets = 49;   // build 2: 47–48 MORPH X / Y
 inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|ENV 3|ENV 4|LFO 1 X|LFO 1 Y|LFO 2 X|LFO 2 Y|-|-|-|-|-|-|-|-";
-inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|MORPH X|MORPH Y|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
 
 // v3: envelopejen ja LFO:jen valinnat.
 inline constexpr const char* envModeChoices  = "DECAY|AHD|LOOP|BOUNCE";
@@ -510,6 +516,7 @@ enum class Param : std::size_t
     pulseWidth,
     osc1Lock, osc2Lock, osc3Lock, osc4Lock, osc5Lock, osc6Lock,
     osc1Level, osc2Level, osc3Level, osc4Level, osc5Level, osc6Level,
+    morphX, morphY, morphGlide,
     count
 };
 
@@ -843,6 +850,12 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::osc4Level,     5, "Osc 4 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
     { ParamIDs::osc5Level,     5, "Osc 5 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
     { ParamIDs::osc6Level,     5, "Osc 6 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
+
+    // Morph (v3 build 2, M-49). X = 0 vasen (A, C), 1 oikea (B, D); Y = 0 ala (A, B), 1 ylä (C, D).
+    // Oletus A-kulma; ilman tallennettuja snapshotteja Morph ei vaikuta mihinkään.
+    { ParamIDs::morphX,        5, "Morph X",        0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.0f },
+    { ParamIDs::morphY,        5, "Morph Y",        0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.0f },
+    { ParamIDs::morphGlide,    5, "Morph Glide",    0.0f,    5000.0f,  300.0f, 0.0f, 150.0f,  "ms", 0.0f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -1017,6 +1030,8 @@ namespace GroupData
         Param::lfo2Step5, Param::lfo2Step6, Param::lfo2Step7, Param::lfo2Step8
     };
 
+    inline constexpr Param morph[] { Param::morphX, Param::morphY, Param::morphGlide };
+
     inline constexpr Param mixer[] {
         Param::osc1Level, Param::osc2Level, Param::osc3Level, Param::osc4Level, Param::osc5Level, Param::osc6Level
     };
@@ -1036,7 +1051,7 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 17> paramGroups {{
+inline constexpr std::array<ParamGroup, 18> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "waves",       "Waveforms",           GroupData::waves },
@@ -1054,7 +1069,33 @@ inline constexpr std::array<ParamGroup, 17> paramGroups {{
     { "lfo1",        "LFO 1",               GroupData::lfo1 },
     { "lfo2",        "LFO 2",               GroupData::lfo2 },
     { "mixer",       "Mixer",               GroupData::mixer },
+    { "morph",       "Morph",               GroupData::morph },
 }};
+
+// -----------------------------------------------------------------------------
+// Morph (v3 build 2, M-49): mitkä parametrit osallistuvat. Äänikone (oskillaattorit,
+// aallot, Drift, FM, logiikka, rekisteri, feedback, Tuner, tasot, mikseri) – EI
+// modulaattoreita (MOD-paikat, envelopet, LFO:t, TRIGGER): ne soittavat Morphin päällä
+// ja voivat liikuttaa sitä itseään. Ei myöskään voimakkuutta eikä MIDI-gaten asetuksia.
+// Porrastetut parametrit vaihtuvat puolivälissä (pyöristys).
+// -----------------------------------------------------------------------------
+inline constexpr int numMorphSnapshots = 4;
+inline constexpr auto morphableTable = []
+{
+    std::array<bool, static_cast<std::size_t> (Param::count)> table {};
+    table.fill (true);
+    table[static_cast<std::size_t> (Param::volume)] = false;
+    for (const auto& group : paramGroups)
+    {
+        const std::string_view key (group.id);
+        if (key == "midi" || key == "modulation" || key == "envelopes" || key == "flex"
+            || key == "lfo1" || key == "lfo2" || key == "morph")
+            for (auto q : group.params)
+                table[static_cast<std::size_t> (q)] = false;
+    }
+    return table;
+}();
+constexpr bool isMorphable (Param p) { return morphableTable[static_cast<std::size_t> (p)]; }
 
 // -----------------------------------------------------------------------------
 // Envelopet (v3, I-102): neljä samanlaista, jokaisella Mode DECAY / AHD / LOOP / BOUNCE.
@@ -1222,7 +1263,8 @@ inline constexpr std::array<Param, numModTargets> modTargetParams {
     Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew,
     Param::env1Amount, Param::env2Amount,
     Param::env3Amount, Param::env4Amount, Param::lfo1Rate, Param::lfo1Shape, Param::lfo1Amount,
-    Param::lfo2Rate, Param::lfo2Shape, Param::lfo2Amount, Param::pulseWidth, Param::fmMode
+    Param::lfo2Rate, Param::lfo2Shape, Param::lfo2Amount, Param::pulseWidth, Param::fmMode,
+    Param::morphX, Param::morphY
 };
 
 constexpr Param modTargetParam (int targetIndex)

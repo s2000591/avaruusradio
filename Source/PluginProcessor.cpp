@@ -33,6 +33,9 @@ AvaruusradioProcessor::AvaruusradioProcessor()
     }
     std::sort (embeddedPresets.begin(), embeddedPresets.end(),
                [] (const EmbeddedPreset& a, const EmbeddedPreset& b) { return a.name.compareNatural (b.name) < 0; });
+
+    // Morphin kulmanuotit (F1–B1) asettavat X/Y:n viestisäikeessä (v3 build 2).
+    startTimerHz (30);
 }
 
 // =============================================================================
@@ -406,6 +409,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
             if (flexStepRequest.exchange (false))
                 stepAutomaton();
             updateModulation();
+            updateMorph (static_cast<double> (controlInterval) / sampleRate);   // v3 build 2
             pushEngineTargets();
         }
 
@@ -482,6 +486,12 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
             // F0: kaikkien oskillaattorien reset, näytetarkasti (v2 askel 3).
             if (msg.getNoteNumber() == resetAllNote)
                 { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); }
+
+            // F1 / G1 / A1 / B1: Morph kulmaan A / B / C / D (I-011). Viestisäie asettaa
+            // X/Y-parametrit (näkyy nupeissa ja DAW:ssa), Glide liu'uttaa.
+            for (int c = 0; c < numMorphSnapshots; ++c)
+                if (msg.getNoteNumber() == morphCornerNotes[static_cast<std::size_t> (c)])
+                    morphCornerRequest = c;
         }
         return;
     }
@@ -609,7 +619,7 @@ juce::AudioProcessorEditor* AvaruusradioProcessor::createEditor()
     return new AvaruusradioEditor (*this);
 }
 
-std::unique_ptr<juce::XmlElement> AvaruusradioProcessor::createStateXml()
+std::unique_ptr<juce::XmlElement> AvaruusradioProcessor::createStateXml (bool includeBookmarks)
 {
     // Mukaan tilan versionumero, jotta tulevat versiot osaavat lukea vanhan tilan.
     auto state = apvts.copyState();
@@ -628,7 +638,10 @@ std::unique_ptr<juce::XmlElement> AvaruusradioProcessor::createStateXml()
             child.setProperty ("value", normalisedValues[i]->load(), nullptr);
     }
 
-    return state.createXml();
+    auto xml = state.createXml();
+    if (xml != nullptr)
+        writeMorphXml (*xml, includeBookmarks);   // v3: snapshotit (+ kirjanmerkit)
+    return xml;
 }
 
 bool AvaruusradioProcessor::applyStateXml (const juce::XmlElement& xml)
@@ -637,6 +650,12 @@ bool AvaruusradioProcessor::applyStateXml (const juce::XmlElement& xml)
         return false;
 
     auto state = juce::ValueTree::fromXml (xml);
+
+    // v3: Morph-snapshotit ja kirjanmerkit omista elementeistään; ne eivät kuulu APVTS:n puuhun.
+    readMorphXml (xml);
+    for (auto type : { "MORPH", "BOOKMARKS" })
+        if (auto child = state.getChildWithName (type); child.isValid())
+            state.removeChild (child, nullptr);
 
     // Versio 0 = vanha tila ilman versionumeroa. Tähän tulevat
     // muunnokset, jos tilan rakenne joskus muuttuu.
@@ -745,7 +764,7 @@ void AvaruusradioProcessor::readFlexParams() noexcept
 {
     auto value = [this] (Param p)
     {
-        return juce::roundToInt (toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load()));
+        return juce::roundToInt (toRealValue (spec (p), baseNormalised (static_cast<std::size_t> (p))));
     };
     flexRuleValue = juce::jlimit (0, 255, value (Param::flexRule));
     flexClockOsc  = juce::jlimit (0, numOscillators - 1, value (Param::flexClock));
@@ -851,7 +870,7 @@ void AvaruusradioProcessor::triggerEnvelopeNow (std::size_t index) noexcept
     // DECAY-moodin Random: huippu arvotaan välille (1 - Random)..1. (LOOP arpoo
     // jokaisen kierroksen huipun itse, BOUNCE käyttää Randomia Damp-säätönä.)
     const auto& params = envelopeParams[index];
-    auto real = [this] (Param p) { return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load()); };
+    auto real = [this] (Param p) { return toRealValue (spec (p), baseNormalised (static_cast<std::size_t> (p))); };
     float peak = 1.0f;
     if (juce::roundToInt (real (params.mode)) == envDecay)
         peak = 1.0f - real (params.random) / 100.0f * envelopeRandom.nextFloat();
@@ -865,9 +884,9 @@ void AvaruusradioProcessor::updateLfos (double controlSeconds) noexcept
     auto modulated = [this] (Param p)
     {
         const auto i = static_cast<std::size_t> (p);
-        return toRealValue (spec (p), juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + previousModOffset[i]));
+        return toRealValue (spec (p), juce::jlimit (0.0f, 1.0f, baseNormalised (i) + previousModOffset[i]));
     };
-    auto real = [this] (Param p) { return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load()); };
+    auto real = [this] (Param p) { return toRealValue (spec (p), baseNormalised (static_cast<std::size_t> (p))); };
 
     // Ulkoiset STEPS-kellot tältä askeleelta.
     std::array<bool, 5> ticks {};
@@ -935,7 +954,7 @@ void AvaruusradioProcessor::updateModulation() noexcept
     // Parametrit luetaan ilman modulaatiota (ei silmukoita).
     auto baseValue = [this] (Param p)
     {
-        return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load());
+        return toRealValue (spec (p), baseNormalised (static_cast<std::size_t> (p)));
     };
 
     // --- Envelopet ensin, jotta MOD-paikat näkevät tämän askeleen arvon.
@@ -991,7 +1010,7 @@ void AvaruusradioProcessor::updateModulation() noexcept
         if (target == Param::count)
             return;
         const auto a = static_cast<std::size_t> (amountParam);
-        const float amountNormalised = juce::jlimit (0.0f, 1.0f, normalisedValues[a]->load() + modOffset[a]);
+        const float amountNormalised = juce::jlimit (0.0f, 1.0f, baseNormalised (a) + modOffset[a]);
         const float amount = toRealValue (spec (amountParam), amountNormalised) / 100.0f;
         modOffset[static_cast<std::size_t> (target)] += amount * sourceValue;
     };
@@ -1010,4 +1029,282 @@ void AvaruusradioProcessor::pushEngineTargets() noexcept
     const auto modulated = readEngineParams();
     engine.setTargets (base, modulated);
     engineRight.setTargets (base, modulated);
+}
+
+// =============================================================================
+// Morph (v3 build 2, M-49) ja sweet spot -kirjanmerkit (I-020)
+// =============================================================================
+
+void AvaruusradioProcessor::updateMorph (double controlSeconds) noexcept
+{
+    bool anyStored = false;
+    for (const auto& stored : morphStored)
+        anyStored = anyStored || stored.load();
+
+    if (! anyStored)
+    {
+        morphActive = false;
+        morphPrimed = false;
+        uiMeters.morphActive = false;
+        return;
+    }
+
+    // Asento: perusarvo + modulaatio (MOD/ENV/LFO voivat liikuttaa Morphia), Glide pehmentää.
+    auto position = [this] (Param p)
+    {
+        const auto i = static_cast<std::size_t> (p);
+        return juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + modOffset[i]);
+    };
+    const float targetX = position (Param::morphX);
+    const float targetY = position (Param::morphY);
+    const double glideSeconds = toRealValue (spec (Param::morphGlide), normalisedValues[static_cast<std::size_t> (Param::morphGlide)]->load()) * 0.001;
+    if (! morphPrimed || glideSeconds <= 0.0)
+    {
+        morphSmoothX = targetX;
+        morphSmoothY = targetY;
+        morphPrimed = true;
+    }
+    else
+    {
+        const auto k = static_cast<float> (1.0 - std::exp (-controlSeconds / glideSeconds));
+        morphSmoothX += k * (targetX - morphSmoothX);
+        morphSmoothY += k * (targetY - morphSmoothY);
+    }
+
+    // Bilineaarinen sekoitus: A (0,0), B (1,0), C (0,1), D (1,1).
+    const float x = morphSmoothX, y = morphSmoothY;
+    const std::array<float, numMorphSnapshots> weights { (1.0f - x) * (1.0f - y), x * (1.0f - y),
+                                                         (1.0f - x) * y,          x * y };
+    std::array<bool, numMorphSnapshots> stored {};
+    for (std::size_t c = 0; c < stored.size(); ++c)
+        stored[c] = morphStored[c].load();
+
+    for (std::size_t i = 0; i < morphedBase.size(); ++i)
+    {
+        const float live = normalisedValues[i]->load();
+        float value = live;
+        if (isMorphable (static_cast<Param> (i)))
+        {
+            // Tyhjä kulma = nupin oma arvo.
+            value = 0.0f;
+            for (std::size_t c = 0; c < weights.size(); ++c)
+                value += weights[c] * (stored[c] ? morphSnapshots[c][i].load() : live);
+        }
+        morphedBase[i] = value;
+        uiMeters.morphed[i].store (value);
+    }
+
+    morphActive = true;
+    uiMeters.morphActive = true;
+    uiMeters.morphX = x;
+    uiMeters.morphY = y;
+}
+
+std::vector<float> AvaruusradioProcessor::captureParameterValues() const
+{
+    std::vector<float> values (paramTable.size());
+    for (std::size_t i = 0; i < values.size(); ++i)
+        values[i] = normalisedValues[i]->load();
+    return values;
+}
+
+void AvaruusradioProcessor::storeSnapshot (int corner)
+{
+    const auto c = static_cast<std::size_t> (juce::jlimit (0, numMorphSnapshots - 1, corner));
+    const auto values = captureParameterValues();
+    for (std::size_t i = 0; i < values.size(); ++i)
+        morphSnapshots[c][i].store (values[i]);
+    morphStored[c] = true;
+}
+
+void AvaruusradioProcessor::clearSnapshot (int corner)
+{
+    morphStored[static_cast<std::size_t> (juce::jlimit (0, numMorphSnapshots - 1, corner))] = false;
+}
+
+void AvaruusradioProcessor::moveMorphToCorner (int corner)
+{
+    const float x = (corner == 1 || corner == 3) ? 1.0f : 0.0f;
+    const float y = (corner >= 2) ? 1.0f : 0.0f;
+    for (auto [param, value] : { std::pair { Param::morphX, x }, std::pair { Param::morphY, y } })
+        if (auto* p = apvts.getParameter (spec (param).id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (value);
+            p->endChangeGesture();
+        }
+}
+
+void AvaruusradioProcessor::timerCallback()
+{
+    // F1–B1-nuotit (äänisäie) -> Morph X/Y -parametrit viestisäikeessä.
+    const int corner = morphCornerRequest.exchange (-1);
+    if (corner >= 0)
+        moveMorphToCorner (corner);
+}
+
+int AvaruusradioProcessor::storeBookmark()
+{
+    const juce::ScopedLock lock (bookmarkLock);
+    // Ensimmäinen vapaa paikka; jos kaikki käytössä, korvataan vanhin (paikka 1 siirtyy pois).
+    int slot = -1;
+    for (int b = 0; b < numBookmarks && slot < 0; ++b)
+        if (! bookmarks[static_cast<std::size_t> (b)].used)
+            slot = b;
+    if (slot < 0)
+    {
+        std::rotate (bookmarks.begin(), bookmarks.begin() + 1, bookmarks.end());
+        slot = numBookmarks - 1;
+    }
+    auto& bookmark = bookmarks[static_cast<std::size_t> (slot)];
+    bookmark.used = true;
+    bookmark.values = captureParameterValues();
+    bookmark.label = juce::Time::getCurrentTime().formatted ("%H:%M:%S");
+    return slot;
+}
+
+void AvaruusradioProcessor::recallBookmark (int slot)
+{
+    std::vector<float> values;
+    {
+        const juce::ScopedLock lock (bookmarkLock);
+        const auto& bookmark = bookmarks[static_cast<std::size_t> (juce::jlimit (0, numBookmarks - 1, slot))];
+        if (! bookmark.used)
+            return;
+        values = bookmark.values;
+    }
+    for (std::size_t i = 0; i < paramTable.size() && i < values.size(); ++i)
+        if (auto* p = apvts.getParameter (paramTable[i].id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (values[i]);
+            p->endChangeGesture();
+        }
+    presetFadeRequested = true;   // pehmeä vaihto kuten presetissä
+}
+
+void AvaruusradioProcessor::clearBookmark (int slot)
+{
+    const juce::ScopedLock lock (bookmarkLock);
+    bookmarks[static_cast<std::size_t> (juce::jlimit (0, numBookmarks - 1, slot))] = {};
+}
+
+void AvaruusradioProcessor::bookmarkToCorner (int slot, int corner)
+{
+    std::vector<float> values;
+    {
+        const juce::ScopedLock lock (bookmarkLock);
+        const auto& bookmark = bookmarks[static_cast<std::size_t> (juce::jlimit (0, numBookmarks - 1, slot))];
+        if (! bookmark.used)
+            return;
+        values = bookmark.values;
+    }
+    const auto c = static_cast<std::size_t> (juce::jlimit (0, numMorphSnapshots - 1, corner));
+    for (std::size_t i = 0; i < values.size() && i < paramTable.size(); ++i)
+        morphSnapshots[c][i].store (values[i]);
+    morphStored[c] = true;
+}
+
+bool AvaruusradioProcessor::isBookmarkUsed (int slot) const
+{
+    const juce::ScopedLock lock (bookmarkLock);
+    return bookmarks[static_cast<std::size_t> (juce::jlimit (0, numBookmarks - 1, slot))].used;
+}
+
+juce::String AvaruusradioProcessor::getBookmarkLabel (int slot) const
+{
+    const juce::ScopedLock lock (bookmarkLock);
+    return bookmarks[static_cast<std::size_t> (juce::jlimit (0, numBookmarks - 1, slot))].label;
+}
+
+void AvaruusradioProcessor::writeMorphXml (juce::XmlElement& xml, bool includeBookmarks)
+{
+    // Arvot tallennetaan parametrin ID:n mukaan, jotta uudet parametrit eivät sotke vanhoja.
+    auto writeValues = [] (juce::XmlElement& element, auto&& valueAt)
+    {
+        for (std::size_t i = 0; i < paramTable.size(); ++i)
+            if (auto* v = element.createNewChildElement ("V"))
+            {
+                v->setAttribute ("id", paramTable[i].id);
+                v->setAttribute ("value", static_cast<double> (valueAt (i)));
+            }
+    };
+
+    auto* morph = xml.createNewChildElement ("MORPH");
+    for (std::size_t c = 0; c < morphSnapshots.size(); ++c)
+        if (morphStored[c].load())
+        {
+            auto* snap = morph->createNewChildElement ("SNAP");
+            snap->setAttribute ("corner", static_cast<int> (c));
+            writeValues (*snap, [this, c] (std::size_t i) { return morphSnapshots[c][i].load(); });
+        }
+
+    if (! includeBookmarks)
+        return;
+    const juce::ScopedLock lock (bookmarkLock);
+    auto* marks = xml.createNewChildElement ("BOOKMARKS");
+    for (std::size_t b = 0; b < bookmarks.size(); ++b)
+        if (bookmarks[b].used)
+        {
+            auto* mark = marks->createNewChildElement ("MARK");
+            mark->setAttribute ("slot", static_cast<int> (b));
+            mark->setAttribute ("label", bookmarks[b].label);
+            const auto& values = bookmarks[b].values;
+            writeValues (*mark, [&values] (std::size_t i) { return i < values.size() ? values[i] : 0.0f; });
+        }
+}
+
+void AvaruusradioProcessor::readMorphXml (const juce::XmlElement& xml)
+{
+    // Puuttuva arvo (vanhempi tila) -> parametrin oletus 0–1-asentona.
+    auto readValues = [this] (const juce::XmlElement& element)
+    {
+        std::vector<float> values (paramTable.size());
+        for (std::size_t i = 0; i < values.size(); ++i)
+        {
+            auto* p = apvts.getParameter (paramTable[i].id);
+            values[i] = p != nullptr ? p->getDefaultValue() : 0.0f;
+        }
+        for (auto* v : element.getChildWithTagNameIterator ("V"))
+            for (std::size_t i = 0; i < paramTable.size(); ++i)
+                if (v->getStringAttribute ("id") == paramTable[i].id)
+                {
+                    values[i] = juce::jlimit (0.0f, 1.0f, static_cast<float> (v->getDoubleAttribute ("value")));
+                    break;
+                }
+        return values;
+    };
+
+    // Snapshotit kuuluvat soundiin: tila ilman MORPH-osaa tyhjentää ne.
+    for (auto& stored : morphStored)
+        stored = false;
+    if (auto* morph = xml.getChildByName ("MORPH"))
+        for (auto* snap : morph->getChildWithTagNameIterator ("SNAP"))
+        {
+            const int corner = snap->getIntAttribute ("corner", -1);
+            if (corner < 0 || corner >= numMorphSnapshots)
+                continue;
+            const auto values = readValues (*snap);
+            for (std::size_t i = 0; i < values.size(); ++i)
+                morphSnapshots[static_cast<std::size_t> (corner)][i].store (values[i]);
+            morphStored[static_cast<std::size_t> (corner)] = true;
+        }
+
+    // Kirjanmerkit vain, jos tila sisältää ne (presetin lataus ei pyyhi projektin kirjanmerkkejä).
+    if (auto* marks = xml.getChildByName ("BOOKMARKS"))
+    {
+        const juce::ScopedLock lock (bookmarkLock);
+        for (auto& b : bookmarks)
+            b = {};
+        for (auto* mark : marks->getChildWithTagNameIterator ("MARK"))
+        {
+            const int slot = mark->getIntAttribute ("slot", -1);
+            if (slot < 0 || slot >= numBookmarks)
+                continue;
+            auto& b = bookmarks[static_cast<std::size_t> (slot)];
+            b.used = true;
+            b.label = mark->getStringAttribute ("label");
+            b.values = readValues (*mark);
+        }
+    }
 }
