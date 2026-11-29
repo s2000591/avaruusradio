@@ -26,7 +26,8 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - **Morph:** XY + 4 snapshotia (A–D), Morph X/Y mod-kohteina, snapshotit nuoteista F1–B1; **sweet spot -kirjanmerkit** (I-020) (M-49).
 - **MIXER-sivu:** oskillaattorikohtaiset tasot 1–6 (ei mod-kohteita), LOGIC/DAC-tasot myös siellä (I-099).
 - Moodikohtaiset parametrit, Mode-valitsin ristiinhäivytyksellä, X/Y-sääntö, laukaisuketjujen silmukkasuoja.
-- Ehdokkaat (tila *uusi*): I-091 virityslukko, I-100 FM-tyyppi MOD-kohteeksi.
+- **Lisätty 29.11.2026 (M-56):** I-091 oskillaattorin virityslukko, I-100 FM-tyyppi MOD-kohteeksi (porrastettu), I-108 envelopejen mute-painikkeet, I-117 globaali PW-säädin.
+- Kehitys haarassa `v3`; `main` = versio 2 julkaisuun asti.
 - Paneelien asettelu päätetään toteutuksen yhteydessä.
 
 ## Versio 4 – "jos jaksaa"
