@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "MainPanel.h"
+#include "MixerPage.h"
 #include "UiComponents.h"
 #include "ScopeView.h"
 #include "FlowDiagram.h"
@@ -33,7 +34,7 @@ public:
 
 private:
     void timerCallback() override;
-    enum class Tab { main, flow, guide, all };
+    enum class Tab { main, mixer, flow, guide, all };
     void showTab (Tab tab);
     void savePresetFile();
     void loadPresetFile();
@@ -58,6 +59,7 @@ private:
     juce::TextButton loadButton { "LOAD" };
     std::unique_ptr<juce::FileChooser> fileChooser;   // pidettävä elossa dialogin ajan
     juce::TextButton mainTabButton { "MAIN" };
+    juce::TextButton mixerTabButton { "MIXER" };   // v3 (I-099)
     juce::TextButton allTabButton { "ALL" };
     juce::TextButton flowTabButton { "FLOW" };
     FlowDiagram flowDiagram;   // signaalikaavio (M-34)
@@ -65,6 +67,7 @@ private:
     GuidePage guidePage;       // vinkit (M-34)
 
     MainPanel mainPanel;
+    MixerPage mixerPage;
     juce::GenericAudioProcessorEditor genericEditor;
 
     // Näyttää komponenttien vihjetekstit (tooltipit), kun hiiri pysähtyy päälle.

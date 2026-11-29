@@ -28,6 +28,7 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - Moodikohtaiset parametrit, Mode-valitsin ristiinhäivytyksellä, X/Y-sääntö, laukaisuketjujen silmukkasuoja.
 - **Lisätty 29.11.2026 (M-56):** I-091 oskillaattorin virityslukko, I-100 FM-tyyppi MOD-kohteeksi (porrastettu), I-108 envelopejen mute-painikkeet, I-117 globaali PW-säädin.
 - Kehitys haarassa `v3`; `main` = versio 2 julkaisuun asti.
+- **Tila 30.11.2026:** build 1 (kaikki paitsi Morph ja sweet spotit) toteutettu haarassa `v3` (M-57), odottaa kuuntelutestiä. Build 2: Morph + sweet spot -kirjanmerkit.
 - Paneelien asettelu päätetään toteutuksen yhteydessä.
 
 ## Versio 4 – "jos jaksaa"

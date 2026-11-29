@@ -67,6 +67,12 @@ void AvaruusradioProcessor::resetVoiceState()
     modSmoothed.fill (0.0f);
     for (auto& envelope : envelopes)
         envelope.reset();
+    for (auto& lfo : lfos)
+        lfo.reset();
+    lfoOut = {};
+    previousModOffset.fill (0.0f);
+    automataTicked = midiNoteTicked = false;
+    lastGateEdgeCounts = { engine.getGateEdges (0), engine.getGateEdges (1) };
     seedAutomaton();
     flexDivCounter = 0;
     flexPreviousClockHigh = false;
@@ -89,6 +95,10 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
 
     for (std::size_t i = 0; i < oscFreqParams.size(); ++i)
     {
+        // Virityslukko (I-091): lukittu oskillaattori ei seuraa Tunea (FM, Drift ja MOD toimivat).
+        const bool locked = paramValue (oscLockParams[i]) >= 0.5f;
+        params.tuneLocked[i] = locked;
+
         // Oskillaattorin oma Range: LO = LFO-alue (0,05–50 Hz), HI = audioalue
         // (20–5000 Hz). Nupin 0–1-asento tulkitaan valitun alueen mukaan.
         const bool lowRange = oscHasRangeSwitch (i)
@@ -98,8 +108,14 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
         const auto index = static_cast<std::size_t> (oscFreqParams[i]);
         params.oscFrequencyHz[i] = toRealValue (activeSpec (paramTable[index], lowRange),
                                                 modulatedNormalised (oscFreqParams[i]))
-                                   * tuneMultiplier;
+                                   * (locked ? 1.0f : tuneMultiplier);
+
+        // Mikserin taso (I-099).
+        params.oscMixLevel[i] = paramValue (oscLevelParams[i]) / 100.0f;
     }
+
+    // Pulssinleveys (I-117) prosentteina -> 0..1.
+    params.pulseWidth = paramValue (Param::pulseWidth) / 100.0f;
 
     // Parametrikerrokset (suunnitelma): nupin perusarvo -> (morph, modulaatio,
     // drift myöhemmin) -> kaaos-makro -> moottori.
@@ -248,6 +264,20 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     smoothedVolume.setTargetValue (paramValue (Param::volume));
     pushEngineTargets();
 
+    // Hostin tahti LFO:jen SYNC-tilaa varten (ei tahtia -> 120 BPM, vapaa kulku).
+    hostPlaying = false;
+    if (auto* playHead = getPlayHead())
+        if (const auto position = playHead->getPosition())
+        {
+            if (const auto bpm = position->getBpm())
+                hostBpm = juce::jlimit (20.0, 400.0, *bpm);
+            if (const auto ppq = position->getPpqPosition())
+            {
+                hostPpqAtBlockStart = *ppq;
+                hostPlaying = position->getIsPlaying();
+            }
+        }
+
     // Skoopin kanavien lähteet luetaan kerran lohkossa (skooppi kiinni -> ei kirjoiteta).
     scopeActive = scope.enabled.load();
     scopeBase = scope.writeCount.load (std::memory_order_relaxed);
@@ -363,6 +393,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         if (--controlCounter <= 0)
         {
             controlCounter = controlInterval;
+            sampleInBlock = i;
             if (oscResetRequest.exchange (false))
                 { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); }
             for (int s = 0; s < 5; ++s)
@@ -458,6 +489,7 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     if (msg.isNoteOn())
     {
         midiVelocity = msg.getFloatVelocity();   // modulaatiolähde VELOCITY
+        midiNoteTicked = true;                   // STEPS-kello MIDI (v3)
         auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
         if (! held)
         {
@@ -608,7 +640,25 @@ bool AvaruusradioProcessor::applyStateXml (const juce::XmlElement& xml)
 
     // Versio 0 = vanha tila ilman versionumeroa. Tähän tulevat
     // muunnokset, jos tilan rakenne joskus muuttuu.
-    [[maybe_unused]] const int loadedVersion = state.getProperty ("stateVersion", 0);
+    const int loadedVersion = state.getProperty ("stateVersion", 0);
+
+    // v3 (stateVersion 2): TRIGGER-paneelin kohde siirtyi uuteen parametriin trigDest.
+    // Vanha flexTrigTarget (OFF|ENV 1|ENV 2|ENV 1+2|RESET) muunnetaan uuteen listaan.
+    if (loadedVersion < 2 && ! state.getChildWithProperty ("id", ParamIDs::trigDest).isValid())
+    {
+        const auto old = state.getChildWithProperty ("id", ParamIDs::flexTrigTarget);
+        if (old.isValid())
+        {
+            // Tallennettu "value" on 0–1-asento (DAW:n arvo); muunnos taulukon kautta.
+            const float oldNormalised = static_cast<float> (old.getProperty ("value", 0.0f));
+            const int oldIndex = juce::jlimit (0, 4, juce::roundToInt (toRealValue (spec (Param::flexTrigTarget), oldNormalised)));
+            static constexpr int mapping[] { trigOff, trigEnv1, trigEnv2, trigEnv12, trigReset };
+            juce::ValueTree child ("PARAM");
+            child.setProperty ("id", ParamIDs::trigDest, nullptr);
+            child.setProperty ("value", toNormalised (spec (Param::trigDest), static_cast<float> (mapping[oldIndex])), nullptr);
+            state.appendChild (child, nullptr);
+        }
+    }
 
     // Puuttuvat parametrit (tallennettu ennen niiden lisäämistä) -> oletusarvo.
     // JUCE jättäisi niihin EDELLISEN tilan arvon, jolloin vanha preset kuulostaisi
@@ -678,8 +728,14 @@ float AvaruusradioProcessor::modSourceValue (int source) const noexcept
         case modVelocity:   return midiVelocity;
         case modWheel:      return midiModWheel;
         case modAftertouch: return midiAftertouch;
-        case modEnv1:       return envelopes[0].getLevel();
-        case modEnv2:       return envelopes[1].getLevel();
+        case modEnv1:       return envelopeOutput (0);
+        case modEnv2:       return envelopeOutput (1);
+        case modEnv3:       return envelopeOutput (2);
+        case modEnv4:       return envelopeOutput (3);
+        case modLfo1X:      return lfoOut[0].x;
+        case modLfo1Y:      return lfoOut[0].y;
+        case modLfo2X:      return lfoOut[1].x;
+        case modLfo2Y:      return lfoOut[1].y;
         case modFlex:       return flexDensity;
         default:            return 0.0f;
     }
@@ -695,7 +751,7 @@ void AvaruusradioProcessor::readFlexParams() noexcept
     flexClockOsc  = juce::jlimit (0, numOscillators - 1, value (Param::flexClock));
     flexDivision  = divValues[static_cast<std::size_t> (juce::jlimit (0, numDivChoices - 1, value (Param::flexClockDiv)))];
     flexTapCell   = juce::jlimit (1, flexNumCells, value (Param::flexTap)) - 1;
-    flexTarget    = juce::jlimit (0, 4, value (Param::flexTrigTarget));
+    flexTarget    = juce::jlimit (0, static_cast<int> (trigReset), value (Param::trigDest));   // v3: TrigDest
     flexTap2Cell  = juce::jlimit (0, flexNumCells, value (Param::flexTap2)) - 1;
 }
 
@@ -737,16 +793,24 @@ void AvaruusradioProcessor::stepAutomaton() noexcept
     const bool tap1 = isAlive (flexTapCell);
     const bool tap2 = isAlive (flexTap2Cell >= 0 ? flexTap2Cell : flexTapCell);
 
+    automataTicked = true;   // STEPS-kello AUTOMATA (v3)
+
+    // v3 (trigDest): yksittäinen envelope Tap 1:stä; parit (ENV 1+2, ENV 3+4) Tap 1 -> ensimmäinen,
+    // Tap 2 -> toinen. Envelopet eivät laukaise mitään eteenpäin, joten ketju ei voi kiertää silmukkaa.
     bool fired = false;
     switch (flexTarget)
     {
-        case 1: if (tap1) { triggerEnvelopeNow (0); fired = true; } break;
-        case 2: if (tap1) { triggerEnvelopeNow (1); fired = true; } break;
-        case 3:
-            if (tap1) { triggerEnvelopeNow (0); fired = true; }
-            if (tap2) { triggerEnvelopeNow (1); fired = true; }
+        case trigEnv1: case trigEnv2: case trigEnv3: case trigEnv4:
+            if (tap1) { triggerEnvelopeNow (static_cast<std::size_t> (flexTarget - trigEnv1)); fired = true; }
             break;
-        case 4: if (tap1) { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); fired = true; } break;
+        case trigEnv12: case trigEnv34:
+        {
+            const std::size_t first = flexTarget == trigEnv12 ? 0 : 2;
+            if (tap1) { triggerEnvelopeNow (first); fired = true; }
+            if (tap2) { triggerEnvelopeNow (first + 1); fired = true; }
+            break;
+        }
+        case trigReset: if (tap1) { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); fired = true; } break;
         default: fired = tap1; break;   // OFF: LED vilkkuu silti Tap 1:n tahdissa
     }
     if (fired)
@@ -764,8 +828,14 @@ float AvaruusradioProcessor::scopeInternalValue (int source) const noexcept
         case ScopeBuffer::dac:      return engine.getDacOutput();
         case ScopeBuffer::driftX:   return engine.getDriftX();
         case ScopeBuffer::driftY:   return engine.getDriftY();
-        case ScopeBuffer::env1:     return envelopes[0].getLevel();
-        case ScopeBuffer::env2:     return envelopes[1].getLevel();
+        case ScopeBuffer::env1:     return envelopeOutput (0);
+        case ScopeBuffer::env2:     return envelopeOutput (1);
+        case ScopeBuffer::env3:     return envelopeOutput (2);
+        case ScopeBuffer::env4:     return envelopeOutput (3);
+        case ScopeBuffer::lfo1X:    return lfoOut[0].x;
+        case ScopeBuffer::lfo1Y:    return lfoOut[0].y;
+        case ScopeBuffer::lfo2X:    return lfoOut[1].x;
+        case ScopeBuffer::lfo2Y:    return lfoOut[1].y;
         case ScopeBuffer::mod1:     return modSmoothed[0];
         case ScopeBuffer::mod2:     return modSmoothed[1];
         case ScopeBuffer::automata: return flexDensity;
@@ -778,19 +848,88 @@ float AvaruusradioProcessor::scopeInternalValue (int source) const noexcept
 
 void AvaruusradioProcessor::triggerEnvelopeNow (std::size_t index) noexcept
 {
-    // DECAY-envelopen Random: huippu arvotaan välille (1 - Random)..1.
+    // DECAY-moodin Random: huippu arvotaan välille (1 - Random)..1. (LOOP arpoo
+    // jokaisen kierroksen huipun itse, BOUNCE käyttää Randomia Damp-säätönä.)
     const auto& params = envelopeParams[index];
+    auto real = [this] (Param p) { return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load()); };
     float peak = 1.0f;
-    if (params.random != Param::count)
-    {
-        const float random = toRealValue (spec (params.random), normalisedValues[static_cast<std::size_t> (params.random)]->load()) / 100.0f;
-        peak = 1.0f - random * envelopeRandom.nextFloat();
-    }
+    if (juce::roundToInt (real (params.mode)) == envDecay)
+        peak = 1.0f - real (params.random) / 100.0f * envelopeRandom.nextFloat();
     envelopes[index].trigger (peak);
+}
+
+void AvaruusradioProcessor::updateLfos (double controlSeconds) noexcept
+{
+    // Rate ja Shape luetaan edellisen askeleen modulaatiolla (MOD voi moduloida niitä
+    // ilman silmukkaa); muut asetukset sellaisinaan.
+    auto modulated = [this] (Param p)
+    {
+        const auto i = static_cast<std::size_t> (p);
+        return toRealValue (spec (p), juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + previousModOffset[i]));
+    };
+    auto real = [this] (Param p) { return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load()); };
+
+    // Ulkoiset STEPS-kellot tältä askeleelta.
+    std::array<bool, 5> ticks {};
+    ticks[lfoClockAutomata] = automataTicked;
+    ticks[lfoClockMidi] = midiNoteTicked;
+    for (int g = 0; g < 2; ++g)
+    {
+        const auto edges = engine.getGateEdges (g);
+        ticks[static_cast<std::size_t> (lfoClockGateA + g)] = edges != lastGateEdgeCounts[static_cast<std::size_t> (g)];
+        lastGateEdgeCounts[static_cast<std::size_t> (g)] = edges;
+    }
+    automataTicked = midiNoteTicked = false;
+
+    // Hostin paikka neljäsosina tämän askeleen kohdalla.
+    const double ppqNow = hostPpqAtBlockStart + static_cast<double> (sampleInBlock) / sampleRate * hostBpm / 60.0;
+
+    for (std::size_t l = 0; l < lfos.size(); ++l)
+    {
+        const auto& p = lfoParams[l];
+        Lfo::Settings s;
+        s.mode = juce::jlimit (0, 3, juce::roundToInt (real (p.mode)));
+        s.shape = modulated (p.shape) / 100.0f;
+        s.morph = real (p.morph) / 100.0f;
+        s.length = juce::jlimit (1, numLfoSteps, juce::roundToInt (real (p.length)));
+        for (std::size_t k = 0; k < s.steps.size(); ++k)
+            s.steps[k] = real (p.steps[k]) / 100.0f;
+
+        const int clock = juce::jlimit (0, 4, juce::roundToInt (real (p.clock)));
+        s.externalClock = s.mode == lfoSteps && clock != lfoClockRate;
+
+        if (juce::roundToInt (real (p.sync)) == 1)
+        {
+            // SYNC: kierroksen pituus tahtijakona; toiston aikana paikka lukitaan hostiin.
+            const double beats = lfoDivBeats[static_cast<std::size_t> (juce::jlimit (0, 10, juce::roundToInt (real (p.div))))];
+            s.rateHz = hostBpm / 60.0 / beats;
+            s.syncCycles = hostPlaying ? ppqNow / beats : -1.0;
+        }
+        else
+        {
+            s.rateHz = modulated (p.rate);
+        }
+
+        lfoOut[l] = lfos[l].process (controlSeconds, s, ticks[static_cast<std::size_t> (clock)]);
+        uiMeters.lfoX[l].store (lfoOut[l].x);
+        uiMeters.lfoY[l].store (lfoOut[l].y);
+        uiMeters.lfoStep[l].store (lfoOut[l].step);
+
+        if (lfoOut[l].trigger)
+        {
+            uiMeters.lfoTriggers[l].fetch_add (1);
+            // Trig: kierroksen / askeleen alku laukaisee envelopen. Envelopet eivät laukaise
+            // mitään eteenpäin -> laukaisuketju ei voi kiertää silmukkaa.
+            const int trig = juce::jlimit (0, numEnvelopes, juce::roundToInt (real (p.trig)));
+            if (trig > 0)
+                triggerEnvelopeNow (static_cast<std::size_t> (trig - 1));
+        }
+    }
 }
 
 void AvaruusradioProcessor::updateModulation() noexcept
 {
+    previousModOffset = modOffset;
     modOffset.fill (0.0f);
 
     // Parametrit luetaan ilman modulaatiota (ei silmukoita).
@@ -799,7 +938,7 @@ void AvaruusradioProcessor::updateModulation() noexcept
         return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load());
     };
 
-    // --- Envelopet (v2 askel 2) ensin, jotta MOD-paikat näkevät tämän askeleen arvon.
+    // --- Envelopet ensin, jotta MOD-paikat näkevät tämän askeleen arvon.
     const double controlSeconds = static_cast<double> (controlInterval) / sampleRate;
     for (std::size_t e = 0; e < envelopes.size(); ++e)
     {
@@ -807,26 +946,30 @@ void AvaruusradioProcessor::updateModulation() noexcept
         if (envTriggerRequest[e].exchange (false))
             triggerEnvelopeNow (e);
 
-        auto seconds = [&baseValue] (Param p) { return p == Param::count ? 0.0 : baseValue (p) * 0.001; };
-        const float level = envelopes[e].process (controlSeconds, seconds (params.attack), seconds (params.hold),
-                                                  seconds (params.decay));
-        uiMeters.envValue[e].store (level);
+        Envelope::Settings s;
+        s.mode = juce::jlimit (0, 3, juce::roundToInt (baseValue (params.mode)));
+        s.attackSeconds = baseValue (params.attack) * 0.001;
+        s.holdSeconds = baseValue (params.hold) * 0.001;
+        s.decaySeconds = baseValue (params.decay) * 0.001;
+        s.random = baseValue (params.random) / 100.0f;
+        // LOOP: jokaisen kierroksen huippu (1 - Random)..1.
+        const float loopPeak = 1.0f - s.random * envelopeRandom.nextFloat();
+
+        const float level = envelopes[e].process (controlSeconds, s, loopPeak);
+        uiMeters.envValue[e].store (envMute[e].load() ? 0.0f : level);
     }
+
+    // --- LFO:t (v3) ennen MOD-paikkoja: ne ovat MOD-lähteitä.
+    updateLfos (controlSeconds);
 
     for (std::size_t k = 0; k < modSlotParams.size(); ++k)
     {
         const auto& slot = modSlotParams[k];
 
-        // Paikan omat parametrit luetaan ilman modulaatiota (ei silmukoita).
-        auto base = [this] (Param p)
-        {
-            return toRealValue (spec (p), normalisedValues[static_cast<std::size_t> (p)]->load());
-        };
-
-        const int source = juce::roundToInt (base (slot.from));
-        const Param target = modTargetParam (juce::roundToInt (base (slot.to)));
-        const float amount = base (slot.amount) / 100.0f;
-        const float smoothMs = base (slot.smooth);
+        const int source = juce::roundToInt (baseValue (slot.from));
+        const Param target = modTargetParam (juce::roundToInt (baseValue (slot.to)));
+        const float amount = baseValue (slot.amount) / 100.0f;
+        const float smoothMs = baseValue (slot.smooth);
 
         // Smooth: yksinapainen pehmennys ohjausnopeudella (0 ms = raaka).
         const float raw = modSourceValue (source);
@@ -841,21 +984,22 @@ void AvaruusradioProcessor::updateModulation() noexcept
             modOffset[static_cast<std::size_t> (target)] += amount * modSmoothed[k];
     }
 
-    // --- Envelopejen suorat kohteet MOD-paikkojen jälkeen, jotta MOD voi moduloida
-    // envelopen Amountia (kohteet ENV 1 AMOUNT / ENV 2 AMOUNT).
-    for (std::size_t e = 0; e < envelopes.size(); ++e)
+    // --- Suorat kohteet MOD-paikkojen jälkeen, jotta MOD voi moduloida Amountia.
+    auto addDirect = [this, &baseValue] (Param targetParam, Param amountParam, float sourceValue)
     {
-        const auto& params = envelopeParams[e];
-        const Param target = modTargetParam (juce::roundToInt (baseValue (params.target)));
+        const Param target = modTargetParam (juce::roundToInt (baseValue (targetParam)));
         if (target == Param::count)
-            continue;
-
-        // Amount + sitä moduloiva lisäys (0–1-asteikolla), rajattuna.
-        const auto a = static_cast<std::size_t> (params.amount);
+            return;
+        const auto a = static_cast<std::size_t> (amountParam);
         const float amountNormalised = juce::jlimit (0.0f, 1.0f, normalisedValues[a]->load() + modOffset[a]);
-        const float amount = toRealValue (spec (params.amount), amountNormalised) / 100.0f;
-        modOffset[static_cast<std::size_t> (target)] += amount * envelopes[e].getLevel();
-    }
+        const float amount = toRealValue (spec (amountParam), amountNormalised) / 100.0f;
+        modOffset[static_cast<std::size_t> (target)] += amount * sourceValue;
+    };
+
+    for (std::size_t e = 0; e < envelopes.size(); ++e)
+        addDirect (envelopeParams[e].target, envelopeParams[e].amount, envelopeOutput (e));
+    for (std::size_t l = 0; l < lfos.size(); ++l)
+        addDirect (lfoParams[l].target, lfoParams[l].amount, lfoOut[l].x);
 }
 
 void AvaruusradioProcessor::pushEngineTargets() noexcept

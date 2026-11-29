@@ -42,6 +42,9 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
     for (auto& weights : waveSelectWeights)
         for (auto& weight : weights)
             weight.reset (sampleRate, waveSelectSeconds);
+    smoothedPulseWidth.reset (sampleRate, depthSmoothingSeconds);
+    for (auto& level : smoothedMixLevels)
+        level.reset (sampleRate, levelSmoothingSeconds);
     mixDiffWeight.reset (sampleRate, waveSelectSeconds);
 
     // VU-mittarien tasajännitteen poisto: n. 10 Hz:n yksinapainen keskiarvo.
@@ -237,6 +240,9 @@ void AudioEngine::reset (const EngineParams& params) noexcept
         smoothedWaveSkew[w].setCurrentAndTargetValue (params.waves[w].skew);
     }
     setWaveSelection (params.oscWave, true);
+    smoothedPulseWidth.setCurrentAndTargetValue (params.pulseWidth);
+    for (std::size_t i = 0; i < smoothedMixLevels.size(); ++i)
+        smoothedMixLevels[i].setCurrentAndTargetValue (params.oscMixLevel[i]);
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
     registerBits = registerStartPattern;
@@ -312,6 +318,7 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     rawMode = params.rawMode;
     fmMode = params.fmMode;
     oscLowRange = params.oscLowRange;
+    tuneLocked = params.tuneLocked;
 
     // Kuultavuus perustaajuuden mukaan (alue + Tune, ennen FM:ää) ja ALL-summan
     // skaalaus mukana olevien määrän mukaan: 1/sqrt(n) pitää tason tasaisena.
@@ -354,6 +361,9 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
         smoothedWaveSkew[w].setTargetValue (params.waves[w].skew);
     }
     setWaveSelection (params.oscWave, false);
+    smoothedPulseWidth.setTargetValue (params.pulseWidth);
+    for (std::size_t i = 0; i < smoothedMixLevels.size(); ++i)
+        smoothedMixLevels[i].setTargetValue (params.oscMixLevel[i]);
 
     applyDiscreteParams (params);
     updateScanTargets (false);
@@ -408,6 +418,8 @@ void AudioEngine::setTargets (const EngineParams& base, const EngineParams& modu
         smoothedWaveSkew[w].setTargetValue (base.waves[w].skew);
         modDeltas.waveSkew[w] = modulated.waves[w].skew - base.waves[w].skew;
     }
+    smoothedPulseWidth.setTargetValue (base.pulseWidth);
+    modDeltas.pulseWidth = modulated.pulseWidth - base.pulseWidth;
 }
 
 bool AudioEngine::evaluateGate (GateType type, bool a, bool b) noexcept
@@ -501,8 +513,12 @@ float AudioEngine::renderSample() noexcept
         waveSkews[w]  = juce::jlimit (-1.0f, 1.0f, smoothedWaveSkew[w].getNextValue() + modDeltas.waveSkew[w]);
     }
 
+    // Pulssinleveys (I-117) kaikille oskillaattoreille (vaikuttaa SQR-aaltoon, logiikkaan ja rekisteriin).
+    const float pulseWidth = juce::jlimit (0.05f, 0.95f, smoothedPulseWidth.getNextValue() + modDeltas.pulseWidth);
+
     for (std::size_t i = 0; i < oscillators.size(); ++i)
     {
+        oscillators[i].setPulseWidth (pulseWidth);
         const double baseFrequency = smoothedFrequencies[i].getNextValue() * modDeltas.frequencyRatio[i];
 
         // FM-määrä: ketjun edellinen oskillaattori + takaisinkytkennät.
@@ -537,7 +553,9 @@ float AudioEngine::renderSample() noexcept
         // Alaraja: HI-oskillaattori ei vajoa infraäänelle (naksut -> surina).
         const double minFrequency = oscLowRange[i] ? loRangeMinHz : hiRangeMinHz;
         // DAC → viritys (I-084): kvantisoitu sävelaskel lisätään Driftin tapaan oktaaveina.
-        const bool dacPitchHere = dacPitchTarget == static_cast<int> (i) + 1 || dacPitchTarget == numOscillators + 1;
+        // Virityslukko (I-091): ALL ei koske lukittua oskillaattoria (yksittäinen kohde koskee).
+        const bool dacPitchHere = dacPitchTarget == static_cast<int> (i) + 1
+                                  || (dacPitchTarget == numOscillators + 1 && ! tuneLocked[i]);
         const float pitchOctaves = driftOctaves[i] + stereoDetuneOctaves[i] + (dacPitchHere ? dacPitchOctaves : 0.0f);
         const double drifted = baseFrequency * std::exp2 (static_cast<double> (pitchOctaves));
         double frequency;
@@ -699,14 +717,20 @@ float AudioEngine::renderSample() noexcept
     // TAP: oskillaattoriääni valitusta kohdasta ketjua (ristihäivytys
     // kahden vierekkäisen kohdan välillä). ALL = kuultavien oskillaattorien
     // summa skaalattuna (infraääni-oskillaattorit eivät ole mukana, I-030).
+    // Mikserin tasot (v3, I-099) painottavat Tapin jälkeen: koskevat vain kuultavaa
+    // oskillaattoriääntä, eivät FM-ketjua, takaisinkytkentää eikä logiikkaa.
+    std::array<float, numOscillators> mixLevels {};
+    for (std::size_t i = 0; i < mixLevels.size(); ++i)
+        mixLevels[i] = smoothedMixLevels[i].getNextValue();
+
     float allSum = 0.0f;
     for (std::size_t i = 0; i < outputs.size(); ++i)
         if (oscAudible[i])
-            allSum += outputs[i] * audioGains[i];
+            allSum += outputs[i] * audioGains[i] * mixLevels[i];
 
     float oscSignal = 0.0f;
     for (std::size_t i = 0; i < outputs.size(); ++i)
-        oscSignal += outputs[i] * audioGains[i] * tapWeights[i].getNextValue();
+        oscSignal += outputs[i] * audioGains[i] * mixLevels[i] * tapWeights[i].getNextValue();
     oscSignal += allSum * allSumScale * tapWeights[numOscillators].getNextValue();
 
     previousOutputs = outputs;   // takaisinkytkennälle seuraavalla näytteellä

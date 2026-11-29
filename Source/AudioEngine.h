@@ -111,6 +111,12 @@ struct EngineParams
     // WAVE 1 / WAVE 2: Shape 0..1 (sini -> kolmio -> kantti), Skew -1..1.
     struct WaveBlock { float shape = 0.5f, skew = 0.0f; };
     std::array<WaveBlock, numWaveBlocks> waves {};
+
+    // v3: pulssinleveys 0,05..0,95 (I-117), mikserin tasot 0..1 (I-099) ja
+    // virityslukko (I-091): lukittu oskillaattori ei seuraa DAC Pitch ALL -kohdetta.
+    float pulseWidth = 0.5f;
+    std::array<float, numOscillators> oscMixLevel { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    std::array<bool, numOscillators> tuneLocked {};
 };
 
 class AudioEngine
@@ -266,6 +272,7 @@ private:
         std::array<float, 2> gateLevels {};
         float tunerOctave = 0.0f, tunerReso = 0.0f, tunerMode = 0.0f, tunerDrift = 0.0f;
         std::array<float, numWaveBlocks> waveShape {}, waveSkew {};
+        float pulseWidth = 0.0f;
 
         ModulationDeltas() { frequencyRatio.fill (1.0); }
     };
@@ -365,6 +372,11 @@ private:
     // --- Aaltomuodot (v2, I-075) ------------------------------------------------
     // WAVE 1/2 -lohkojen Shape ja Skew pehmennetään kuten muutkin nupit.
     std::array<LinearSmoother, numWaveBlocks> smoothedWaveShape, smoothedWaveSkew;
+
+    // v3: pulssinleveys (I-117) ja mikserin tasot (I-099), pehmennetyt.
+    LinearSmoother smoothedPulseWidth;
+    std::array<LinearSmoother, numOscillators> smoothedMixLevels;
+    std::array<bool, numOscillators> tuneLocked {};
 
     // Oskillaattorin aaltomuodon valinta liukuu (n. 10 ms ristihäivytys
     // SQR / W1 / W2 välillä), jotta vaihto ei napsahda.

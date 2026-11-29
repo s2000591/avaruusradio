@@ -18,12 +18,12 @@ namespace PanelHelp
 
     inline constexpr const char* oscillators =
         "Six oscillators in an FM chain: each one modulates the next (1 > 2 > ... > 6), small knobs = FM depth. "
-        "LO turns an oscillator into a slow LFO. RND rolls new frequencies, LO / HI, waveforms and FM depths. "
-        "Hover an oscillator to see where it goes.";
+        "LO turns an oscillator into a slow LFO. The small lock keeps an oscillator out of Tune (FM, Drift and MOD still "
+        "work). RND rolls new frequencies, LO / HI, waveforms and FM depths. Hover an oscillator to see where it goes.";
 
     inline constexpr const char* midi =
         "GATE: sound only while a note is held. DRONE: always on. Notes in the trigger octave do not play pitches: "
-        "C0 / D0 fire ENV 1 / 2, E0 steps AUTOMATA, F0 resets the oscillators.";
+        "C0 / D0 / F#0 / G0 fire ENV 1 / 2 / 3 / 4, E0 steps AUTOMATA, F0 resets the oscillators.";
 
     inline constexpr const char* gate =
         "A logic gate reads two oscillators as on/off and outputs a square: XOR, AND, OR... "
@@ -37,24 +37,35 @@ namespace PanelHelp
     inline constexpr const char* feedback =
         "Closes the loop: a source (oscillator, gate or DAC) bends the oscillators' FM inputs. Source and Dest scan "
         "only the lit LEDs - the LEDs are switches: click one to turn it on or off. "
-        "Amount sets the depth. Small amounts add life, large amounts add chaos.";
+        "Amount sets the depth. Small amounts add life, large amounts add chaos. A | B switches between the two "
+        "paths (both always work; * = the path is on).";
 
     inline constexpr const char* mod =
-        "Pick a source (FROM) and a knob to move (TO). Amount is a share of that knob's range, Smooth rounds "
-        "square or stepped sources. A green ring shows the movement on the target knob.";
+        "Two modulation slots (MOD 1, MOD 2). Pick a source (FROM) and a knob to move (TO). Amount is a share of "
+        "that knob's range, Smooth rounds square or stepped sources. A green ring shows the movement on the target knob.";
 
     inline constexpr const char* waves =
-        "Two shapeable waveforms. Set an oscillator's SQR button to W1 or W2 to use them. Shape morphs "
+        "SQR: one pulse width for every oscillator playing SQR - the gates and the register follow it too. "
+        "W1 / W2: two shapeable waveforms (set an oscillator's SQR button to W1 or W2). Shape morphs "
         "sine > triangle > square, Skew bends it towards a saw or changes the pulse width.";
 
     inline constexpr const char* envelope =
-        "Envelopes for hits and swells. Trigger them with TRIG, MIDI notes C0 / D0 or AUTOMATA. TO picks the knob "
-        "to move, Amount the depth (negative = downwards). Also MOD sources.";
+        "Four envelopes, two per panel (tabs 1 | 2 and 3 | 4; the small LEDs show the hidden one). "
+        "Mode: DECAY, AHD, LOOP (cycles by itself) or BOUNCE (a bouncing ball). Trigger with TRIG, MIDI notes "
+        "C0 / D0 / F#0 / G0, AUTOMATA or an LFO. TO picks the knob to move, Amount the depth (negative = downwards). "
+        "M mutes. Also MOD sources.";
 
     inline constexpr const char* automata =
-        "A 16-cell automaton that steps on an oscillator's clock and makes rhythms. Left-click a cell = Tap 1: "
-        "when it is alive, Trig fires. With Trig = ENV 1+2, right-click a cell = Tap 2 for ENV 2 (two rhythms); "
-        "right-click again to link back. Cell density is also a MOD source.";
+        "TRIGGER: a 16-cell automaton that steps on an oscillator's clock and makes rhythms. Left-click a cell = "
+        "Tap 1: when it is alive, Trig fires. With Trig = ENV 1+2 or ENV 3+4, right-click a cell = Tap 2 for the "
+        "second envelope (two rhythms); right-click again to link back. Cell density is also a MOD source, "
+        "and it can clock an LFO in STEPS mode.";
+
+    inline constexpr const char* lfo =
+        "Two outputs, X and Y (both MOD sources). CLASSIC: sine > triangle > saw > square, Y runs ahead by Y Phase. "
+        "BEZIER: smooth random curves. SWELL: overlapping waves like a sea swell. STEPS: a 1-8 step sequencer "
+        "(Y = a pulse on every step). FREE = Hz, SYNC = DAW tempo. TO + Amount move a knob directly; "
+        "Trig fires an envelope on every cycle or step.";
 
     inline constexpr const char* tuner =
         "A resonant filter that sweeps LP > BP > HP, like tuning a radio. Drift can move it.";

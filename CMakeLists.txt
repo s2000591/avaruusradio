@@ -87,6 +87,9 @@ target_sources(Avaruusradio
         Source/ParamHelp.h
         Source/PanelHelp.h
         Source/TunerFilter.h
+        Source/Envelope.h
+        Source/Lfo.h
+        Source/MixerPage.h
 )
 
 target_compile_definitions(Avaruusradio
@@ -126,4 +129,18 @@ if(AVARUUSRADIO_BUILD_PLUGINHOST)
         ${juce_SOURCE_DIR}/extras/AudioPluginHost
         ${CMAKE_BINARY_DIR}/AudioPluginHost
     )
+endif()
+
+# -----------------------------------------------------------------------------
+# Savutestit (v3): ajaa pluginia ilman DAW:ia ja tarkistaa, että ääni pysyy
+# rajoissa, presetit latautuvat ja vanha tila muunnetaan. Oletuksena pois päältä.
+#   cmake -B build -DAVARUUSRADIO_BUILD_TESTS=ON && cmake --build build --target AvaruusradioTests
+# -----------------------------------------------------------------------------
+option(AVARUUSRADIO_BUILD_TESTS "Build the headless smoke tests" OFF)
+if(AVARUUSRADIO_BUILD_TESTS)
+    juce_add_console_app(AvaruusradioTests PRODUCT_NAME "AvaruusradioTests")
+    target_sources(AvaruusradioTests PRIVATE Tests/SmokeTests.cpp)
+    target_compile_definitions(AvaruusradioTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+    target_link_libraries(AvaruusradioTests PRIVATE Avaruusradio juce::juce_audio_utils juce::juce_dsp
+                          juce::juce_recommended_config_flags)
 endif()

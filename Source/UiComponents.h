@@ -77,11 +77,17 @@ public:
     // Alue otsikon alapuolella, johon sisältö asetellaan.
     juce::Rectangle<int> getContentArea() const;
 
+    // v3: kehyksetön alipaneeli (esim. MOD 1 / MOD 2 yhteisessä MOD-paneelissa, ENV 1–4
+    // välilehtinä). Piirtää vain otsikon (jos sellainen on); sisältöalue kuten tavallisessa.
+    // Hiiren klikkaukset menevät läpi tyhjistä kohdista (alla olevat painikkeet toimivat).
+    void setFrameless (bool shouldBeFrameless);
+
     static constexpr int titleHeight = 18;
     static constexpr int innerPadding = 12;
 
 private:
     juce::String title, subtitle;
+    bool frameless = false;
 };
 
 // -----------------------------------------------------------------------------
@@ -217,6 +223,9 @@ public:
     // Ensimmäinen kutsu varaa rivin asetteluun.
     void setInfoText (const juce::String& text);
 
+    // v3: nimi voi vaihtua (moodikohtaiset nupit: envelopejen ja LFO:jen Mode).
+    void setDisplayName (const juce::String& name);
+
 private:
     juce::RangedAudioParameter& parameter;
     juce::Slider slider;
@@ -243,9 +252,14 @@ public:
     // true = vaihtoehdot allekkain (esim. LO/HI oskillaattorissa).
     void setVertical (bool shouldBeVertical) { vertical = shouldBeVertical; resized(); }
 
+    // v3 (I-100): modulaation hetkellinen valinta (vihreä kehys), -1 = ei modulaatiota.
+    void setLiveIndex (int index);
+    void paintOverChildren (juce::Graphics&) override;
+
 private:
     void update (float normalisedValue);
     bool vertical = false;
+    int liveIndex = -1, selectedIndex = 0;
 
     juce::OwnedArray<juce::TextButton> buttons;
     std::unique_ptr<juce::ParameterAttachment> attachment;
@@ -317,6 +331,49 @@ private:
     float scanBrightness = 0.0f;
     bool unavailable = false;
     juce::String helpText;
+};
+
+// -----------------------------------------------------------------------------
+// LockToggle (v3, I-091): pieni lukkokuvake, kytketty OFF/ON-parametriin.
+// Lukittuna kuvake on suljettu ja meripihkainen, auki ollessaan haalea.
+// -----------------------------------------------------------------------------
+class LockToggle final : public juce::Button
+{
+public:
+    LockToggle (APVTS& state, Param param);
+    void paintButton (juce::Graphics&, bool isMouseOver, bool isDown) override;
+
+private:
+    std::unique_ptr<APVTS::ButtonAttachment> attachment;
+};
+
+// -----------------------------------------------------------------------------
+// StepSliders (v3, I-105): STEPS-sekvensserin 8 askelta pieninä pystypalkkeina.
+// Vetäminen asettaa arvon (-100..100 %), tuplaklikkaus nollaa. Nykyinen askel
+// korostetaan, Lengthin ulkopuoliset askeleet himmennetään.
+// -----------------------------------------------------------------------------
+class StepSliders final : public juce::Component,
+                          public juce::SettableTooltipClient
+{
+public:
+    StepSliders (APVTS& state, std::array<Param, 8> stepParams);
+    ~StepSliders() override;
+
+    void setState (int currentStep, int length);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+
+private:
+    int stepAt (float x) const;
+    void setFromMouse (const juce::MouseEvent&);
+
+    APVTS& apvts;
+    std::array<juce::RangedAudioParameter*, 8> params {};
+    int current = 0, length = 8, dragging = -1;
+    std::array<float, 8> lastValues {};
 };
 
 // -----------------------------------------------------------------------------

@@ -31,7 +31,7 @@ namespace UiTheme
 
     // Perusmitat (pikseleinä 100 %:n skaalauksella).
     inline constexpr int baseWidth  = 1280;
-    inline constexpr int baseHeight = 600;
+    inline constexpr int baseHeight = 720;   // v3: +1 modulaatiorivi (600 -> 720, kehittäjä: "saa kasvaa vähän")
     inline constexpr int padding    = 20;
     inline constexpr int gap        = 10;
     inline constexpr int headerHeight = 30;

@@ -58,7 +58,8 @@ namespace
     }
 
     // Lähteet: 0 NONE, 1–6 OSC, 7 GATE A, 8 GATE B, 9 DAC, 10–11 DRIFT X/Y,
-    // 12 VELOCITY, 13 MOD WHEEL, 14 AFTERTOUCH, 15–16 ENV 1/2, 17 AUTOMATA.
+    // 12 VELOCITY, 13 MOD WHEEL, 14 AFTERTOUCH, 15–16 ENV 1/2, 17 AUTOMATA,
+    // v3: 18–19 ENV 3/4, 20–23 LFO 1 X/Y, LFO 2 X/Y.
     void fillModSourceMenu (juce::ComboBox& box)
     {
         fillGroupedMenu (box, modSourceChoices, numModSources, {
@@ -66,21 +67,24 @@ namespace
             { "Oscillators",     { 1, 2, 3, 4, 5, 6 }, true },
             { "Logic",           { 7, 8, 9 } },
             { "Drift",           { 10, 11 }, true },
+            { "Envelopes",       { 15, 16, 18, 19 } },
+            { "LFO / Automata",  { 20, 21, 22, 23, 17 }, true },
             { "MIDI",            { 12, 13, 14 } },
-            { "Env / Automata",  { 15, 16, 17 } },
         });
     }
 
     // Kohteet: 0 NONE, 1–6 OSC FREQ, 7–11 FM, 12 GLOBAL FM, 13 TUNE, 14–19 FB A/B,
     // 20 TAP, 21–23 tasot, 24 LOOP, 25 SLEW, 26–29 TUNER, 30 DRIFT AMOUNT,
-    // 31–34 WAVE 1/2, 35–36 ENV 1/2 AMOUNT.
+    // 31–34 WAVE 1/2, 35–36 ENV 1/2 AMOUNT; v3: 37–38 ENV 3/4 AMOUNT, 39–44 LFO 1/2
+    // RATE / SHAPE / AMOUNT, 45 PULSE WIDTH, 46 FM MODE (porrastettu, I-100).
     void fillModTargetMenu (juce::ComboBox& box)
     {
         fillGroupedMenu (box, modTargetChoices, numModTargets, {
             { nullptr,           { 0 } },
-            { "Oscillators",     { 1, 2, 3, 4, 5, 6, 13 } },
-            { "Modulation",      { 30, 35, 36 }, true },
-            { "FM",              { 7, 8, 9, 10, 11, 12 } },
+            { "Oscillators",     { 1, 2, 3, 4, 5, 6, 13, 45 } },
+            { "Modulation",      { 30, 35, 36, 37, 38, 41, 44 } },
+            { "LFO",             { 39, 40, 42, 43 }, true },
+            { "FM",              { 7, 8, 9, 10, 11, 12, 46 } },
             { "Register",        { 24, 25 }, true },
             { "Feedback",        { 14, 15, 16, 17, 18, 19 } },
             { "Waves",           { 31, 32, 33, 34 }, true },
@@ -95,15 +99,50 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
       state (p.apvts)
 {
     for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
-                         &gateA, &gateB, &shiftRegister, &feedbackA, &feedbackB,
-                         &mod1Panel, &mod2Panel, &wavesPanel, &env1Panel, &env2Panel, &flexPanel })
+                         &gateA, &gateB, &shiftRegister, &feedbackA,
+                         &modPanel, &wavesPanel, &flexPanel })
         addAndMakeVisible (panel);
+
+    // v3: MOD 1 / MOD 2 kehyksettöminä alipaneeleina yhteisen MOD-paneelin päällä (I-103).
+    for (auto* sub : { &mod1Panel, &mod2Panel })
+    {
+        sub->setFrameless (true);
+        addAndMakeVisible (sub);
+    }
+
+    // v3: envelopejen kontit ja välilehdet (I-102). Alipaneelit konttien päällä.
+    for (auto& container : envContainers)
+        addAndMakeVisible (container);
+    for (std::size_t e = 0; e < envPanels.size(); ++e)
+    {
+        envPanels[e].setFrameless (true);
+        addChildComponent (envPanels[e]);
+
+        auto& tab = envTabButtons[e];
+        tab.setButtonText (juce::String (static_cast<int> (e) + 1));
+        tab.setClickingTogglesState (true);
+        tab.setRadioGroupId (0x456e + static_cast<int> (e / 2));
+        tab.setTooltip ("Show ENV " + juce::String (static_cast<int> (e) + 1)
+                        + ". The small LED shows its level even when the tab is hidden.");
+        tab.onClick = [this, e] { showEnvelope (e); };
+        envContainers[e / 2].addAndMakeVisible (tab);
+        envTabLeds[e].setTooltip ("ENV " + juce::String (static_cast<int> (e) + 1) + " level");
+        envContainers[e / 2].addAndMakeVisible (envTabLeds[e]);
+    }
+
+    for (auto& panel : lfoPanels)
+        addAndMakeVisible (panel);
+
     addChildComponent (helpOverlay);   // help-tila: piilossa, kunnes ?-painike avaa
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
         setupModSlot (k);
     for (std::size_t e = 0; e < envUi.size(); ++e)
         setupEnvelope (e);
+    showEnvelope (0);
+    showEnvelope (2);
+    for (std::size_t l = 0; l < lfoUi.size(); ++l)
+        setupLfo (l);
 
     // --- DRIFT ------------------------------------------------------------------
     drift.addAndMakeVisible (driftScope);
@@ -130,6 +169,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         waveButtons[index] = cycleButtons.add (new ChoiceCycleButton (state, oscWaveParams[index], { "SQR", "W1", "W2" }));
         oscillators.addAndMakeVisible (waveButtons[index]);
         oscKnobs[index]->setInfoText ({});          // varaa rivin todelliselle taajuudelle
+
+        // Virityslukko (v3, I-091): pieni lukko LEDin oikealla puolella.
+        lockToggles[index] = lockToggleOwner.add (new LockToggle (state, oscLockParams[index]));
+        oscillators.addAndMakeVisible (lockToggles[index]);
 
         // Syvyys oktaaveina ilman yksikköä, jotta arvo mahtuu kapeaan väliin.
         if (i < numOscillators - 1)
@@ -170,14 +213,33 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         select.onClick = [this, w] { showWave (w); };
         wavesPanel.addAndMakeVisible (select);
     }
+    // SQR-välilehti (v3, I-117): yhteinen pulssinleveys kaikille SQR-oskillaattoreille.
+    pulseWidthKnob = &addKnob (wavesPanel, Param::pulseWidth, "Width", 30);
+    wavesPanel.addAndMakeVisible (pulseDisplay);
+    pulseDisplay.setTooltip ("The pulse shape every oscillator set to SQR plays. The gates and the register "
+                             "follow it too, so Width also changes their rhythms.");
+    sqrSelectButton.setClickingTogglesState (true);
+    sqrSelectButton.setRadioGroupId (0x5741);
+    sqrSelectButton.setTooltip ("Show the SQR pulse width (all oscillators set to SQR).");
+    sqrSelectButton.onClick = [this] { showWave (static_cast<std::size_t> (numWaveBlocks)); };
+    wavesPanel.addAndMakeVisible (sqrSelectButton);
     showWave (0);
 
     // --- LIVE / SET (I-089) ja Feedbackin S / M (I-088) ---------------------------
     setupLiveButton (outputLiveButton, output);
     for (std::size_t k = 0; k < 2; ++k)
     {
-        auto& panel = (k == 0) ? feedbackA : feedbackB;
+        auto& panel = feedbackA;   // v3: molemmat polut samassa paneelissa (I-097)
         const juce::String name = (k == 0) ? "Feedback A" : "Feedback B";
+
+        // A | B -valitsin; painike näyttää polun aktiivisuuden (Amount > 0) värillään.
+        auto& select = feedbackSelectButtons[k];
+        select.setButtonText (k == 0 ? "A" : "B");
+        select.setClickingTogglesState (true);
+        select.setRadioGroupId (0x4642);
+        select.setTooltip ("Show " + name + ". A dot after the letter = the path is active (Amount > 0).");
+        select.onClick = [this, k] { showFeedback (k); };
+        panel.addAndMakeVisible (select);
         setupLiveButton (feedbackLiveButtons[k], panel);
 
         auto& soloButton = feedbackSoloButtons[k];
@@ -200,10 +262,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     flexKnobs = { &addKnob (flexPanel, Param::flexRule, "Rule", 20),
                   &addKnob (flexPanel, Param::flexClock, "Clock", 20),
                   &addKnob (flexPanel, Param::flexClockDiv, "Div", 20),
-                  &addKnob (flexPanel, Param::flexTrigTarget, "Trig", 20) };
+                  &addKnob (flexPanel, Param::trigDest, "Trig", 20) };   // v3: trigDest (ENV 1–4)
     flexCells.setTooltip ("Cellular automaton: 16 cells, a new generation on every clock step (Rule). "
                           "Left-click a cell to choose Tap 1 (orange): when it is alive, Trig fires. "
-                          "With Trig = ENV 1+2, right-click a cell to give ENV 2 its own Tap 2 (blue); "
+                          "With Trig = ENV 1+2 or ENV 3+4, right-click a cell to give the second envelope its own Tap 2 (blue); "
                           "right-click it again to link it back to Tap 1.");
     flexCells.onCellClicked = [this] (int cell)
     {
@@ -364,7 +426,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     for (std::size_t k = 0; k < feedbackUi.size(); ++k)
     {
         auto& ui = feedbackUi[k];
-        ui.panel = (k == 0) ? &feedbackA : &feedbackB;
+        ui.panel = &feedbackA;   // v3: yhteinen paneeli, valittu polku näkyy
 
         for (std::size_t i = 0; i < ui.sourceLeds.size(); ++i)
         {
@@ -387,6 +449,8 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         ui.dest   = &addKnob (*ui.panel, a ? Param::fbADest : Param::fbBDest, "Dest", 28);
         ui.amount = &addKnob (*ui.panel, a ? Param::fbAAmount : Param::fbBAmount, "Amount", 28);
     }
+
+    showFeedback (0);
 
     for (auto& led : oscLeds)
         oscillators.addAndMakeVisible (led);
@@ -448,8 +512,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
     // Reitityksen korostus: modulaattoripaneelit ja kaikki nupit (moduloitu nuppi
     // -> sitä moduloivat paneelit). JUCE ei lisää samaa kuuntelijaa kahdesti.
-    for (int r = 0; r < 5; ++r)
+    for (int r = 0; r < numRoutePanels; ++r)
         routePanelAt (r)->addMouseListener (this, true);
+    for (auto& container : envContainers)
+        container.addMouseListener (this, true);
     for (auto* knob : knobs)
         knob->addMouseListener (this, true);
 
@@ -500,11 +566,12 @@ std::vector<std::pair<Panel*, const char*>> MainPanel::helpTexts()
              { &output, PanelHelp::output }, { &tunerPanel, PanelHelp::tuner },
              { &gateA, PanelHelp::gate }, { &gateB, PanelHelp::gate },
              { &shiftRegister, PanelHelp::shiftRegister },
-             { &feedbackA, PanelHelp::feedback }, { &feedbackB, PanelHelp::feedback },
-             { &mod1Panel, PanelHelp::mod }, { &mod2Panel, PanelHelp::mod },
+             { &feedbackA, PanelHelp::feedback },
+             { &modPanel, PanelHelp::mod },
              { &wavesPanel, PanelHelp::waves },
-             { &env1Panel, PanelHelp::envelope }, { &env2Panel, PanelHelp::envelope },
-             { &flexPanel, PanelHelp::automata } };
+             { &envContainers[0], PanelHelp::envelope }, { &envContainers[1], PanelHelp::envelope },
+             { &flexPanel, PanelHelp::automata },
+             { &lfoPanels[0], PanelHelp::lfo }, { &lfoPanels[1], PanelHelp::lfo } };
 }
 
 void MainPanel::setHelpVisible (bool shouldBeVisible)
@@ -603,39 +670,43 @@ void MainPanel::resized()
 
     area.removeFromTop (rowGap);
 
-    // --- Takaisinkytkennät + MIDI ----------------------------------------------------
+    // --- Rivi 3: FEEDBACK (A|B) · TRIGGER · WAVES · MIDI (v3) ------------------------
     auto fbRow = area.removeFromTop (feedbackRowHeight);
     midi.setBounds (fbRow.removeFromRight (220));
     fbRow.removeFromRight (gap);
-    // WAVES Feedbackien ja MIDIn väliin (Feedback-paneelit tiivistetty).
     wavesPanel.setBounds (fbRow.removeFromRight (220));
     fbRow.removeFromRight (gap);
-    const int half = (fbRow.getWidth() - gap) / 2;
-    feedbackA.setBounds (fbRow.removeFromLeft (half));
+    feedbackA.setBounds (fbRow.removeFromLeft (400));
     fbRow.removeFromLeft (gap);
-    feedbackB.setBounds (fbRow);
+    flexPanel.setBounds (fbRow);
 
     area.removeFromTop (rowGap);
 
-    // --- Modulaatiorivi (v2): MOD 1 / MOD 2 / (ENV 1 / ENV 2 myöhemmin) -------------
+    // --- Rivit 4–5: modulaatio (v3) ----------------------------------------------------
     modulationRow = area;
     {
-        auto row = modulationRow;
-        // MOD-paneelit kapeammiksi, envelopeille enemmän tilaa (ENV 2:ssa 4 nuppia).
-        // MOD 1 · MOD 2 · ENV 1 · ENV 2 · FLEX (varaus).
-        const int modWidth = 214;
-        mod1Panel.setBounds (row.removeFromLeft (modWidth));
+        // Rivi 4: MOD (1 + 2) · ENV 1|2 · ENV 3|4.
+        auto row = area.removeFromTop (modulationRowHeight);
+        auto modArea = row.removeFromLeft (430);
+        modPanel.setBounds (modArea);
+        mod1Panel.setBounds (modArea.removeFromLeft (modArea.getWidth() / 2));
+        mod2Panel.setBounds (modArea);
         row.removeFromLeft (gap);
-        mod2Panel.setBounds (row.removeFromLeft (modWidth));
+        const int envWidth = (row.getWidth() - gap) / 2;
+        envContainers[0].setBounds (row.removeFromLeft (envWidth));
         row.removeFromLeft (gap);
-        flexPanel.setBounds (row.removeFromRight (208));
-        row.removeFromRight (gap);
-        // ENV 1 (3 nuppia) ja ENV 2 (4 nuppia): sama nuppipaikan leveys molemmissa.
-        const int envFixed = 2 * Panel::innerPadding + envMenuWidth + 4;
-        const int envSlot = (row.getWidth() - gap - 2 * envFixed) / 7;
-        env1Panel.setBounds (row.removeFromLeft (envFixed + 3 * envSlot));
-        row.removeFromLeft (gap);
-        env2Panel.setBounds (row);
+        envContainers[1].setBounds (row);
+        for (std::size_t e = 0; e < envPanels.size(); ++e)
+            envPanels[e].setBounds (envContainers[e / 2].getBounds());
+
+        // Rivi 5: LFO 1 · LFO 2 (buildissa 2 oikealle Morph).
+        area.removeFromTop (rowGap);
+        auto lfoRow = area.removeFromTop (modulationRowHeight);
+        const int lfoWidth = (lfoRow.getWidth() - gap) / 2;
+        lfoPanels[0].setBounds (lfoRow.removeFromLeft (lfoWidth));
+        lfoRow.removeFromLeft (gap);
+        lfoPanels[1].setBounds (lfoRow);
+
         layoutFlex();
         for (std::size_t e = 0; e < envUi.size(); ++e)
             layoutEnvelope (e);
@@ -643,6 +714,8 @@ void MainPanel::resized()
             layoutModSlot (k);
         for (std::size_t w = 0; w < waveUi.size(); ++w)
             layoutWaveBlock (w);
+        for (std::size_t l = 0; l < lfoUi.size(); ++l)
+            layoutLfo (l);
     }
 
     layoutDrift();
@@ -656,6 +729,21 @@ void MainPanel::resized()
     layoutFeedback (0);
     layoutFeedback (1);
     layoutFeedbackTitleButtons();
+    // Välilehtipainikkeet envelope-konttien otsikkoriville "ENV"-tekstin perään.
+    for (std::size_t c = 0; c < envContainers.size(); ++c)
+    {
+        auto row = envContainers[c].getLocalBounds().reduced (Panel::innerPadding, 0)
+                                    .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
+                                    .withTrimmedLeft (38);
+        for (std::size_t e = c * 2; e < c * 2 + 2; ++e)
+        {
+            envTabButtons[e].setBounds (row.removeFromLeft (24));
+            envTabButtons[e].setConnectedEdges (e % 2 == 0 ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
+        }
+        row.removeFromLeft (5);
+        for (std::size_t e = c * 2; e < c * 2 + 2; ++e)
+            envTabLeds[e].setBounds (row.removeFromLeft (11).withSizeKeepingCentre (8, 8));
+    }
 
     layoutSoloButton (0, output, 0);
     layoutSoloButton (1, gateA, 0);
@@ -703,15 +791,22 @@ void MainPanel::layoutFeedbackTitleButtons()
     outputTabs[0].setConnectedEdges (juce::Button::ConnectedOnRight);
     outputTabs[1].setConnectedEdges (juce::Button::ConnectedOnLeft);
 
-    // Feedback: oikealta S, M, LIVE.
+    // Feedback: A | B otsikon perään, oikealta S, M, LIVE (valitun polun painikkeet).
     for (std::size_t k = 0; k < 2; ++k)
     {
-        auto row = titleRowOf (k == 0 ? feedbackA : feedbackB);
+        auto row = titleRowOf (feedbackA);
         feedbackSoloButtons[k].setBounds (row.removeFromRight (22));
         row.removeFromRight (4);
         feedbackMuteButtons[k].setBounds (row.removeFromRight (22));
         row.removeFromRight (6);
         feedbackLiveButtons[k].setBounds (row.removeFromRight (40));
+    }
+    {
+        auto row = titleRowOf (feedbackA).withTrimmedLeft (82);
+        feedbackSelectButtons[0].setBounds (row.removeFromLeft (30));
+        feedbackSelectButtons[1].setBounds (row.removeFromLeft (30));
+        feedbackSelectButtons[0].setConnectedEdges (juce::Button::ConnectedOnRight);
+        feedbackSelectButtons[1].setConnectedEdges (juce::Button::ConnectedOnLeft);
     }
 }
 
@@ -857,8 +952,10 @@ void MainPanel::layoutOscillators()
         const auto index = static_cast<std::size_t> (i);
         auto column = row.removeFromLeft (oscColumn);
 
-        // Aktiivisuus-LED nupin yläpuolella (I-036).
-        oscLeds[index].setBounds (column.removeFromTop (12).withSizeKeepingCentre (11, 11));
+        // Aktiivisuus-LED nupin yläpuolella (I-036), virityslukko sen oikealla puolella (I-091).
+        auto ledRow = column.removeFromTop (12);
+        oscLeds[index].setBounds (ledRow.withSizeKeepingCentre (11, 11));
+        lockToggles[index]->setBounds (ledRow.withSizeKeepingCentre (12, 12).translated (22, 0));
         column.removeFromTop (2);
 
         auto* knob = oscKnobs[index];
@@ -893,6 +990,7 @@ void MainPanel::layoutOscillators()
 void MainPanel::showWave (std::size_t w)
 {
     // Valittu aalto näkyviin, toinen piiloon (parametrit toimivat silti).
+    // v3: w = numWaveBlocks = SQR-välilehti (Pulse Width, I-117).
     shownWave = w;
     for (std::size_t i = 0; i < waveUi.size(); ++i)
     {
@@ -900,9 +998,15 @@ void MainPanel::showWave (std::size_t w)
         const bool visible = i == w;
         for (juce::Component* c : { static_cast<juce::Component*> (ui.shape), static_cast<juce::Component*> (ui.skew),
                                     static_cast<juce::Component*> (&ui.display), static_cast<juce::Component*> (&ui.liveButton) })
-            c->setVisible (visible);
+            if (c != nullptr)
+                c->setVisible (visible);
         waveSelectButtons[i].setToggleState (visible, juce::dontSendNotification);
     }
+    const bool sqr = w == static_cast<std::size_t> (numWaveBlocks);
+    sqrSelectButton.setToggleState (sqr, juce::dontSendNotification);
+    pulseDisplay.setVisible (sqr);
+    if (pulseWidthKnob != nullptr)
+        pulseWidthKnob->setVisible (sqr);
 }
 
 void MainPanel::layoutWaveBlock (std::size_t w)
@@ -920,6 +1024,7 @@ void MainPanel::layoutWaveBlock (std::size_t w)
         waveSelectButtons[i].setBounds (titleRow.removeFromRight (22));
         titleRow.removeFromRight (2);
     }
+    sqrSelectButton.setBounds (titleRow.removeFromRight (34));   // v3: SQR | 1 | 2
 
     // Vasemmalla Shape ja Skew, oikealla aaltomuotonäyttö.
     auto knobsArea = area.removeFromLeft (juce::jmin (area.getWidth() / 2, 120));
@@ -927,6 +1032,10 @@ void MainPanel::layoutWaveBlock (std::size_t w)
                { ui.shape, ui.skew });
     area.removeFromLeft (6);
     ui.display.setBounds (area.withSizeKeepingCentre (area.getWidth(), juce::jmin (area.getHeight(), 64)));
+
+    // SQR-välilehti samoille paikoille: Width-nuppi ja pulssin muoto.
+    pulseWidthKnob->setBounds (knobsArea.withSizeKeepingCentre (pulseWidthKnob->getPreferredWidth(), pulseWidthKnob->getPreferredHeight()));
+    pulseDisplay.setBounds (ui.display.getBounds());
 }
 
 void MainPanel::layoutMidi()
@@ -1228,7 +1337,7 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
     scanGlowTargets.clear();
     if (scanGlowFade > 0.0f)
     {
-        auto add = [this] (juce::Component* c, float w) { if (c != nullptr && w > 0.01f) scanGlowTargets.emplace_back (c, w); };
+        auto add = [this] (juce::Component* c, float w) { if (c != nullptr && w > 0.01f) scanGlowTargets.emplace_back (visibleTarget (c), w); };
 
         if (activeScanGlow >= routeGlowBase)
         {
@@ -1251,11 +1360,15 @@ void MainPanel::updateScanGlow (const std::vector<float>& tapWeights, const std:
                         add (oscKnob (osc), 1.0f);
             }
             else if (param == Param::mod1To || param == Param::mod2To
-                     || param == Param::env1Target || param == Param::env2Target)
+                     || param == Param::env1Target || param == Param::env2Target
+                     || param == Param::env3Target || param == Param::env4Target
+                     || param == Param::lfo1Target || param == Param::lfo2Target)
             {
                 // Kohteen nuppi (jos sillä on nuppi pääsivulla).
                 const Param target = modTargetParam (choice);
-                if (target != Param::count)
+                if (target == Param::fmMode)
+                    add (fmModeSwitch, 1.0f);
+                else if (target != Param::count)
                     add (knobForParam[static_cast<std::size_t> (target)], 1.0f);
             }
             else
@@ -1344,12 +1457,13 @@ void MainPanel::updateFlex()
 
     const int tapCell = juce::roundToInt (toRealValue (spec (Param::flexTap),
                                                    state.getRawParameterValue (spec (Param::flexTap).id)->load())) - 1;
-    // Tap 2 näytetään vain ENV 1+2 -tilassa ja kun sillä on oma solu (ei LINK).
-    const int trigTarget = juce::roundToInt (toRealValue (spec (Param::flexTrigTarget),
-                                                       state.getRawParameterValue (spec (Param::flexTrigTarget).id)->load()));
+    // Tap 2 näytetään vain parikohteissa (ENV 1+2, ENV 3+4) ja kun sillä on oma solu (ei LINK).
+    const int trigTarget = juce::roundToInt (toRealValue (spec (Param::trigDest),
+                                                       state.getRawParameterValue (spec (Param::trigDest).id)->load()));
     const int tap2Value = juce::roundToInt (toRealValue (spec (Param::flexTap2),
                                                       state.getRawParameterValue (spec (Param::flexTap2).id)->load()));
-    const int tap2Cell = (trigTarget == 3 && tap2Value > 0) ? tap2Value - 1 : -1;
+    const bool pair = trigTarget == trigEnv12 || trigTarget == trigEnv34;
+    const int tap2Cell = (pair && tap2Value > 0) ? tap2Value - 1 : -1;
     flexCells.setState (processorRef.uiMeters.flexCells.load(), tapCell, tap2Cell, flexFlashFrames > 0);
     flexLed.setBrightness (flexFlashFrames > 0 ? 1.0f : 0.0f);
 
@@ -1358,9 +1472,16 @@ void MainPanel::updateFlex()
     for (const auto& slot : modSlotParams)
         usedAsSource = usedAsSource || juce::roundToInt (toRealValue (spec (slot.from),
                                            state.getRawParameterValue (spec (slot.from).id)->load())) == modFlex;
+    // v3: AUTOMATA voi myös kellottaa LFO:n STEPS-sekvensseriä.
+    for (std::size_t l = 0; l < lfoParams.size(); ++l)
+    {
+        auto real = [this] (Param p) { return juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load())); };
+        usedAsSource = usedAsSource || (real (lfoParams[l].mode) == lfoSteps && real (lfoParams[l].clock) == lfoClockAutomata);
+    }
     const bool trigOff = trigTarget == 0;
     flexPanel.setInactive (trigOff && ! usedAsSource,
-                           "AUTOMATA does nothing yet: set Trig (envelopes or RESET) or use AUTOMATA as a MOD source (live cell density).");
+                           "AUTOMATA does nothing yet: set Trig (envelopes or RESET), use it as a MOD source (live cell density) "
+                           "or as the clock of an LFO in STEPS mode.");
 }
 
 void MainPanel::showOutputTab (bool stereo)
@@ -1393,7 +1514,14 @@ void MainPanel::updateWaveUsage()
     }
 
     const bool any = std::any_of (used.begin(), used.end(), [] (bool u) { return u; });
-    wavesPanel.setInactive (! any, "No oscillator plays W1 or W2: set an oscillator's SQR button to W1 or W2.");
+    // v3: SQR-välilehdellä paneeli on käytössä aina, kun jokin oskillaattori soittaa SQR:ää.
+    bool anySquare = false;
+    for (auto p : oscWaveParams)
+        anySquare = anySquare || juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load())) == 0;
+    if (shownWave == static_cast<std::size_t> (numWaveBlocks))
+        wavesPanel.setInactive (! anySquare, "No oscillator plays SQR: Width has no effect.");
+    else
+        wavesPanel.setInactive (! any, "No oscillator plays W1 or W2: set an oscillator's SQR button to W1 or W2.");
 
     // Jos vain toinen on käytössä: käyttämättömän valintanappi ja nupit himmeinä.
     for (std::size_t w = 0; w < waveUi.size(); ++w)
@@ -1834,23 +1962,27 @@ bool MainPanel::isKnobModulated (Param param) const
     for (const auto& env : envelopeParams)
         if (modTargetParam (juce::roundToInt (real (env.target))) == param && std::abs (real (env.amount)) > 0.0f)
             return true;
+    for (const auto& lfo : lfoParams)
+        if (modTargetParam (juce::roundToInt (real (lfo.target))) == param && std::abs (real (lfo.amount)) > 0.0f)
+            return true;
     return false;
 }
 
 Panel* MainPanel::routePanelAt (int index)
 {
-    switch (index)
-    {
-        case 0:  return &mod1Panel;
-        case 1:  return &mod2Panel;
-        case 2:  return &env1Panel;
-        case 3:  return &env2Panel;
-        default: return &flexPanel;
-    }
+    // 0–1 MOD 1/2, 2–5 ENV 1–4, 6 TRIGGER, 7–8 LFO 1/2.
+    if (index == 0) return &mod1Panel;
+    if (index == 1) return &mod2Panel;
+    if (index >= 2 && index < 2 + numEnvelopes) return &envPanels[static_cast<std::size_t> (index - 2)];
+    if (index == 2 + numEnvelopes) return &flexPanel;
+    return &lfoPanels[static_cast<std::size_t> (juce::jlimit (0, numLfos - 1, index - 3 - numEnvelopes))];
 }
 
-void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)>& add)
+void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)>& addRaw)
 {
+    // Piilossa olevan envelopen korostus näkyy sen välilehtipainikkeessa.
+    auto add = [this, &addRaw] (juce::Component* c) { addRaw (visibleTarget (c)); };
+
     auto real = [this] (Param p)
     {
         return juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load()));
@@ -1862,11 +1994,14 @@ void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)
     auto targetKnob = [this] (int targetIndex) -> juce::Component*
     {
         const Param target = modTargetParam (targetIndex);
+        if (target == Param::fmMode)
+            return fmModeSwitch;   // porrastettu kohde ilman nuppia (I-100)
         return target != Param::count ? knobForParam[static_cast<std::size_t> (target)] : nullptr;
     };
+    const int envBase = 2, trigPanel = 2 + numEnvelopes, lfoBase = trigPanel + 1;
 
     // MOD-lähteen paikka pääsivulla (oskillaattori, paneeli; MIDI-lähteillä ei paikkaa).
-    auto sourceComponent = [this] (int source) -> juce::Component*
+    auto sourceComponent = [this, envBase, lfoBase] (int source) -> juce::Component*
     {
         if (source >= modOsc1 && source <= modOsc6)
             return oscKnobs[static_cast<std::size_t> (source - modOsc1)];
@@ -1877,14 +2012,31 @@ void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)
             case modDac:    return &shiftRegister;
             case modDriftX:
             case modDriftY: return &drift;
-            case modEnv1:   return &env1Panel;
-            case modEnv2:   return &env2Panel;
+            case modEnv1:   return routePanelAt (envBase);
+            case modEnv2:   return routePanelAt (envBase + 1);
+            case modEnv3:   return routePanelAt (envBase + 2);
+            case modEnv4:   return routePanelAt (envBase + 3);
+            case modLfo1X:
+            case modLfo1Y:  return routePanelAt (lfoBase);
+            case modLfo2X:
+            case modLfo2Y:  return routePanelAt (lfoBase + 1);
             case modFlex:   return &flexPanel;
             default:        return nullptr;
         }
     };
 
-    const int flexTrig = real (Param::flexTrigTarget);   // 0 OFF, 1 ENV 1, 2 ENV 2, 3 ENV 1+2, 4 RESET
+    // Mitkä envelopet AUTOMATA laukaisee (trigDest).
+    const int trigDestValue = real (Param::trigDest);
+    auto automataFires = [trigDestValue] (int e)
+    {
+        switch (trigDestValue)
+        {
+            case trigEnv1: case trigEnv2: case trigEnv3: case trigEnv4: return e == trigDestValue - trigEnv1;
+            case trigEnv12: return e == 0 || e == 1;
+            case trigEnv34: return e == 2 || e == 3;
+            default: return false;
+        }
+    };
 
     if (activeScanGlow == routeKnobGlow)
     {
@@ -1899,11 +2051,22 @@ void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)
         for (std::size_t e = 0; e < envelopeParams.size(); ++e)
             if (modTargetParam (real (envelopeParams[e].target)) == hoveredKnobParam
                 && std::abs (realFloat (envelopeParams[e].amount)) > 0.0f)
-                add (routePanelAt (2 + static_cast<int> (e)));
+                add (routePanelAt (envBase + static_cast<int> (e)));
+        for (std::size_t l = 0; l < lfoParams.size(); ++l)
+            if (modTargetParam (real (lfoParams[l].target)) == hoveredKnobParam
+                && std::abs (realFloat (lfoParams[l].amount)) > 0.0f)
+                add (routePanelAt (lfoBase + static_cast<int> (l)));
         return;
     }
 
     const int panel = activeScanGlow - routeGlowBase;
+    auto modSlotsUsing = [&] (int source)
+    {
+        for (std::size_t k = 0; k < modSlotParams.size(); ++k)
+            if (real (modSlotParams[k].from) == source)
+                add (routePanelAt (static_cast<int> (k)));
+    };
+
     if (panel <= 1)
     {
         // MOD 1/2: lähde ja kohde.
@@ -1911,31 +2074,56 @@ void MainPanel::addRouteGlowTargets (const std::function<void (juce::Component*)
         add (sourceComponent (real (slot.from)));
         add (targetKnob (real (slot.to)));
     }
-    else if (panel <= 3)
+    else if (panel < trigPanel)
     {
-        // ENV 1/2: kohde, laukaisijana AUTOMATA (jos Trig ohjaa tätä envelopea)
-        // ja MOD-paikat, jotka käyttävät envelopea lähteenä.
-        const int e = panel - 2;
+        // ENV 1–4: kohde, laukaisijat (AUTOMATA, LFO:n Trig) ja MOD-paikat, jotka käyttävät sitä.
+        const int e = panel - envBase;
         add (targetKnob (real (envelopeParams[static_cast<std::size_t> (e)].target)));
-        if (flexTrig == e + 1 || flexTrig == 3)
+        if (automataFires (e))
             add (&flexPanel);
-        for (std::size_t k = 0; k < modSlotParams.size(); ++k)
-            if (real (modSlotParams[k].from) == (e == 0 ? modEnv1 : modEnv2))
-                add (routePanelAt (static_cast<int> (k)));
+        for (std::size_t l = 0; l < lfoParams.size(); ++l)
+            if (real (lfoParams[l].trig) == e + 1)
+                add (routePanelAt (lfoBase + static_cast<int> (l)));
+        modSlotsUsing (envModSource (e));
     }
-    else
+    else if (panel == trigPanel)
     {
-        // AUTOMATA: kello-oskillaattori, laukaistavat envelopet / oskillaattorit (RESET)
-        // ja MOD-paikat, jotka käyttävät sitä lähteenä.
+        // TRIGGER (AUTOMATA): kello-oskillaattori, laukaistavat envelopet / oskillaattorit (RESET),
+        // MOD-paikat, jotka käyttävät sitä lähteenä, ja LFO:t, joita se kellottaa.
         const int clock = real (Param::flexClock);
         if (clock >= 0 && clock < numOscillators)
             add (oscKnobs[static_cast<std::size_t> (clock)]);
-        if (flexTrig == 1 || flexTrig == 3) add (&env1Panel);
-        if (flexTrig == 2 || flexTrig == 3) add (&env2Panel);
-        if (flexTrig == 4)                  add (&oscillators);
-        for (std::size_t k = 0; k < modSlotParams.size(); ++k)
-            if (real (modSlotParams[k].from) == modFlex)
-                add (routePanelAt (static_cast<int> (k)));
+        for (int e = 0; e < numEnvelopes; ++e)
+            if (automataFires (e))
+                add (routePanelAt (envBase + e));
+        if (trigDestValue == trigReset)
+            add (&oscillators);
+        modSlotsUsing (modFlex);
+        for (std::size_t l = 0; l < lfoParams.size(); ++l)
+            if (real (lfoParams[l].mode) == lfoSteps && real (lfoParams[l].clock) == lfoClockAutomata)
+                add (routePanelAt (lfoBase + static_cast<int> (l)));
+    }
+    else
+    {
+        // LFO 1/2: kohde, Trig-envelope, STEPS-kellon lähde ja MOD-paikat, jotka käyttävät sitä.
+        const int l = panel - lfoBase;
+        const auto& p = lfoParams[static_cast<std::size_t> (l)];
+        add (targetKnob (real (p.target)));
+        if (real (p.trig) > 0)
+            add (routePanelAt (envBase + real (p.trig) - 1));
+        if (real (p.mode) == lfoSteps)
+        {
+            switch (real (p.clock))
+            {
+                case lfoClockAutomata: add (&flexPanel); break;
+                case lfoClockMidi:     add (&midi); break;
+                case lfoClockGateA:    add (&gateA); break;
+                case lfoClockGateB:    add (&gateB); break;
+                default: break;
+            }
+        }
+        modSlotsUsing (l == 0 ? modLfo1X : modLfo2X);
+        modSlotsUsing (l == 0 ? modLfo1Y : modLfo2Y);
     }
 }
 
@@ -1946,9 +2134,13 @@ void MainPanel::mouseEnter (const juce::MouseEvent& e)
         return;
 
     // Reitityksen korostus: modulaattoripaneeli tai moduloitu nuppi (ei poissulje alla olevia).
-    for (int r = 0; r < 5; ++r)
-        if (auto* panel = routePanelAt (r); panel == e.eventComponent || panel->isParentOf (e.eventComponent))
+    for (int r = 0; r < numRoutePanels; ++r)
+        if (auto* panel = routePanelAt (r); panel->isVisible() && (panel == e.eventComponent || panel->isParentOf (e.eventComponent)))
             hoveredRoutePanel = r;
+    // Envelope-kontin tyhjä kohta tai välilehti -> näkyvissä oleva envelope.
+    for (std::size_t c = 0; c < envContainers.size(); ++c)
+        if (&envContainers[c] == e.eventComponent || envContainers[c].isParentOf (e.eventComponent))
+            hoveredRoutePanel = 2 + static_cast<int> (shownEnv[c]);
     for (std::size_t p = 0; p < knobForParam.size(); ++p)
         if (auto* knob = knobForParam[p]; knob != nullptr && (knob == e.eventComponent || knob->isParentOf (e.eventComponent)))
             hoveredKnobParam = static_cast<Param> (p);
@@ -2129,8 +2321,7 @@ void MainPanel::setupModSlot (std::size_t k)
 
     ui.led.setTooltip ("Current value of the modulation source (after Smooth)");
     ui.panel->addAndMakeVisible (ui.led);
-
-    syncModSlots();
+    // Valikot asettuvat parametrien mukaan ajastimessa (syncModSlots).
 }
 
 void MainPanel::layoutModSlot (std::size_t k)
@@ -2165,7 +2356,8 @@ void MainPanel::setupEnvelope (std::size_t e)
 {
     auto& ui = envUi[e];
     const auto& params = envelopeParams[e];
-    ui.panel = (e == 0) ? &env1Panel : &env2Panel;
+    ui.panel = &envPanels[e];
+    const juce::String number (static_cast<int> (e) + 1);
 
     setupSmallLabel (ui.toLabel, "TO");
     ui.toLabel.setJustificationType (juce::Justification::bottomLeft);
@@ -2173,8 +2365,8 @@ void MainPanel::setupEnvelope (std::size_t e)
     ui.panel->addAndMakeVisible (ui.toLabel);
 
     fillModTargetMenu (ui.to);
-    ui.to.setTooltip ("What the envelope moves. Amount is a share of that knob's full range. "
-                      "The envelope is also a MOD source (ENV " + juce::String (static_cast<int> (e) + 1) + ").");
+    ui.to.setTooltip ("What ENV " + number + " moves. Amount is a share of that knob's full range. "
+                      "The envelope is also a MOD source (ENV " + number + ").");
     const Param targetParam = params.target;
     ui.to.onChange = [this, &ui, targetParam]
     {
@@ -2189,19 +2381,52 @@ void MainPanel::setupEnvelope (std::size_t e)
     ui.toStep = std::make_unique<StepButtons> (ui.to, "target");
     ui.panel->addAndMakeVisible (*ui.toStep);
 
-    if (params.attack != Param::count) ui.knobs.push_back (&addKnob (*ui.panel, params.attack, "Att", 24));
-    if (params.hold != Param::count)   ui.knobs.push_back (&addKnob (*ui.panel, params.hold, "Hold", 24));
-    ui.knobs.push_back (&addKnob (*ui.panel, params.decay, "Decay", 24));
-    if (params.random != Param::count) ui.knobs.push_back (&addKnob (*ui.panel, params.random, "Random", 24));
-    ui.knobs.push_back (&addKnob (*ui.panel, params.amount, "Amount", 26));
+    // Kaikki neljä aikanuppia luodaan; moodi päättää, mitkä näkyvät ja millä nimellä.
+    const std::array<Param, 4> timeParams { params.attack, params.hold, params.decay, params.random };
+    for (std::size_t k = 0; k < timeParams.size(); ++k)
+        ui.timeKnobs[k] = &addKnob (*ui.panel, timeParams[k], "-", 24);
+    ui.amount = &addKnob (*ui.panel, params.amount, "Amount", 26);
 
-    const auto noteName = juce::String (params.triggerNote == 0 ? "C0" : "D0");
-    ui.trig.setTooltip ("Trigger the envelope by hand. MIDI note " + noteName + " (trigger octave) triggers it too.");
+    ui.mode = cycleButtons.add (new ChoiceCycleButton (state, params.mode, { "DECAY", "AHD", "LOOP", "BOUNCE" }));
+    ui.mode->setTooltip ("ENV " + number + " mode (click = next). DECAY: hit and fall. AHD: attack, hold, decay. "
+                         "LOOP: rises and falls by itself, again and again (a trigger restarts it). "
+                         "BOUNCE: a bouncing ball - repeated hits that get lower and closer.");
+    ui.panel->addAndMakeVisible (ui.mode);
+
+    ui.trig.setTooltip ("Trigger ENV " + number + " by hand. MIDI note " + juce::String (params.noteName)
+                        + " (trigger octave) triggers it too.");
     ui.trig.onClick = [this, e] { processorRef.triggerEnvelope (static_cast<int> (e)); };
     ui.panel->addAndMakeVisible (ui.trig);
 
-    ui.led.setTooltip ("Envelope level");
+    ui.mute.setClickingTogglesState (true);
+    ui.mute.setTooltip ("Mute ENV " + number + ": its effect (target and MOD source) is switched off, "
+                        "the settings stay. Not saved.");
+    ui.mute.onClick = [this, e, &ui] { processorRef.envMute[e].store (ui.mute.getToggleState()); };
+    ui.panel->addAndMakeVisible (ui.mute);
+
+    ui.led.setTooltip ("ENV " + number + " level");
     ui.panel->addAndMakeVisible (ui.led);
+}
+
+void MainPanel::showEnvelope (std::size_t e)
+{
+    // Kontin valittu välilehti näkyviin (toinen envelope toimii piilossakin).
+    const std::size_t c = e / 2;
+    shownEnv[c] = e;
+    for (std::size_t i = c * 2; i < c * 2 + 2; ++i)
+    {
+        envPanels[i].setVisible (i == e);
+        envTabButtons[i].setToggleState (i == e, juce::dontSendNotification);
+    }
+}
+
+juce::Component* MainPanel::visibleTarget (juce::Component* c)
+{
+    // Piilossa olevan envelopen korostus näytetään sen kontin välilehtipainikkeella.
+    for (std::size_t e = 0; e < envPanels.size(); ++e)
+        if (c == &envPanels[e] && ! envPanels[e].isVisible())
+            return &envTabButtons[e];
+    return c;
 }
 
 void MainPanel::layoutEnvelope (std::size_t e)
@@ -2209,14 +2434,18 @@ void MainPanel::layoutEnvelope (std::size_t e)
     auto& ui = envUi[e];
     auto area = ui.panel->getContentArea();
 
-    // Otsikkorivin oikeaan reunaan LED ja sen vasemmalle TRIG.
+    // Otsikkorivin oikeaan reunaan LED, TRIG, M ja Mode (kontin "ENV 1 | 2" jää vasemmalle).
     auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
                               .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
     ui.led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
     titleRow.removeFromRight (6);
     ui.trig.setBounds (titleRow.removeFromRight (40));
+    titleRow.removeFromRight (4);
+    ui.mute.setBounds (titleRow.removeFromRight (22));
+    titleRow.removeFromRight (8);
+    ui.mode->setBounds (titleRow.removeFromRight (64));
 
-    // Vasemmalla TO-valikko, oikealla nupit.
+    // Vasemmalla TO-valikko, oikealla nupit (moodin mukaan näkyvät, ks. updateEnvelopeKnobs).
     auto menu = area.removeFromLeft (envMenuWidth);
     menu = menu.withSizeKeepingCentre (menu.getWidth(), 30);
     auto labelRow = menu.removeFromTop (11);
@@ -2225,26 +2454,279 @@ void MainPanel::layoutEnvelope (std::size_t e)
     ui.to.setBounds (menu.removeFromTop (19));
 
     area.removeFromLeft (4);
-    const int slot = area.getWidth() / juce::jmax (1, static_cast<int> (ui.knobs.size()));
-    for (auto* knob : ui.knobs)
+    std::vector<Knob*> visible;
+    for (auto* knob : ui.timeKnobs)
+        if (knob->isVisible())
+            visible.push_back (knob);
+    visible.push_back (ui.amount);
+
+    // Nuppipaikat aina viidelle (ei hyppimistä moodia vaihdettaessa): Amount oikeaan reunaan.
+    const int slot = area.getWidth() / 5;
+    auto amountCell = area.removeFromRight (slot);
+    ui.amount->setBounds (amountCell.withSizeKeepingCentre (juce::jmin (slot + 4, ui.amount->getPreferredWidth()), ui.amount->getPreferredHeight()));
+    for (std::size_t k = 0; k + 1 < visible.size(); ++k)
     {
         auto cell = area.removeFromLeft (slot);
-        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot, knob->getPreferredWidth()), knob->getPreferredHeight()));
+        visible[k]->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot + 4, visible[k]->getPreferredWidth()), visible[k]->getPreferredHeight()));
+    }
+}
+
+// =============================================================================
+// LFO 1 / LFO 2 (v3, I-103, I-105)
+// =============================================================================
+
+void MainPanel::setupLfo (std::size_t l)
+{
+    auto& ui = lfoUi[l];
+    const auto& p = lfoParams[l];
+    ui.panel = &lfoPanels[l];
+    const juce::String name = "LFO " + juce::String (static_cast<int> (l) + 1);
+
+    ui.mode = cycleButtons.add (new ChoiceCycleButton (state, p.mode, { "CLASSIC", "BEZIER", "SWELL", "STEPS" }));
+    ui.mode->setTooltip (name + " mode (click = next). CLASSIC: sine > triangle > saw > square. "
+                         "BEZIER: smooth random curves. SWELL: overlapping waves like a sea swell. "
+                         "STEPS: a small step sequencer.");
+    ui.sync = cycleButtons.add (new ChoiceCycleButton (state, p.sync, { "FREE", "SYNC" }));
+    ui.sync->setTooltip ("FREE: Rate in Hz. SYNC: the cycle follows the DAW tempo (Division); "
+                         "while the DAW plays, the LFO locks to the bar.");
+    ui.clock = cycleButtons.add (new ChoiceCycleButton (state, p.clock, { "RATE", "AUTOMATA", "MIDI", "GATE A", "GATE B" }));
+    ui.clock->setTooltip ("STEPS clock: RATE (the Rate / Division knob), AUTOMATA (every generation), "
+                          "MIDI (every played note) or a logic gate (every rising edge).");
+    ui.trig = cycleButtons.add (new ChoiceCycleButton (state, p.trig, { "TRIG OFF", "> ENV 1", "> ENV 2", "> ENV 3", "> ENV 4" }));
+    ui.trig->setTooltip ("Trig: fires an envelope at the start of every cycle (STEPS: every step).");
+    for (auto* c : { static_cast<juce::Component*> (ui.mode), static_cast<juce::Component*> (ui.sync),
+                     static_cast<juce::Component*> (ui.clock), static_cast<juce::Component*> (ui.trig) })
+        ui.panel->addAndMakeVisible (c);
+
+    setupSmallLabel (ui.toLabel, "TO");
+    ui.toLabel.setJustificationType (juce::Justification::bottomLeft);
+    ui.toLabel.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 9.5f, juce::Font::plain));
+    ui.panel->addAndMakeVisible (ui.toLabel);
+    fillModTargetMenu (ui.to);
+    ui.to.setTooltip ("What " + name + " (X output) moves. Amount is a share of that knob's range. "
+                      "Both outputs X and Y are also MOD sources.");
+    const Param targetParam = p.target;
+    ui.to.onChange = [this, &ui, targetParam]
+    {
+        if (auto* param = state.getParameter (spec (targetParam).id))
+        {
+            param->beginChangeGesture();
+            param->setValueNotifyingHost (toNormalised (spec (targetParam), static_cast<float> (ui.to.getSelectedId() - 1)));
+            param->endChangeGesture();
+        }
+    };
+    ui.panel->addAndMakeVisible (ui.to);
+    ui.toStep = std::make_unique<StepButtons> (ui.to, "target");
+    ui.panel->addAndMakeVisible (*ui.toStep);
+
+    ui.rate   = &addKnob (*ui.panel, p.rate, "Rate", 26);
+    ui.div    = &addKnob (*ui.panel, p.div, "Division", 26);
+    ui.shape  = &addKnob (*ui.panel, p.shape, "Shape", 24);
+    ui.morph  = &addKnob (*ui.panel, p.morph, "Y Phase", 24);
+    ui.length = &addKnob (*ui.panel, p.length, "Length", 22);
+    ui.amount = &addKnob (*ui.panel, p.amount, "Amount", 26);
+
+    ui.steps = std::make_unique<StepSliders> (state, p.steps);
+    ui.panel->addAndMakeVisible (*ui.steps);
+
+    for (auto* label : { &ui.xLabel, &ui.yLabel })
+    {
+        setupSmallLabel (*label, label == &ui.xLabel ? "X" : "Y");
+        ui.panel->addAndMakeVisible (*label);
+    }
+    ui.ledX.setTooltip (name + " X output (MOD source " + name + " X)");
+    ui.ledY.setTooltip (name + " Y output (MOD source " + name + " Y)");
+    ui.panel->addAndMakeVisible (ui.ledX);
+    ui.panel->addAndMakeVisible (ui.ledY);
+
+    updateLfoPanel (l);
+}
+
+void MainPanel::layoutLfo (std::size_t l)
+{
+    auto& ui = lfoUi[l];
+    auto area = ui.panel->getContentArea();
+
+    // Otsikkorivi: nimen perään Mode, oikealta X/Y-LEDit, Trig, Clock (STEPS) ja Sync.
+    auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
+                              .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
+    auto modeRow = titleRow;
+    ui.mode->setBounds (modeRow.withTrimmedLeft (52).withWidth (66));
+    titleRow.removeFromLeft (52 + 66 + 8);
+    for (auto* pair : { &ui.yLabel, &ui.xLabel })
+    {
+        auto& led = (pair == &ui.yLabel) ? ui.ledY : ui.ledX;
+        led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
+        pair->setBounds (titleRow.removeFromRight (10));
+        titleRow.removeFromRight (2);
+    }
+    titleRow.removeFromRight (6);
+    ui.trig->setBounds (titleRow.removeFromRight (64));
+    titleRow.removeFromRight (4);
+    ui.sync->setBounds (titleRow.removeFromRight (44));
+    titleRow.removeFromRight (4);
+    ui.clock->setBounds (titleRow.removeFromRight (70));
+
+    // Vasemmalla TO-valikko.
+    auto menu = area.removeFromLeft (envMenuWidth);
+    menu = menu.withSizeKeepingCentre (menu.getWidth(), 30);
+    auto labelRow = menu.removeFromTop (11);
+    ui.toStep->setBounds (labelRow.removeFromRight (stepButtonsWidth).withTrimmedTop (-1));
+    ui.toLabel.setBounds (labelRow);
+    ui.to.setBounds (menu.removeFromTop (19));
+    area.removeFromLeft (4);
+
+    // Oikealle Amount, sitten Rate/Division, Shape, (Morph | Length + askeleet).
+    const int slot = 62;
+    auto place = [] (Knob* knob, juce::Rectangle<int> cell)
+    {
+        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (cell.getWidth() + 4, knob->getPreferredWidth()), knob->getPreferredHeight()));
+    };
+    place (ui.amount, area.removeFromRight (slot));
+    auto rateCell = area.removeFromLeft (slot);
+    place (ui.rate, rateCell);
+    place (ui.div, rateCell);
+    place (ui.shape, area.removeFromLeft (slot));
+    auto morphCell = area.removeFromLeft (slot);
+    place (ui.morph, morphCell);
+    place (ui.length, morphCell);
+    area.removeFromLeft (4);
+    area.removeFromRight (6);
+    ui.steps->setBounds (area.withSizeKeepingCentre (juce::jmin (area.getWidth(), 8 * 18), juce::jmin (area.getHeight(), 56)));
+}
+
+void MainPanel::updateLfoPanel (std::size_t l)
+{
+    auto& ui = lfoUi[l];
+    const auto& p = lfoParams[l];
+    auto real = [this] (Param param) { return toRealValue (spec (param), state.getRawParameterValue (spec (param).id)->load()); };
+
+    const int mode = juce::jlimit (0, 3, juce::roundToInt (real (p.mode)));
+    const int sync = juce::roundToInt (real (p.sync));
+    if (mode != ui.lastMode || sync != ui.lastSync)
+    {
+        ui.lastMode = mode;
+        ui.lastSync = sync;
+        const bool steps = mode == lfoSteps;
+        ui.shape->setDisplayName (lfoKnobNames[mode][0]);
+        if (lfoKnobNames[mode][1] != nullptr)
+            ui.morph->setDisplayName (lfoKnobNames[mode][1]);
+        ui.morph->setVisible (! steps);
+        ui.length->setVisible (steps);
+        ui.steps->setVisible (steps);
+        ui.clock->setVisible (steps);
+        ui.rate->setVisible (sync == 0);
+        ui.div->setVisible (sync != 0);
+    }
+
+    // STEPS ulkoisella kellolla: Rate/Division ei vaikuta -> himmeänä.
+    const bool external = mode == lfoSteps && juce::roundToInt (real (p.clock)) != lfoClockRate;
+    ui.rate->setInactive (external, "Not used: STEPS is clocked by " + ui.clock->getButtonText() + ".");
+    ui.div->setInactive (external, "Not used: STEPS is clocked by " + ui.clock->getButtonText() + ".");
+
+    auto& meters = processorRef.uiMeters;
+    ui.ledX.setBrightness (0.5f + 0.5f * meters.lfoX[l].load());
+    ui.ledY.setBrightness (mode == lfoSteps ? meters.lfoY[l].load() : 0.5f + 0.5f * meters.lfoY[l].load());
+    if (mode == lfoSteps)
+        ui.steps->setState (meters.lfoStep[l].load(), juce::jlimit (1, numLfoSteps, juce::roundToInt (real (p.length))));
+
+    // Himmeä, jos LFO ei ohjaa mitään (ei kohdetta, ei Trigiä, ei MOD-lähteenä).
+    const bool hasTarget = juce::roundToInt (real (p.target)) != 0 && std::abs (real (p.amount)) > 0.0f;
+    const bool hasTrig = juce::roundToInt (real (p.trig)) != 0;
+    bool usedAsSource = false;
+    const int sx = l == 0 ? modLfo1X : modLfo2X;
+    for (const auto& slot : modSlotParams)
+    {
+        const int from = juce::roundToInt (real (slot.from));
+        usedAsSource = usedAsSource || from == sx || from == sx + 1;
+    }
+    ui.panel->setInactive (! hasTarget && ! hasTrig && ! usedAsSource,
+                           "LFO " + juce::String (static_cast<int> (l) + 1)
+                           + " does nothing yet: pick a target (TO), set Trig, or use it as a MOD source (X / Y).");
+}
+
+void MainPanel::showFeedback (std::size_t k)
+{
+    // Valittu polku näkyviin (molemmat toimivat aina; vain näkymä vaihtuu, I-097).
+    shownFeedback = k;
+    for (std::size_t i = 0; i < feedbackUi.size(); ++i)
+    {
+        const bool visible = i == k;
+        auto& ui = feedbackUi[i];
+        for (auto* led : ui.sourceLeds) if (led != nullptr) led->setVisible (visible);
+        for (auto* led : ui.destLeds)   if (led != nullptr) led->setVisible (visible);
+        for (juce::Component* c : { static_cast<juce::Component*> (&ui.sourceLabel), static_cast<juce::Component*> (&ui.destLabel),
+                                    static_cast<juce::Component*> (ui.source), static_cast<juce::Component*> (ui.dest),
+                                    static_cast<juce::Component*> (ui.amount),
+                                    static_cast<juce::Component*> (&feedbackLiveButtons[i]),
+                                    static_cast<juce::Component*> (&feedbackSoloButtons[i]),
+                                    static_cast<juce::Component*> (&feedbackMuteButtons[i]) })
+            if (c != nullptr)
+                c->setVisible (visible);
+        feedbackSelectButtons[i].setToggleState (visible, juce::dontSendNotification);
     }
 }
 
 void MainPanel::syncModSlots()
 {
-    // Envelopet: valikko parametrin mukaan ja LED tason mukaan.
+    auto real = [this] (Param p)
+    {
+        return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
+    };
+
+    // Envelopet: valikko parametrin mukaan, LED tason mukaan, moodin nupit ja nimet.
     for (std::size_t e = 0; e < envUi.size(); ++e)
     {
         auto& ui = envUi[e];
-        const int to = juce::roundToInt (toRealValue (spec (envelopeParams[e].target),
-                                                      state.getRawParameterValue (spec (envelopeParams[e].target).id)->load()));
+        const auto& params = envelopeParams[e];
+        const int to = juce::roundToInt (real (params.target));
         const int toId = (to >= 0 && to < numModTargets) ? to + 1 : 1;
         if (ui.to.getSelectedId() != toId)
             ui.to.setSelectedId (toId, juce::dontSendNotification);
-        ui.led.setBrightness (processorRef.uiMeters.envValue[e].load());
+        const float level = processorRef.uiMeters.envValue[e].load();
+        ui.led.setBrightness (level);
+        envTabLeds[e].setBrightness (level);
+
+        const int mode = juce::jlimit (0, 3, juce::roundToInt (real (params.mode)));
+        if (mode != ui.lastMode && ui.timeKnobs[0] != nullptr)
+        {
+            ui.lastMode = mode;
+            for (std::size_t k = 0; k < ui.timeKnobs.size(); ++k)
+            {
+                const char* knobName = envKnobNames[mode][k];
+                ui.timeKnobs[k]->setVisible (knobName != nullptr);
+                if (knobName != nullptr)
+                    ui.timeKnobs[k]->setDisplayName (knobName);
+            }
+            layoutEnvelope (e);
+        }
+
+        if (ui.mute.getToggleState() != processorRef.envMute[e].load())
+            ui.mute.setToggleState (processorRef.envMute[e].load(), juce::dontSendNotification);
+
+        // Himmeä, jos envelope ei ohjaa mitään (ei kohdetta eikä MOD-lähteenä).
+        bool usedAsSource = false;
+        for (const auto& slot : modSlotParams)
+            usedAsSource = usedAsSource || juce::roundToInt (real (slot.from)) == envModSource (static_cast<int> (e));
+        ui.panel->setInactive (to == 0 && ! usedAsSource,
+                               "ENV " + juce::String (static_cast<int> (e) + 1)
+                               + " does nothing yet: pick a target (TO) or use it as a MOD source.");
+        if (! ui.panel->isVisible())
+            envTabButtons[e].setAlpha (to == 0 && ! usedAsSource ? Hints::dimAlpha (0.5f) : 1.0f);
+    }
+
+    for (std::size_t l = 0; l < lfoUi.size(); ++l)
+    {
+        auto& ui = lfoUi[l];
+        const int to = juce::roundToInt (real (lfoParams[l].target));
+        const int toId = (to >= 0 && to < numModTargets) ? to + 1 : 1;
+        if (ui.to.getSelectedId() != toId)
+            ui.to.setSelectedId (toId, juce::dontSendNotification);
+        const int mode = juce::roundToInt (real (lfoParams[l].mode));
+        const int sync = juce::roundToInt (real (lfoParams[l].sync));
+        updateLfoPanel (l);
+        if (mode != ui.lastMode || sync != ui.lastSync)
+            layoutLfo (l);
     }
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
@@ -2252,14 +2734,9 @@ void MainPanel::syncModSlots()
         auto& ui = modUi[k];
         const auto& slot = modSlotParams[k];
 
-        auto index = [this] (Param p)
-        {
-            return juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load()));
-        };
-
         // Varattu ("-") tai tuntematon arvo näytetään NONE:na.
-        const int from = index (slot.from);
-        const int to = index (slot.to);
+        const int from = juce::roundToInt (real (slot.from));
+        const int to = juce::roundToInt (real (slot.to));
         const int fromId = (from >= 0 && from < numModSources) ? from + 1 : 1;
         const int toId = (to >= 0 && to < numModTargets) ? to + 1 : 1;
         if (ui.from.getSelectedId() != fromId)
@@ -2273,6 +2750,15 @@ void MainPanel::syncModSlots()
         ui.led.setBrightness (active ? juce::jlimit (0.0f, 1.0f, 0.5f + 0.5f * v) : 0.0f);
     }
 
+    // Feedbackin A | B -valitsin: piste kirjaimen perään, kun polku on päällä (Amount > 0).
+    for (std::size_t k = 0; k < feedbackSelectButtons.size(); ++k)
+    {
+        const bool activePath = real (k == 0 ? Param::fbAAmount : Param::fbBAmount) > 0.0f && processorRef.isFeedbackActive (k);
+        const juce::String text = juce::String (k == 0 ? "A" : "B") + (activePath ? juce::String (" *") : juce::String());
+        if (feedbackSelectButtons[k].getButtonText() != text)
+            feedbackSelectButtons[k].setButtonText (text);
+    }
+
     // Moduloitujen nuppien renkaat: sama laskenta kuin äänisäikeessä
     // (perusasento + Amount × pehmennetty lähde), rajattuna 0–1.
     std::array<float, static_cast<std::size_t> (Param::count)> offsets {};
@@ -2280,10 +2766,6 @@ void MainPanel::syncModSlots()
     for (std::size_t k = 0; k < modSlotParams.size(); ++k)
     {
         const auto& slot = modSlotParams[k];
-        auto real = [this] (Param p)
-        {
-            return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
-        };
         const int source = juce::roundToInt (real (slot.from));
         const Param target = modTargetParam (juce::roundToInt (real (slot.to)));
         if (source == modNone || target == Param::count)
@@ -2294,22 +2776,20 @@ void MainPanel::syncModSlots()
         modulated[t] = true;
     }
 
-    // Envelopejen suorat kohteet samalla tavalla.
-    for (std::size_t e = 0; e < envelopeParams.size(); ++e)
+    // Envelopejen ja LFO:jen suorat kohteet samalla tavalla.
+    auto addDirect = [&] (Param targetParam, Param amountParam, float value)
     {
-        const auto& params = envelopeParams[e];
-        auto real = [this] (Param p)
-        {
-            return toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load());
-        };
-        const Param target = modTargetParam (juce::roundToInt (real (params.target)));
+        const Param target = modTargetParam (juce::roundToInt (real (targetParam)));
         if (target == Param::count)
-            continue;
-
+            return;
         const auto t = static_cast<std::size_t> (target);
-        offsets[t] += real (params.amount) / 100.0f * processorRef.uiMeters.envValue[e].load();
+        offsets[t] += real (amountParam) / 100.0f * value;
         modulated[t] = true;
-    }
+    };
+    for (std::size_t e = 0; e < envelopeParams.size(); ++e)
+        addDirect (envelopeParams[e].target, envelopeParams[e].amount, processorRef.uiMeters.envValue[e].load());
+    for (std::size_t l = 0; l < lfoParams.size(); ++l)
+        addDirect (lfoParams[l].target, lfoParams[l].amount, processorRef.uiMeters.lfoX[l].load());
 
     for (std::size_t p = 0; p < knobForParam.size(); ++p)
     {
@@ -2320,6 +2800,14 @@ void MainPanel::syncModSlots()
         const float base = state.getRawParameterValue (paramTable[p].id)->load();
         knob->setModulation (modulated[p] ? juce::jlimit (0.0f, 1.0f, base + offsets[p]) : -1.0f);
         modulatedLastFrame[p] = modulated[p];
+    }
+
+    // FM MODE porrastettuna kohteena (I-100): hetkellinen tyyppi vihreällä kehyksellä.
+    {
+        const auto fm = static_cast<std::size_t> (Param::fmMode);
+        const float base = state.getRawParameterValue (paramTable[fm].id)->load();
+        fmModeSwitch->setLiveIndex (modulated[fm]
+            ? juce::roundToInt (toRealValue (spec (Param::fmMode), juce::jlimit (0.0f, 1.0f, base + offsets[fm]))) : -1);
     }
 
     updateWaveDisplays (offsets);
@@ -2343,5 +2831,13 @@ void MainPanel::updateWaveDisplays (const std::array<float, static_cast<std::siz
         const bool live = ui.liveButton.getToggleState();
         ui.display.setShapes (values (params.shape, false), values (params.skew, false),
                               values (params.shape, live), values (params.skew, live));
+    }
+
+    // SQR-välilehti (I-117): kantti, jonka Skew = pulssinleveys (50 % = symmetrinen).
+    {
+        const float base = state.getRawParameterValue (spec (Param::pulseWidth).id)->load();
+        const float live = juce::jlimit (0.0f, 1.0f, base + offsets[static_cast<std::size_t> (Param::pulseWidth)]);
+        auto skewOf = [] (float normalised) { return 2.0f * toRealValue (spec (Param::pulseWidth), normalised) / 100.0f - 1.0f; };
+        pulseDisplay.setShapes (1.0f, skewOf (base), 1.0f, skewOf (live));
     }
 }

@@ -7,12 +7,14 @@
 class AvaruusradioProcessor;
 
 // -----------------------------------------------------------------------------
-// MAIN-välilehti: paneelit signaalivirran mukaan (v3-mockupin asettelu,
-// ilman vielä toteuttamattomia v2/v3-osioita).
+// MAIN-välilehti: paneelit signaalivirran mukaan.
 //
-//   Ylärivi:     DRIFT · CONTROL · OSCILLATORS · MIDI · OUTPUT
-//   Logiikka:    GATE A · GATE B · REGISTER
-//   Alarivi:     FEEDBACK A · FEEDBACK B
+// Versio 3 (29.11.2026, M-50):
+//   Ylärivi:     DRIFT · CONTROL · OSCILLATORS · OUTPUT
+//   Logiikka:    GATE A · GATE B · REGISTER · TUNER
+//   Rivi 3:      FEEDBACK (A|B) · TRIGGER · WAVES (SQR|1|2) · MIDI
+//   Rivi 4:      MOD (1 + 2) · ENV (1|2) · ENV (3|4)
+//   Rivi 5:      LFO 1 · LFO 2 (Morph tulee tähän buildissa 2)
 // -----------------------------------------------------------------------------
 class MainPanel final : public juce::Component,
                         private juce::Timer
@@ -110,10 +112,16 @@ private:
     Panel gateB      { "GATE B" };
     Panel shiftRegister { "REGISTER  8 BIT" };
     Panel tunerPanel { "TUNER" };
-    Panel feedbackA  { "FEEDBACK A" };
+    // v3 (I-097): Feedback A ja B yhdessä paneelissa, A | B -valitsin otsikossa.
+    // feedbackB jää vain nimeksi (ei näkyvissä); molemmat polut ovat feedbackA-paneelissa.
+    Panel feedbackA  { "FEEDBACK" };
     Panel feedbackB  { "FEEDBACK B" };
+    std::array<juce::TextButton, 2> feedbackSelectButtons;
+    std::size_t shownFeedback = 0;
+    void showFeedback (std::size_t k);
 
-    // --- Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36) ---------------------------------
+    // --- Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36; v3: yhteinen MOD-paneeli, I-103) ----
+    Panel modPanel   { "" };
     Panel mod1Panel  { "MOD 1" };
     Panel mod2Panel  { "MOD 2" };
 
@@ -123,7 +131,10 @@ private:
     Panel wavesPanel { "WAVES" };
     std::array<juce::TextButton, numWaveBlocks> waveSelectButtons;
     std::size_t shownWave = 0;
-    void showWave (std::size_t w);
+    void showWave (std::size_t w);   // v3: numWaveBlocks = SQR-välilehti (Pulse Width, I-117)
+    juce::TextButton sqrSelectButton { "SQR" };
+    Knob* pulseWidthKnob = nullptr;
+    WaveDisplay pulseDisplay;
     struct WaveUi
     {
         Panel* panel = nullptr;
@@ -148,13 +159,47 @@ private:
     };
     std::array<ModUi, numModSlots> modUi;
 
-    // --- Envelopet ENV 1 DECAY / ENV 2 AHD (v2 askel 2) ---------------------------
-    Panel env1Panel { "ENV 1 DECAY" };
-    Panel env2Panel { "ENV 2 AHD" };
+    // --- Envelopet (v3, I-102): kaksi paneelia, kummassakin kaksi välilehteä ------------
+    // envContainers[0] = ENV 1 | 2, [1] = ENV 3 | 4. Envelopejen omat (kehyksettömät)
+    // alipaneelit ovat konttien päällä; vain valittu näkyy.
+    std::array<Panel, 2> envContainers { Panel ("ENV"), Panel ("ENV") };
+    std::array<Panel, numEnvelopes> envPanels { Panel (""), Panel (""), Panel (""), Panel ("") };
+    std::array<juce::TextButton, numEnvelopes> envTabButtons;
+    std::array<Led, numEnvelopes> envTabLeds;       // piilossa olevan välilehden aktiivisuus
+    std::array<std::size_t, 2> shownEnv { 0, 2 };
+    void showEnvelope (std::size_t e);
+    juce::Component* visibleTarget (juce::Component* c);   // piilossa oleva envelope -> sen kontti
 
-    // FLEX-paikka (M-40, M-42): varattu v2:een, sisältö päätetään myöhemmin (nuotti E0).
-    // 23.11.2026: näkyvä nimi FLEX -> AUTOMATA (väliaikainen ratkaisu v2:een, M-46).
-    Panel flexPanel { "AUTOMATA" };
+    // TRIGGER-paneeli (v3, I-104): AUTOMATA siirtyi FLEX-paikasta omaan paneeliinsa.
+    Panel flexPanel { "TRIGGER  /  AUTOMATA" };
+
+    // --- LFO 1 / LFO 2 (v3, I-103, I-105) ----------------------------------------------
+    struct LfoUi
+    {
+        Panel* panel = nullptr;
+        ChoiceCycleButton* mode = nullptr;
+        ChoiceCycleButton* sync = nullptr;
+        ChoiceCycleButton* clock = nullptr;
+        ChoiceCycleButton* trig = nullptr;
+        juce::Label toLabel;
+        juce::ComboBox to;
+        std::unique_ptr<StepButtons> toStep;
+        Knob* rate = nullptr;
+        Knob* div = nullptr;
+        Knob* shape = nullptr;
+        Knob* morph = nullptr;
+        Knob* length = nullptr;
+        Knob* amount = nullptr;
+        std::unique_ptr<StepSliders> steps;
+        Led ledX, ledY;
+        juce::Label xLabel, yLabel;
+        int lastMode = -1, lastSync = -1;
+    };
+    std::array<Panel, numLfos> lfoPanels { Panel ("LFO 1"), Panel ("LFO 2") };
+    std::array<LfoUi, numLfos> lfoUi;
+    void setupLfo (std::size_t l);
+    void layoutLfo (std::size_t l);
+    void updateLfoPanel (std::size_t l);
     CellRow flexCells;
     std::array<Knob*, 4> flexKnobs {};                 // Rule, Clock, Div, Trig
     juce::TextButton flexStepButton { "STEP" }, flexSeedButton { "SEED" };
@@ -169,9 +214,13 @@ private:
         juce::Label toLabel;
         juce::ComboBox to;                         // kohde (sama lista kuin MOD To)
         std::unique_ptr<StepButtons> toStep;       // < > -selaus (I-094)
-        std::vector<Knob*> knobs;                  // aikanupit (+ Random) ja Amount
+        std::array<Knob*, 4> timeKnobs {};         // Attack, Hold, Decay, Random (moodin mukaan)
+        Knob* amount = nullptr;
+        ChoiceCycleButton* mode = nullptr;         // DECAY / AHD / LOOP / BOUNCE
         juce::TextButton trig { "TRIG" };          // käsilaukaisu (I-076)
+        juce::TextButton mute { "M" };             // I-108
         Led led;                                   // envelopen taso
+        int lastMode = -1;
     };
     std::array<EnvUi, numEnvelopes> envUi;
     void setupEnvelope (std::size_t e);
@@ -215,12 +264,13 @@ private:
     // Kohteen korostus valintanuppia käännettäessä (I-093): nämä parametrit ja
     // viimeksi nähdyt arvot. activeScanGlow >= choiceGlowBase = choiceGlowParams[i].
     static constexpr int choiceGlowBase = 100;
-    static constexpr std::array<Param, 12> choiceGlowParams {
+    static constexpr std::array<Param, 16> choiceGlowParams {
         Param::dacPitchTarget, Param::regClock, Param::regData, Param::flexClock,
         Param::gateAIn1, Param::gateAIn2, Param::gateBIn1, Param::gateBIn2,
-        Param::mod1To, Param::mod2To, Param::env1Target, Param::env2Target };
-    std::array<float, 12> choiceLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
-                                             -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+        Param::mod1To, Param::mod2To, Param::env1Target, Param::env2Target,
+        Param::env3Target, Param::env4Target, Param::lfo1Target, Param::lfo2Target };
+    std::array<float, 16> choiceLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+                                             -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
     int activeScanGlow = -1;
     // I-074: hiiri skannausnupin päällä (0 = Tap, 1 = FB A Src, 2 = FB A Dst,
     // 3 = FB B Src, 4 = FB B Dst, -1 = ei) -> hehku jo ennen kääntämistä.
@@ -230,11 +280,12 @@ private:
     std::vector<std::pair<juce::Component*, float>> scanGlowTargets;
 
     // Reitityksen korostus (v2 viimeistely): hiiri modulaattoripaneelin päällä
-    // (0 = MOD 1, 1 = MOD 2, 2 = ENV 1, 3 = ENV 2, 4 = AUTOMATA) -> sen lähde ja
+    // (0 = MOD 1, 1 = MOD 2, 2–5 = ENV 1–4, 6 = TRIGGER, 7–8 = LFO 1–2) -> sen lähde ja
     // kohde hehkuvat vihreinä; hiiri moduloidun nupin päällä -> sitä moduloivat
     // paneelit hehkuvat. activeScanGlow = routeGlowBase + paneeli / routeKnobGlow.
     static constexpr int routeGlowBase = 200;
     static constexpr int routeKnobGlow = 300;
+    static constexpr int numRoutePanels = 9;
     int hoveredRoutePanel = -1;
     Param hoveredKnobParam = Param::count;
     Panel* routePanelAt (int index);
@@ -258,6 +309,8 @@ private:
     void paintChain (juce::Graphics&);
     std::array<ChoiceSwitch*, numOscillators> rangeSwitches {};
     std::array<ChoiceCycleButton*, numOscillators> waveButtons {};   // SQR / W1 / W2
+    std::array<LockToggle*, numOscillators> lockToggles {};          // v3: virityslukko (I-091)
+    juce::OwnedArray<LockToggle> lockToggleOwner;
     std::array<Knob*, numOscillators - 1> depthKnobs {};
 
     ChoiceSwitch* gateMode = nullptr;
@@ -342,8 +395,9 @@ private:
     static constexpr int topRowHeight = 180;
     static constexpr int logicRowHeight = 110;
     static constexpr int feedbackRowHeight = 100;
+    static constexpr int modulationRowHeight = 109;   // v3: rivit 4 ja 5
     static constexpr int rowGap = 8;   // rivien väli (vaakasuunnassa UiTheme::gap)
-    juce::Rectangle<int> modulationRow;   // v2: MOD/ENV-paneelien paikka
+    juce::Rectangle<int> modulationRow;   // v2: MOD/ENV-paneelien paikka (v3: rivit 4–5)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainPanel)
 };

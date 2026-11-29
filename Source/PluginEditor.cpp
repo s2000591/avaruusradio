@@ -5,6 +5,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     : AudioProcessorEditor (p),
       processorRef (p),
       mainPanel (p),
+      mixerPage (p),
       genericEditor (p)
 {
     // Oma ulkoasu kaikille tämän editorin komponenteille.
@@ -125,13 +126,15 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     allTabButton.setTooltip ("All parameters as a plain list");
 
     // Välilehdet: radio-ryhmä = vain yksi kerrallaan valittuna.
-    for (auto* tab : { &mainTabButton, &flowTabButton, &guideTabButton, &allTabButton })
+    mixerTabButton.setTooltip ("Mixer: a level for each oscillator (after Tap)");
+    for (auto* tab : { &mainTabButton, &mixerTabButton, &flowTabButton, &guideTabButton, &allTabButton })
     {
         tab->setClickingTogglesState (true);
         tab->setRadioGroupId (1);
         content.addAndMakeVisible (tab);
     }
     mainTabButton.onClick = [this] { showTab (Tab::main); };
+    mixerTabButton.onClick = [this] { showTab (Tab::mixer); };
     flowTabButton.onClick = [this] { showTab (Tab::flow); };
     allTabButton.onClick  = [this] { showTab (Tab::all); };
     flowTabButton.setTooltip ("Signal flow: how the parts connect");
@@ -141,6 +144,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     content.addAndMakeVisible (mainPanel);
     content.addChildComponent (genericEditor);   // piilossa, kunnes ALL valitaan
     content.addChildComponent (flowDiagram);
+    content.addChildComponent (mixerPage);
     content.addChildComponent (guidePage);
     mainTabButton.setToggleState (true, juce::dontSendNotification);
 
@@ -209,6 +213,7 @@ void AvaruusradioEditor::layoutContent()
     allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     guideTabButton.setBounds (header.removeFromRight (60).reduced (0, 4));
     flowTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
+    mixerTabButton.setBounds (header.removeFromRight (60).reduced (0, 4));
     mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     header.removeFromRight (24);
     limitLed.setBounds (header.removeFromRight (12).withSizeKeepingCentre (10, 10));
@@ -218,6 +223,7 @@ void AvaruusradioEditor::layoutContent()
     area.removeFromTop (gap);
 
     mainPanel.setBounds (area);
+    mixerPage.setBounds (area);
     genericEditor.setBounds (area);
     flowDiagram.setBounds (area);
     guidePage.setBounds (area);
@@ -281,6 +287,7 @@ void AvaruusradioEditor::loadPresetFile()
 void AvaruusradioEditor::showTab (Tab tab)
 {
     mainPanel.setVisible (tab == Tab::main);
+    mixerPage.setVisible (tab == Tab::mixer);
     flowDiagram.setVisible (tab == Tab::flow);
     guidePage.setVisible (tab == Tab::guide);
     genericEditor.setVisible (tab == Tab::all);

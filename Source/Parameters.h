@@ -165,11 +165,100 @@ namespace ParamIDs
 
     // Versio 2 viimeistely: ENV 2:n oma Tap-solu (I-098, 23.11.2026).
     inline constexpr const char* flexTap2       = "flexTap2";
+
+    // --- Versio 3 (29.11.2026, M-50, M-56) ------------------------------------------
+    // Envelopet: jokaisella Mode (DECAY / AHD / LOOP / BOUNCE) ja kaikki aikanupit.
+    // ENV 1:ltä puuttuivat Attack ja Hold, ENV 2:lta Random; ENV 3 ja 4 ovat uusia (I-102).
+    inline constexpr const char* env1Mode   = "env1Mode";
+    inline constexpr const char* env1Attack = "env1Attack";
+    inline constexpr const char* env1Hold   = "env1Hold";
+    inline constexpr const char* env2Mode   = "env2Mode";
+    inline constexpr const char* env2Random = "env2Random";
+    inline constexpr const char* env3Mode   = "env3Mode";
+    inline constexpr const char* env3Attack = "env3Attack";
+    inline constexpr const char* env3Hold   = "env3Hold";
+    inline constexpr const char* env3Decay  = "env3Decay";
+    inline constexpr const char* env3Random = "env3Random";
+    inline constexpr const char* env3Target = "env3Target";
+    inline constexpr const char* env3Amount = "env3Amount";
+    inline constexpr const char* env4Mode   = "env4Mode";
+    inline constexpr const char* env4Attack = "env4Attack";
+    inline constexpr const char* env4Hold   = "env4Hold";
+    inline constexpr const char* env4Decay  = "env4Decay";
+    inline constexpr const char* env4Random = "env4Random";
+    inline constexpr const char* env4Target = "env4Target";
+    inline constexpr const char* env4Amount = "env4Amount";
+
+    // LFO 1 ja LFO 2 (I-103, I-105): Mode CLASSIC / BEZIER / SWELL / STEPS.
+    // Shape ja Morph ovat moodikohtaisia (nimi vaihtuu moodin mukaan).
+    inline constexpr const char* lfo1Mode   = "lfo1Mode";
+    inline constexpr const char* lfo1Rate   = "lfo1Rate";
+    inline constexpr const char* lfo1Sync   = "lfo1Sync";
+    inline constexpr const char* lfo1Div    = "lfo1Div";
+    inline constexpr const char* lfo1Shape  = "lfo1Shape";
+    inline constexpr const char* lfo1Morph  = "lfo1Morph";
+    inline constexpr const char* lfo1Target = "lfo1Target";
+    inline constexpr const char* lfo1Amount = "lfo1Amount";
+    inline constexpr const char* lfo1Trig   = "lfo1Trig";
+    inline constexpr const char* lfo1Clock  = "lfo1Clock";
+    inline constexpr const char* lfo1Length = "lfo1Length";
+    inline constexpr const char* lfo1Step1  = "lfo1Step1";
+    inline constexpr const char* lfo1Step2  = "lfo1Step2";
+    inline constexpr const char* lfo1Step3  = "lfo1Step3";
+    inline constexpr const char* lfo1Step4  = "lfo1Step4";
+    inline constexpr const char* lfo1Step5  = "lfo1Step5";
+    inline constexpr const char* lfo1Step6  = "lfo1Step6";
+    inline constexpr const char* lfo1Step7  = "lfo1Step7";
+    inline constexpr const char* lfo1Step8  = "lfo1Step8";
+    inline constexpr const char* lfo2Mode   = "lfo2Mode";
+    inline constexpr const char* lfo2Rate   = "lfo2Rate";
+    inline constexpr const char* lfo2Sync   = "lfo2Sync";
+    inline constexpr const char* lfo2Div    = "lfo2Div";
+    inline constexpr const char* lfo2Shape  = "lfo2Shape";
+    inline constexpr const char* lfo2Morph  = "lfo2Morph";
+    inline constexpr const char* lfo2Target = "lfo2Target";
+    inline constexpr const char* lfo2Amount = "lfo2Amount";
+    inline constexpr const char* lfo2Trig   = "lfo2Trig";
+    inline constexpr const char* lfo2Clock  = "lfo2Clock";
+    inline constexpr const char* lfo2Length = "lfo2Length";
+    inline constexpr const char* lfo2Step1  = "lfo2Step1";
+    inline constexpr const char* lfo2Step2  = "lfo2Step2";
+    inline constexpr const char* lfo2Step3  = "lfo2Step3";
+    inline constexpr const char* lfo2Step4  = "lfo2Step4";
+    inline constexpr const char* lfo2Step5  = "lfo2Step5";
+    inline constexpr const char* lfo2Step6  = "lfo2Step6";
+    inline constexpr const char* lfo2Step7  = "lfo2Step7";
+    inline constexpr const char* lfo2Step8  = "lfo2Step8";
+
+    // TRIGGER-paneelin kohde (I-104): korvaa flexTrigTargetin, jonka listaan ei voinut
+    // lisätä ENV 3/4:ää (valintalistan pidentäminen siirtäisi tallennetut 0–1-arvot).
+    // Vanha tila muunnetaan latauksessa (stateVersion 2).
+    inline constexpr const char* trigDest   = "trigDest";
+
+    // Globaali pulssinleveys SQR-oskillaattoreille (I-117).
+    inline constexpr const char* pulseWidth = "pulseWidth";
+
+    // Oskillaattorin virityslukko (I-091): lukittu ei seuraa Tunea.
+    inline constexpr const char* osc1Lock   = "osc1Lock";
+    inline constexpr const char* osc2Lock   = "osc2Lock";
+    inline constexpr const char* osc3Lock   = "osc3Lock";
+    inline constexpr const char* osc4Lock   = "osc4Lock";
+    inline constexpr const char* osc5Lock   = "osc5Lock";
+    inline constexpr const char* osc6Lock   = "osc6Lock";
+
+    // MIXER-sivu (I-099): oskillaattorikohtaiset tasot (eivät MOD-kohteita).
+    inline constexpr const char* osc1Level  = "osc1Level";
+    inline constexpr const char* osc2Level  = "osc2Level";
+    inline constexpr const char* osc3Level  = "osc3Level";
+    inline constexpr const char* osc4Level  = "osc4Level";
+    inline constexpr const char* osc5Level  = "osc5Level";
+    inline constexpr const char* osc6Level  = "osc6Level";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
 // rakenne muuttuu niin, että vanhaa tilaa pitää muuntaa latauksessa.
-inline constexpr int stateVersion = 1;
+// 2 (v3, 29.11.2026): flexTrigTarget -> trigDest (muunnos applyStateXml:ssä).
+inline constexpr int stateVersion = 2;
 
 // -----------------------------------------------------------------------------
 // Parametritaulukko: AINOA paikka, jossa parametrit kuvataan.
@@ -251,10 +340,21 @@ inline constexpr int numFeedbackDests = 6;
 // ensimmäisen "-":n, jolloin vanhat tallennukset osoittavat yhä oikeaan kohtaan.
 inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
-inline constexpr int numModSources = 18;   // käytössä olevat (0 = NONE)
-inline constexpr int numModTargets = 37;
-inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
-inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+// v3 (29.11.2026): lähteet 18–23 (ENV 3/4, LFO X/Y) ja kohteet 37–46 lisätty varattuihin paikkoihin.
+inline constexpr int numModSources = 24;   // käytössä olevat (0 = NONE)
+inline constexpr int numModTargets = 47;
+inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|ENV 3|ENV 4|LFO 1 X|LFO 1 Y|LFO 2 X|LFO 2 Y|-|-|-|-|-|-|-|-";
+inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+
+// v3: envelopejen ja LFO:jen valinnat.
+inline constexpr const char* envModeChoices  = "DECAY|AHD|LOOP|BOUNCE";
+inline constexpr const char* lfoModeChoices  = "CLASSIC|BEZIER|SWELL|STEPS";
+inline constexpr const char* lfoDivChoices   = "8 BAR|4 BAR|2 BAR|1 BAR|1/2|1/4|1/8|1/16|1/4T|1/8T|1/16T";
+inline constexpr double lfoDivBeats[] { 32.0, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.25, 2.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0 };   // neljäsosina
+inline constexpr const char* lfoTrigChoices  = "OFF|ENV 1|ENV 2|ENV 3|ENV 4";
+inline constexpr const char* lfoClockChoices = "RATE|AUTOMATA|MIDI|GATE A|GATE B";
+inline constexpr const char* trigDestChoices = "OFF|ENV 1|ENV 2|ENV 3|ENV 4|ENV 1+2|ENV 3+4|RESET";
+enum TrigDest : int { trigOff = 0, trigEnv1, trigEnv2, trigEnv3, trigEnv4, trigEnv12, trigEnv34, trigReset };
 
 // TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
 inline constexpr const char* tapScanNames    = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|ALL";
@@ -395,6 +495,21 @@ enum class Param : std::size_t
     flexTap,
     flexTrigTarget,
     flexTap2,
+    // Versio 3
+    env1Mode, env1Attack, env1Hold,
+    env2Mode, env2Random,
+    env3Mode, env3Attack, env3Hold, env3Decay, env3Random, env3Target, env3Amount,
+    env4Mode, env4Attack, env4Hold, env4Decay, env4Random, env4Target, env4Amount,
+    lfo1Mode, lfo1Rate, lfo1Sync, lfo1Div, lfo1Shape, lfo1Morph, lfo1Target, lfo1Amount,
+    lfo1Trig, lfo1Clock, lfo1Length,
+    lfo1Step1, lfo1Step2, lfo1Step3, lfo1Step4, lfo1Step5, lfo1Step6, lfo1Step7, lfo1Step8,
+    lfo2Mode, lfo2Rate, lfo2Sync, lfo2Div, lfo2Shape, lfo2Morph, lfo2Target, lfo2Amount,
+    lfo2Trig, lfo2Clock, lfo2Length,
+    lfo2Step1, lfo2Step2, lfo2Step3, lfo2Step4, lfo2Step5, lfo2Step6, lfo2Step7, lfo2Step8,
+    trigDest,
+    pulseWidth,
+    osc1Lock, osc2Lock, osc3Lock, osc4Lock, osc5Lock, osc6Lock,
+    osc1Level, osc2Level, osc3Level, osc4Level, osc5Level, osc6Level,
     count
 };
 
@@ -638,6 +753,96 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     // vain Trig = ENV 1+2 -tilassa. Oletus LINK -> vanhat soundit ennallaan.
     { ParamIDs::flexTap2,       4, "Automata Tap 2",      0.0f, 16.0f,  8.0f,  1.0f, 0.0f,  "",  0.0f,
       "LINK|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16" },
+
+    // --- Versio 3 -----------------------------------------------------------------
+    // Envelopejen Mode (I-102): oletukset ENV 1 DECAY ja ENV 2 AHD -> vanhat soundit ennallaan.
+    // Uudet aikanupit samoilla alueilla kuin v2:n ENV 2. ENV 3/4: Target NONE -> ei vaikutusta.
+    //  id                     ver name             min      max       centre  step  default unit smoothing choices
+    { ParamIDs::env1Mode,      5, "Env 1 Mode",     0.0f,    3.0f,     1.5f,   1.0f, 0.0f,    "",   0.0f, envModeChoices },
+    { ParamIDs::env1Attack,    5, "Env 1 Attack",   0.0f,    5000.0f,  300.0f, 0.0f, 10.0f,   "ms", 0.0f },
+    { ParamIDs::env1Hold,      5, "Env 1 Hold",     0.0f,    5000.0f,  300.0f, 0.0f, 0.0f,    "ms", 0.0f },
+    { ParamIDs::env2Mode,      5, "Env 2 Mode",     0.0f,    3.0f,     1.5f,   1.0f, 1.0f,    "",   0.0f, envModeChoices },
+    { ParamIDs::env2Random,    5, "Env 2 Random",   0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.0f },
+    { ParamIDs::env3Mode,      5, "Env 3 Mode",     0.0f,    3.0f,     1.5f,   1.0f, 2.0f,    "",   0.0f, envModeChoices },
+    { ParamIDs::env3Attack,    5, "Env 3 Attack",   0.0f,    5000.0f,  300.0f, 0.0f, 400.0f,  "ms", 0.0f },
+    { ParamIDs::env3Hold,      5, "Env 3 Hold",     0.0f,    5000.0f,  300.0f, 0.0f, 0.0f,    "ms", 0.0f },
+    { ParamIDs::env3Decay,     5, "Env 3 Decay",    1.0f,    10000.0f, 300.0f, 0.0f, 1200.0f, "ms", 0.0f },
+    { ParamIDs::env3Random,    5, "Env 3 Random",   0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.0f },
+    { ParamIDs::env3Target,    5, "Env 3 Target",   0.0f,    63.0f,    31.5f,  1.0f, 0.0f,    "",   0.0f, modTargetChoices },
+    { ParamIDs::env3Amount,    5, "Env 3 Amount",   -100.0f, 100.0f,   0.0f,   0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::env4Mode,      5, "Env 4 Mode",     0.0f,    3.0f,     1.5f,   1.0f, 3.0f,    "",   0.0f, envModeChoices },
+    { ParamIDs::env4Attack,    5, "Env 4 Attack",   0.0f,    5000.0f,  300.0f, 0.0f, 10.0f,   "ms", 0.0f },
+    { ParamIDs::env4Hold,      5, "Env 4 Hold",     0.0f,    5000.0f,  300.0f, 0.0f, 400.0f,  "ms", 0.0f },
+    { ParamIDs::env4Decay,     5, "Env 4 Decay",    1.0f,    10000.0f, 300.0f, 0.0f, 250.0f,  "ms", 0.0f },
+    { ParamIDs::env4Random,    5, "Env 4 Random",   0.0f,    100.0f,   50.0f,  0.0f, 30.0f,   "%",  0.0f },
+    { ParamIDs::env4Target,    5, "Env 4 Target",   0.0f,    63.0f,    31.5f,  1.0f, 0.0f,    "",   0.0f, modTargetChoices },
+    { ParamIDs::env4Amount,    5, "Env 4 Amount",   -100.0f, 100.0f,   0.0f,   0.0f, 50.0f,   "%",  0.0f },
+
+    // LFO 1 / LFO 2 (I-103, I-105). Rate 0,01–40 Hz logaritminen (keskiarvo sqrt(0,01 × 40)).
+    // Shape / Morph 0–100 %: merkitys moodin mukaan (CLASSIC Shape + Y Phase, BEZIER Curve + Chaos,
+    // SWELL Swell + Tide, STEPS Glide). Target NONE -> ei vaikutusta.
+    { ParamIDs::lfo1Mode,      5, "LFO 1 Mode",     0.0f,    3.0f,     1.5f,   1.0f, 0.0f,    "",   0.0f, lfoModeChoices },
+    { ParamIDs::lfo1Rate,      5, "LFO 1 Rate",     0.01f,   40.0f,    0.6325f, 0.0f, 0.5f,   "Hz", 0.0f },
+    { ParamIDs::lfo1Sync,      5, "LFO 1 Sync",     0.0f,    1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, "FREE|SYNC" },
+    { ParamIDs::lfo1Div,       5, "LFO 1 Division", 0.0f,    10.0f,    5.0f,   1.0f, 3.0f,    "",   0.0f, lfoDivChoices },
+    { ParamIDs::lfo1Shape,     5, "LFO 1 Shape",    0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.0f },
+    { ParamIDs::lfo1Morph,     5, "LFO 1 Morph",    0.0f,    100.0f,   50.0f,  0.0f, 25.0f,   "%",  0.0f },
+    { ParamIDs::lfo1Target,    5, "LFO 1 Target",   0.0f,    63.0f,    31.5f,  1.0f, 0.0f,    "",   0.0f, modTargetChoices },
+    { ParamIDs::lfo1Amount,    5, "LFO 1 Amount",   -100.0f, 100.0f,   0.0f,   0.0f, 25.0f,   "%",  0.0f },
+    { ParamIDs::lfo1Trig,      5, "LFO 1 Trig",     0.0f,    4.0f,     2.0f,   1.0f, 0.0f,    "",   0.0f, lfoTrigChoices },
+    { ParamIDs::lfo1Clock,     5, "LFO 1 Clock",    0.0f,    4.0f,     2.0f,   1.0f, 0.0f,    "",   0.0f, lfoClockChoices },
+    { ParamIDs::lfo1Length,    5, "LFO 1 Length",   1.0f,    8.0f,     4.5f,   1.0f, 8.0f,    "",   0.0f },
+    { ParamIDs::lfo1Step1,     5, "LFO 1 Step 1",   -100.0f, 100.0f,   0.0f,   0.0f, 100.0f,  "%",  0.0f },
+    { ParamIDs::lfo1Step2,     5, "LFO 1 Step 2",   -100.0f, 100.0f,   0.0f,   0.0f, -50.0f,  "%",  0.0f },
+    { ParamIDs::lfo1Step3,     5, "LFO 1 Step 3",   -100.0f, 100.0f,   0.0f,   0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::lfo1Step4,     5, "LFO 1 Step 4",   -100.0f, 100.0f,   0.0f,   0.0f, -100.0f, "%",  0.0f },
+    { ParamIDs::lfo1Step5,     5, "LFO 1 Step 5",   -100.0f, 100.0f,   0.0f,   0.0f, 75.0f,   "%",  0.0f },
+    { ParamIDs::lfo1Step6,     5, "LFO 1 Step 6",   -100.0f, 100.0f,   0.0f,   0.0f, 0.0f,    "%",  0.0f },
+    { ParamIDs::lfo1Step7,     5, "LFO 1 Step 7",   -100.0f, 100.0f,   0.0f,   0.0f, -25.0f,  "%",  0.0f },
+    { ParamIDs::lfo1Step8,     5, "LFO 1 Step 8",   -100.0f, 100.0f,   0.0f,   0.0f, 25.0f,   "%",  0.0f },
+    { ParamIDs::lfo2Mode,      5, "LFO 2 Mode",     0.0f,    3.0f,     1.5f,   1.0f, 1.0f,    "",   0.0f, lfoModeChoices },
+    { ParamIDs::lfo2Rate,      5, "LFO 2 Rate",     0.01f,   40.0f,    0.6325f, 0.0f, 0.2f,   "Hz", 0.0f },
+    { ParamIDs::lfo2Sync,      5, "LFO 2 Sync",     0.0f,    1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, "FREE|SYNC" },
+    { ParamIDs::lfo2Div,       5, "LFO 2 Division", 0.0f,    10.0f,    5.0f,   1.0f, 2.0f,    "",   0.0f, lfoDivChoices },
+    { ParamIDs::lfo2Shape,     5, "LFO 2 Shape",    0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::lfo2Morph,     5, "LFO 2 Morph",    0.0f,    100.0f,   50.0f,  0.0f, 25.0f,   "%",  0.0f },
+    { ParamIDs::lfo2Target,    5, "LFO 2 Target",   0.0f,    63.0f,    31.5f,  1.0f, 0.0f,    "",   0.0f, modTargetChoices },
+    { ParamIDs::lfo2Amount,    5, "LFO 2 Amount",   -100.0f, 100.0f,   0.0f,   0.0f, 25.0f,   "%",  0.0f },
+    { ParamIDs::lfo2Trig,      5, "LFO 2 Trig",     0.0f,    4.0f,     2.0f,   1.0f, 0.0f,    "",   0.0f, lfoTrigChoices },
+    { ParamIDs::lfo2Clock,     5, "LFO 2 Clock",    0.0f,    4.0f,     2.0f,   1.0f, 0.0f,    "",   0.0f, lfoClockChoices },
+    { ParamIDs::lfo2Length,    5, "LFO 2 Length",   1.0f,    8.0f,     4.5f,   1.0f, 8.0f,    "",   0.0f },
+    { ParamIDs::lfo2Step1,     5, "LFO 2 Step 1",   -100.0f, 100.0f,   0.0f,   0.0f, -100.0f, "%",  0.0f },
+    { ParamIDs::lfo2Step2,     5, "LFO 2 Step 2",   -100.0f, 100.0f,   0.0f,   0.0f, -60.0f,  "%",  0.0f },
+    { ParamIDs::lfo2Step3,     5, "LFO 2 Step 3",   -100.0f, 100.0f,   0.0f,   0.0f, -20.0f,  "%",  0.0f },
+    { ParamIDs::lfo2Step4,     5, "LFO 2 Step 4",   -100.0f, 100.0f,   0.0f,   0.0f, 20.0f,   "%",  0.0f },
+    { ParamIDs::lfo2Step5,     5, "LFO 2 Step 5",   -100.0f, 100.0f,   0.0f,   0.0f, 60.0f,   "%",  0.0f },
+    { ParamIDs::lfo2Step6,     5, "LFO 2 Step 6",   -100.0f, 100.0f,   0.0f,   0.0f, 100.0f,  "%",  0.0f },
+    { ParamIDs::lfo2Step7,     5, "LFO 2 Step 7",   -100.0f, 100.0f,   0.0f,   0.0f, 40.0f,   "%",  0.0f },
+    { ParamIDs::lfo2Step8,     5, "LFO 2 Step 8",   -100.0f, 100.0f,   0.0f,   0.0f, -20.0f,  "%",  0.0f },
+
+    // TRIGGER-paneelin kohde (korvaa flexTrigTargetin, ks. ParamIDs). Parikohteissa
+    // (ENV 1+2, ENV 3+4) Tap 1 laukaisee ensimmäisen ja Tap 2 toisen (I-098).
+    { ParamIDs::trigDest,      5, "Trigger Dest",   0.0f,    7.0f,     3.5f,   1.0f, 0.0f,    "",   0.0f, trigDestChoices },
+
+    // Pulssinleveys (I-117): 50 % = alkuperäinen kantti -> vanhat soundit ennallaan.
+    // Rajattu 5–95 %:iin, ettei ääni katoa ääripäissä.
+    { ParamIDs::pulseWidth,    5, "Pulse Width",    5.0f,    95.0f,    50.0f,  0.0f, 50.0f,   "%",  0.05f },
+
+    // Virityslukko (I-091). Oletus OFF -> vanhat soundit ennallaan.
+    { ParamIDs::osc1Lock,      5, "Osc 1 Tune Lock", 0.0f,   1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, offOnChoices },
+    { ParamIDs::osc2Lock,      5, "Osc 2 Tune Lock", 0.0f,   1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, offOnChoices },
+    { ParamIDs::osc3Lock,      5, "Osc 3 Tune Lock", 0.0f,   1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, offOnChoices },
+    { ParamIDs::osc4Lock,      5, "Osc 4 Tune Lock", 0.0f,   1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, offOnChoices },
+    { ParamIDs::osc5Lock,      5, "Osc 5 Tune Lock", 0.0f,   1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, offOnChoices },
+    { ParamIDs::osc6Lock,      5, "Osc 6 Tune Lock", 0.0f,   1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, offOnChoices },
+
+    // Mikserin tasot (I-099): painottavat Tapin jälkeen. Oletus 100 % -> vanhat soundit ennallaan.
+    { ParamIDs::osc1Level,     5, "Osc 1 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
+    { ParamIDs::osc2Level,     5, "Osc 2 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
+    { ParamIDs::osc3Level,     5, "Osc 3 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
+    { ParamIDs::osc4Level,     5, "Osc 4 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
+    { ParamIDs::osc5Level,     5, "Osc 5 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
+    { ParamIDs::osc6Level,     5, "Osc 6 Level",    0.0f,    100.0f,   50.0f,  0.0f, 100.0f,  "%",  0.02f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -680,6 +885,16 @@ inline constexpr std::array<WaveBlockParams, numWaveBlocks> waveBlockParams {{
 inline constexpr std::array<Param, numOscillators> oscRangeParams {
     Param::oscRange,  Param::osc2Range, Param::osc3Range,
     Param::osc4Range, Param::osc5Range, Param::osc6Range
+};
+
+// v3: virityslukot (I-091) ja mikserin tasot (I-099) järjestyksessä 1–6.
+inline constexpr std::array<Param, numOscillators> oscLockParams {
+    Param::osc1Lock, Param::osc2Lock, Param::osc3Lock,
+    Param::osc4Lock, Param::osc5Lock, Param::osc6Lock
+};
+inline constexpr std::array<Param, numOscillators> oscLevelParams {
+    Param::osc1Level, Param::osc2Level, Param::osc3Level,
+    Param::osc4Level, Param::osc5Level, Param::osc6Level
 };
 
 // TAP-nupin valintakytkimet järjestyksessä OSC 1–6, ALL.
@@ -746,7 +961,9 @@ namespace GroupData
         Param::osc6Freq,  Param::osc6Range,
         Param::tune, Param::aliasMode, Param::fmMode,
         Param::osc1Wave, Param::osc2Wave, Param::osc3Wave,
-        Param::osc4Wave, Param::osc5Wave, Param::osc6Wave
+        Param::osc4Wave, Param::osc5Wave, Param::osc6Wave,
+        Param::pulseWidth,
+        Param::osc1Lock, Param::osc2Lock, Param::osc3Lock, Param::osc4Lock, Param::osc5Lock, Param::osc6Lock
     };
 
     inline constexpr Param waves[] { Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew };
@@ -776,12 +993,32 @@ namespace GroupData
 
     inline constexpr Param flex[] {
         Param::flexRule, Param::flexClock, Param::flexClockDiv, Param::flexTap, Param::flexTrigTarget,
-        Param::flexTap2
+        Param::flexTap2, Param::trigDest
     };
 
     inline constexpr Param envelopes[] {
         Param::env1Decay, Param::env1Random, Param::env1Target, Param::env1Amount,
-        Param::env2Attack, Param::env2Hold, Param::env2Decay, Param::env2Target, Param::env2Amount
+        Param::env2Attack, Param::env2Hold, Param::env2Decay, Param::env2Target, Param::env2Amount,
+        Param::env1Mode, Param::env1Attack, Param::env1Hold, Param::env2Mode, Param::env2Random,
+        Param::env3Mode, Param::env3Attack, Param::env3Hold, Param::env3Decay, Param::env3Random, Param::env3Target, Param::env3Amount,
+        Param::env4Mode, Param::env4Attack, Param::env4Hold, Param::env4Decay, Param::env4Random, Param::env4Target, Param::env4Amount
+    };
+
+    inline constexpr Param lfo1[] {
+        Param::lfo1Mode, Param::lfo1Rate, Param::lfo1Sync, Param::lfo1Div, Param::lfo1Shape, Param::lfo1Morph,
+        Param::lfo1Target, Param::lfo1Amount, Param::lfo1Trig, Param::lfo1Clock, Param::lfo1Length,
+        Param::lfo1Step1, Param::lfo1Step2, Param::lfo1Step3, Param::lfo1Step4,
+        Param::lfo1Step5, Param::lfo1Step6, Param::lfo1Step7, Param::lfo1Step8
+    };
+    inline constexpr Param lfo2[] {
+        Param::lfo2Mode, Param::lfo2Rate, Param::lfo2Sync, Param::lfo2Div, Param::lfo2Shape, Param::lfo2Morph,
+        Param::lfo2Target, Param::lfo2Amount, Param::lfo2Trig, Param::lfo2Clock, Param::lfo2Length,
+        Param::lfo2Step1, Param::lfo2Step2, Param::lfo2Step3, Param::lfo2Step4,
+        Param::lfo2Step5, Param::lfo2Step6, Param::lfo2Step7, Param::lfo2Step8
+    };
+
+    inline constexpr Param mixer[] {
+        Param::osc1Level, Param::osc2Level, Param::osc3Level, Param::osc4Level, Param::osc5Level, Param::osc6Level
     };
 
     inline constexpr Param output[] {
@@ -799,7 +1036,7 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 14> paramGroups {{
+inline constexpr std::array<ParamGroup, 17> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "waves",       "Waveforms",           GroupData::waves },
@@ -813,19 +1050,65 @@ inline constexpr std::array<ParamGroup, 14> paramGroups {{
     { "output",      "Output",              GroupData::output },
     { "modulation",  "Modulation",          GroupData::modulation },
     { "envelopes",   "Envelopes",           GroupData::envelopes },
-    { "flex",        "Automata",     GroupData::flex },
+    { "flex",        "Trigger (Automata)",  GroupData::flex },
+    { "lfo1",        "LFO 1",               GroupData::lfo1 },
+    { "lfo2",        "LFO 2",               GroupData::lfo2 },
+    { "mixer",       "Mixer",               GroupData::mixer },
 }};
 
 // -----------------------------------------------------------------------------
-// Envelopet (v2): ENV 1 DECAY (Attack = Hold = 0) ja ENV 2 AHD.
-// Param::count = ei parametria (DECAY-envelopella ei Attackia/Holdia, AHD:lla ei Randomia).
+// Envelopet (v3, I-102): neljä samanlaista, jokaisella Mode DECAY / AHD / LOOP / BOUNCE.
+// Laukaisunuotit (laukaisuoktaavi): C0, D0, F#0, G0 (MIDI 0, 2, 6, 7).
 // -----------------------------------------------------------------------------
-inline constexpr int numEnvelopes = 2;
-struct EnvelopeParams { Param attack, hold, decay, random, target, amount; int triggerNote; };
+inline constexpr int numEnvelopes = 4;
+enum EnvMode : int { envDecay = 0, envAhd, envLoop, envBounce };
+struct EnvelopeParams { Param mode, attack, hold, decay, random, target, amount; int triggerNote; const char* noteName; };
 inline constexpr std::array<EnvelopeParams, numEnvelopes> envelopeParams {{
-    { Param::count,      Param::count,    Param::env1Decay, Param::env1Random, Param::env1Target, Param::env1Amount, 0 },   // C0
-    { Param::env2Attack, Param::env2Hold, Param::env2Decay, Param::count,      Param::env2Target, Param::env2Amount, 2 },   // D0
+    { Param::env1Mode, Param::env1Attack, Param::env1Hold, Param::env1Decay, Param::env1Random, Param::env1Target, Param::env1Amount, 0, "C0" },
+    { Param::env2Mode, Param::env2Attack, Param::env2Hold, Param::env2Decay, Param::env2Random, Param::env2Target, Param::env2Amount, 2, "D0" },
+    { Param::env3Mode, Param::env3Attack, Param::env3Hold, Param::env3Decay, Param::env3Random, Param::env3Target, Param::env3Amount, 6, "F#0" },
+    { Param::env4Mode, Param::env4Attack, Param::env4Hold, Param::env4Decay, Param::env4Random, Param::env4Target, Param::env4Amount, 7, "G0" },
 }};
+
+// Mitkä envelopen nupit ovat käytössä kussakin moodissa ja niiden nimet (UI).
+// Järjestys: Attack, Hold, Decay, Random. nullptr = ei käytössä tässä moodissa.
+inline constexpr const char* envKnobNames[4][4] {
+    { nullptr,  nullptr, "Decay", "Random" },   // DECAY: huippu arvotaan (1 - Random)..1
+    { "Att",    "Hold",  "Decay", nullptr  },   // AHD
+    { "Rise",   "Hold",  "Fall",  "Random" },   // LOOP: kiertää itsestään, Random = huipun vaihtelu
+    { nullptr,  "Gap",   "Decay", "Damp"   },   // BOUNCE: pomppiva pallo
+};
+
+// -----------------------------------------------------------------------------
+// LFO 1 / LFO 2 (v3, I-103, I-105)
+// -----------------------------------------------------------------------------
+inline constexpr int numLfos = 2;
+inline constexpr int numLfoSteps = 8;
+enum LfoMode : int { lfoClassic = 0, lfoBezier, lfoSwell, lfoSteps };
+enum LfoClock : int { lfoClockRate = 0, lfoClockAutomata, lfoClockMidi, lfoClockGateA, lfoClockGateB };
+struct LfoParams
+{
+    Param mode, rate, sync, div, shape, morph, target, amount, trig, clock, length;
+    std::array<Param, numLfoSteps> steps;
+};
+inline constexpr std::array<LfoParams, numLfos> lfoParams {{
+    { Param::lfo1Mode, Param::lfo1Rate, Param::lfo1Sync, Param::lfo1Div, Param::lfo1Shape, Param::lfo1Morph,
+      Param::lfo1Target, Param::lfo1Amount, Param::lfo1Trig, Param::lfo1Clock, Param::lfo1Length,
+      {{ Param::lfo1Step1, Param::lfo1Step2, Param::lfo1Step3, Param::lfo1Step4,
+         Param::lfo1Step5, Param::lfo1Step6, Param::lfo1Step7, Param::lfo1Step8 }} },
+    { Param::lfo2Mode, Param::lfo2Rate, Param::lfo2Sync, Param::lfo2Div, Param::lfo2Shape, Param::lfo2Morph,
+      Param::lfo2Target, Param::lfo2Amount, Param::lfo2Trig, Param::lfo2Clock, Param::lfo2Length,
+      {{ Param::lfo2Step1, Param::lfo2Step2, Param::lfo2Step3, Param::lfo2Step4,
+         Param::lfo2Step5, Param::lfo2Step6, Param::lfo2Step7, Param::lfo2Step8 }} },
+}};
+
+// Shape- ja Morph-nuppien nimet moodin mukaan (UI). nullptr = ei käytössä.
+inline constexpr const char* lfoKnobNames[4][2] {
+    { "Shape", "Y Phase" },   // CLASSIC: sini > kolmio > saha > kantti; Y = sama aalto siirrettynä
+    { "Curve", "Chaos" },     // BEZIER: satunnaiset kaaret; Chaos vaihtelee kaarien pituutta
+    { "Swell", "Tide" },      // SWELL: päällekkäiset aallot; Tide = hidas voimakkuuden vaihtelu
+    { "Glide", nullptr },     // STEPS: liuku askelten välillä
+};
 
 constexpr bool isEveryParamInExactlyOneGroup()
 {
@@ -927,13 +1210,19 @@ inline constexpr std::array<ModSlotParams, numModSlots> modSlotParams {{
 // Lähteiden indeksit (modSourceChoices-järjestys).
 enum ModSource : int { modNone = 0, modOsc1, modOsc2, modOsc3, modOsc4, modOsc5, modOsc6,
                        modGateA, modGateB, modDac, modDriftX, modDriftY,
-                       modVelocity, modWheel, modAftertouch, modEnv1, modEnv2, modFlex };
+                       modVelocity, modWheel, modAftertouch, modEnv1, modEnv2, modFlex,
+                       modEnv3, modEnv4, modLfo1X, modLfo1Y, modLfo2X, modLfo2Y };
+
+// Envelopen MOD-lähdeindeksi (ENV 1–4).
+constexpr int envModSource (int e) { return e < 2 ? modEnv1 + e : modEnv3 + (e - 2); }
 
 // Kohdeindeksi -> parametri (modTargetChoices-järjestys). Param::count = ei kohdetta.
 inline constexpr std::array<Param, numModTargets> modTargetParams {
     Param::count, Param::frequency, Param::osc2Freq, Param::osc3Freq, Param::osc4Freq, Param::osc5Freq, Param::osc6Freq, Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56, Param::chaos, Param::tune, Param::fbASource, Param::fbADest, Param::fbAAmount, Param::fbBSource, Param::fbBDest, Param::fbBAmount, Param::tap, Param::oscLevel, Param::logicLevel, Param::dacLevel, Param::regLoop, Param::regSlew, Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift, Param::driftAmount,
     Param::wave1Shape, Param::wave1Skew, Param::wave2Shape, Param::wave2Skew,
-    Param::env1Amount, Param::env2Amount
+    Param::env1Amount, Param::env2Amount,
+    Param::env3Amount, Param::env4Amount, Param::lfo1Rate, Param::lfo1Shape, Param::lfo1Amount,
+    Param::lfo2Rate, Param::lfo2Shape, Param::lfo2Amount, Param::pulseWidth, Param::fmMode
 };
 
 constexpr Param modTargetParam (int targetIndex)

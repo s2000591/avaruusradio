@@ -9,6 +9,7 @@
 #include "Presets.h"
 #include "ScopeBuffer.h"
 #include "Envelope.h"
+#include "Lfo.h"
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
@@ -95,6 +96,10 @@ public:
     }
     std::array<std::atomic<bool>, numSoloSources> solo {};
 
+    // Envelopejen mute (I-108): hiljentää envelopen vaikutuksen (kohde ja MOD-lähde)
+    // ilman että asetukset katoavat. Kuuntelutyökalu kuten feedbackin M: ei tallennu.
+    std::array<std::atomic<bool>, numEnvelopes> envMute {};
+
     // Mute (kuuntelutyökalu kuten solo, ei tallennu). Indeksit = SoloSource;
     // Tapille ei ole mute-painiketta (Osc Level hoitaa). Mute voittaa solon.
     std::array<std::atomic<bool>, numSoloSources> mute {};
@@ -162,6 +167,11 @@ public:
         // Envelopejen taso 0..1 (paneelien LEDit ja moduloitujen nuppien renkaat).
         std::array<std::atomic<float>, numEnvelopes> envValue {};
 
+        // LFO:t (v3): X/Y-lähdöt, STEPS-askel ja kierrosten/askelten laskuri (LED-välähdys).
+        std::array<std::atomic<float>, numLfos> lfoX {}, lfoY {};
+        std::array<std::atomic<int>, numLfos> lfoStep {};
+        std::array<std::atomic<std::uint32_t>, numLfos> lfoTriggers {};
+
         // VU-mittarit (I-038): Osc, Logic, DAC – suurin huippu edellisen UI-luvun jälkeen.
         std::array<std::atomic<float>, 3> sourcePeak {};
         float takeSourcePeak (int i) noexcept { return sourcePeak[static_cast<std::size_t> (i)].exchange (0.0f); }
@@ -215,8 +225,22 @@ private:
     std::array<float, numModSlots> modSmoothed {};
     float midiVelocity = 0.0f, midiModWheel = 0.0f, midiAftertouch = 0.0f;   // 0..1
 
-    // Envelopet (v2 askel 2): ajetaan ohjausnopeudella updateModulationissa.
+    // Envelopet (v2 askel 2, v3: neljä moodeineen): ajetaan ohjausnopeudella updateModulationissa.
     std::array<Envelope, numEnvelopes> envelopes;
+    float envelopeOutput (std::size_t e) const noexcept { return envMute[e].load() ? 0.0f : envelopes[e].getLevel(); }
+
+    // LFO:t (v3, I-103): ajetaan ohjausnopeudella. Kello- ja tahtitiedot alla.
+    std::array<Lfo, numLfos> lfos { Lfo (20261129), Lfo (20261130) };
+    std::array<Lfo::Output, numLfos> lfoOut {};
+    void updateLfos (double controlSeconds) noexcept;
+    bool automataTicked = false, midiNoteTicked = false;   // ulkoiset STEPS-kellot (nollataan askeleella)
+    std::array<std::uint32_t, 2> lastGateEdgeCounts {};
+    // Hostin tahti (SYNC): luetaan lohkon alussa; ohjausaskel lisää lohkon sisäisen ajan.
+    double hostBpm = 120.0, hostPpqAtBlockStart = 0.0;
+    bool hostPlaying = false;
+    int sampleInBlock = 0;
+    // Edellisen ohjausaskeleen modulaatiolisäykset: LFO:n Rate/Shape luetaan niistä (ei silmukoita).
+    std::array<float, static_cast<std::size_t> (Param::count)> previousModOffset {};
     std::array<std::atomic<bool>, numEnvelopes> envTriggerRequest {};
     juce::Random envelopeRandom { 20261122 };   // DECAY-envelopen Random (huipun arvonta)
     void triggerEnvelopeNow (std::size_t index) noexcept;
@@ -238,7 +262,7 @@ private:
     static constexpr int flexNumCells = 16;
     static constexpr std::uint16_t flexSeedPattern = 1u << 7;   // yksi solu keskellä
     std::uint16_t flexCells = flexSeedPattern;
-    int flexRuleValue = 30, flexClockOsc = 0, flexDivision = 1, flexTapCell = 7, flexTarget = 0;
+    int flexRuleValue = 30, flexClockOsc = 0, flexDivision = 1, flexTapCell = 7, flexTarget = 0;   // flexTarget = TrigDest
     int flexTap2Cell = -1;   // ENV 2:n oma Tap-solu (I-098); -1 = LINK (sama kuin Tap 1)
     int flexDivCounter = 0;
     bool flexPreviousClockHigh = false;

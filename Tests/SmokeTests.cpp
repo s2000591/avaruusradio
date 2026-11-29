@@ -1,0 +1,178 @@
+// -----------------------------------------------------------------------------
+// Savutestit (v3, 30.11.2026): pluginia ajetaan ilman DAW:ia.
+//  1. Jokainen tehdaspreset: 3 s ääntä MIDI-nuoteilla (myös laukaisunuotit) ->
+//     ei NaN/inf-arvoja eikä yli ±1,0 (turvaketju).
+//  2. Kaikki envelope- ja LFO-moodit kohteineen -> sama tarkistus.
+//  3. Vanhan tilan muunnos: flexTrigTarget (ENV 1+2) -> trigDest ENV 1+2.
+//  4. Valinnainen: editorin kuvakaappaus (argumentti = PNG-polku).
+// Palauttaa 0, jos kaikki läpäisee.
+// -----------------------------------------------------------------------------
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "../Source/PluginProcessor.h"
+#include "../Source/UiTheme.h"
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
+
+namespace
+{
+int failures = 0;
+
+void check (bool ok, const juce::String& what)
+{
+    if (! ok)
+    {
+        ++failures;
+        std::cout << "FAIL: " << what << std::endl;
+    }
+}
+
+void setReal (juce::AudioProcessor& p, Param param, float value)
+{
+    auto& proc = dynamic_cast<AvaruusradioProcessor&> (p);
+    auto* parameter = proc.apvts.getParameter (spec (param).id);
+    parameter->setValueNotifyingHost (toNormalised (spec (param), value));
+}
+
+// Ajaa sekunteja ääntä ja palauttaa huipun (tai -1, jos NaN/inf).
+float run (juce::AudioProcessor& p, double seconds)
+{
+    constexpr int blockSize = 512;
+    juce::AudioBuffer<float> buffer (2, blockSize);
+    float peak = 0.0f;
+    const int blocks = static_cast<int> (seconds * 48000.0 / blockSize);
+    const int notes[] { 0, 2, 6, 7, 4, 48, 55 };
+    for (int b = 0; b < blocks; ++b)
+    {
+        juce::MidiBuffer midi;
+        if (b % 20 == 0)
+            for (int n : notes)
+                midi.addEvent (juce::MidiMessage::noteOn (1, n, 0.8f), (n * 37) % blockSize);
+        if (b % 20 == 15)
+            for (int n : notes)
+                midi.addEvent (juce::MidiMessage::noteOff (1, n), 0);
+        buffer.clear();
+        p.processBlock (buffer, midi);
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const float v = buffer.getSample (c, i);
+                if (! std::isfinite (v))
+                    return -1.0f;
+                peak = std::max (peak, std::abs (v));
+            }
+    }
+    return peak;
+}
+}
+
+int main (int argc, char* argv[])
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    std::unique_ptr<juce::AudioProcessor> processor (createPluginFilter());
+    processor->setPlayConfigDetails (0, 2, 48000.0, 512);
+    processor->prepareToPlay (48000.0, 512);
+
+    // 1. Tehdaspresetit
+    for (int i = 0; i < processor->getNumPrograms(); ++i)
+    {
+        processor->setCurrentProgram (i);
+        const float peak = run (*processor, 3.0);
+        check (peak >= 0.0f && peak <= 1.0f, "preset " + processor->getProgramName (i) + " peak " + juce::String (peak));
+        std::cout << "preset " << processor->getProgramName (i) << " peak " << peak << std::endl;
+    }
+
+    // 2. Envelope- ja LFO-moodit kohteineen (kohteet: FM 1>2, Tuner, PW, FM MODE)
+    processor->setCurrentProgram (0);
+    setReal (*processor, Param::gateMode, 1.0f);   // DRONE
+    for (int mode = 0; mode < 4; ++mode)
+    {
+        for (std::size_t e = 0; e < envelopeParams.size(); ++e)
+        {
+            setReal (*processor, envelopeParams[e].mode, static_cast<float> (mode));
+            setReal (*processor, envelopeParams[e].target, static_cast<float> (7 + e));
+            setReal (*processor, envelopeParams[e].amount, 80.0f);
+        }
+        for (std::size_t l = 0; l < lfoParams.size(); ++l)
+        {
+            setReal (*processor, lfoParams[l].mode, static_cast<float> (mode));
+            setReal (*processor, lfoParams[l].target, l == 0 ? 45.0f : 46.0f);   // PULSE WIDTH, FM MODE
+            setReal (*processor, lfoParams[l].amount, 100.0f);
+            setReal (*processor, lfoParams[l].rate, 7.0f);
+            setReal (*processor, lfoParams[l].trig, static_cast<float> (l + 1));
+            setReal (*processor, lfoParams[l].clock, static_cast<float> ((mode + static_cast<int> (l)) % 5));
+            setReal (*processor, lfoParams[l].sync, static_cast<float> (l));
+        }
+        setReal (*processor, Param::mod1From, 20.0f);   // LFO 1 X
+        setReal (*processor, Param::mod1To, 39.0f);     // LFO 1 RATE
+        setReal (*processor, Param::mod2From, 19.0f);   // ENV 4
+        setReal (*processor, Param::mod2To, 43.0f);     // LFO 2 SHAPE
+        setReal (*processor, Param::trigDest, static_cast<float> (mode + 3));
+        const float peak = run (*processor, 4.0);
+        check (peak >= 0.0f && peak <= 1.0f, "modes " + juce::String (mode) + " peak " + juce::String (peak));
+        std::cout << "modes " << mode << " peak " << peak << std::endl;
+    }
+
+    // 3. Vanhan tilan muunnos (stateVersion 1, flexTrigTarget = ENV 1+2)
+    {
+        juce::MemoryBlock block;
+        processor->getStateInformation (block);
+        auto xml = juce::AudioProcessor::getXmlFromBinary (block.getData(), static_cast<int> (block.getSize()));
+        check (xml != nullptr, "state xml");
+        if (xml != nullptr)
+        {
+            xml->setAttribute ("stateVersion", 1);
+            for (auto* child : xml->getChildIterator())
+            {
+                if (child->getStringAttribute ("id") == ParamIDs::flexTrigTarget)
+                    child->setAttribute ("value", toNormalised (spec (Param::flexTrigTarget), 3.0f));
+            }
+            if (auto* dest = xml->getChildByAttribute ("id", ParamIDs::trigDest))
+                xml->removeChildElement (dest, true);
+            juce::MemoryBlock oldState;
+            juce::AudioProcessor::copyXmlToBinary (*xml, oldState);
+            processor->setStateInformation (oldState.getData(), static_cast<int> (oldState.getSize()));
+            auto& proc = dynamic_cast<AvaruusradioProcessor&> (*processor);
+            const float value = toRealValue (spec (Param::trigDest), proc.apvts.getRawParameterValue (ParamIDs::trigDest)->load());
+            check (juce::roundToInt (value) == trigEnv12, "migration trigDest = " + juce::String (value));
+            std::cout << "migration trigDest " << value << std::endl;
+        }
+    }
+
+    // 4. Editorin kuvakaappaus
+    if (argc > 1)
+    {
+        processor->setCurrentProgram (0);
+        auto* editor = processor->createEditorIfNeeded();
+        editor->setSize (UiTheme::baseWidth, UiTheme::baseHeight);
+        for (int i = 0; i < 20; ++i)
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+        auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.5f);
+        juce::File file { juce::String (argv[1]) };
+        file.deleteFile();
+        juce::FileOutputStream out (file);
+        juce::PNGImageFormat().writeImageToStream (image, out);
+        std::cout << "snapshot " << file.getFullPathName() << std::endl;
+
+        if (argc > 2)
+        {
+            // Toinen kuva: STEPS + ENV-välilehdet 2/4 + MIXER ei (pääsivu riittää).
+            setReal (*processor, Param::lfo1Mode, 3.0f);
+            setReal (*processor, Param::lfo2Mode, 2.0f);
+            setReal (*processor, Param::lfo2Sync, 1.0f);
+            for (int i = 0; i < 10; ++i)
+                juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+            auto image2 = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.5f);
+            juce::File file2 { juce::String (argv[2]) };
+            file2.deleteFile();
+            juce::FileOutputStream out2 (file2);
+            juce::PNGImageFormat().writeImageToStream (image2, out2);
+        }
+    }
+
+    if (auto* ed = processor->getActiveEditor())
+        delete ed;
+    processor->releaseResources();
+    std::cout << (failures == 0 ? "ALL PASSED" : "FAILURES: " + std::to_string (failures)) << std::endl;
+    return failures == 0 ? 0 : 1;
+}
