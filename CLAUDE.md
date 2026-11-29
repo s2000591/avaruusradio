@@ -66,6 +66,7 @@ cmake --build build --config Debug --target AudioPluginHost
 - Jos VST3:n linkitys epäonnistuu virheellä LNK1168, AudioPluginHost (tai DAW) pitää pluginia auki: pyydä kehittäjää sulkemaan se.
 - Testaus aluksi Standalonella ja JUCEn AudioPluginHostilla (`start-standalone.bat`, `start-host.bat`); Cubase Elements ja Renoise myöhemmin. Ennen julkaisua pluginval.
 - **Versiot (M-35):** `main` = versio 2 (kehitys, CMake `VERSION 2.x`), haara `release-v1` = version 1 julkaisu. Version 2 testaus: **`start-host-V2.bat`** ja **`start-standalone-V2.bat`** (varoittavat, jos haara ei ole `main`). Plugin näyttää versionsa otsikon vieressä (esim. `v2.0.0 dev`). Kun annat testiohjeen versiolle 2, viittaa näihin bat-tiedostoihin.
+- **Versio 3 (M-56):** kehitys haarassa **`v3`** (CMake `VERSION 3.x`); `main` pysyy versiona 2 julkaisuun asti. Testaus: **`start-host-V3.bat`** ja **`start-standalone-V3.bat`** (varoittavat, jos haara ei ole `v3`). GitHub Actions kääntää myös `v3`-haaran.
 
 Tuotokset (Debug):
 - VST3: `build/Avaruusradio_artefacts/Debug/VST3/Avaruusradio.vst3`
