@@ -129,6 +129,9 @@ struct EngineParams
     float pulseWidth = 0.5f;
     std::array<float, numOscillators> oscMixLevel { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     std::array<bool, numOscillators> tuneLocked {};
+    // v4 build 3: panorointi -1 (vasen) … +1 (oikea). Toteutus: L-moottori (puoli -1) ja
+    // R-moottori (puoli +1) painottavat oskillaattoria eri tavoin (balanssi: keskellä molemmat 1).
+    std::array<float, numOscillators> oscPan {};
 };
 
 class AudioEngine
@@ -219,6 +222,15 @@ public:
     // Skoopin lähteet: porttien raaka lähtö (±1) ja DAC (Slew mukana).
     float getGateOutput (int g) const noexcept { return previousGateOutputs[static_cast<std::size_t> (g)]; }
     float getDacOutput() const noexcept        { return dacOutput; }
+
+private:
+    // v4: oskillaattorin taso tämän moottorin puolella (balanssi-pan; keskellä täsmälleen 1).
+    float panGain (float pan) const noexcept
+    {
+        if (stereoSide < 0) return pan > 0.0f ? 1.0f - pan : 1.0f;
+        if (stereoSide > 0) return pan < 0.0f ? 1.0f + pan : 1.0f;
+        return 1.0f;
+    }
 
 private:
     // Porrastetut ja harvoin muuttuvat asetukset (portit, rekisteri, slew).

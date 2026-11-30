@@ -273,6 +273,16 @@ inline juce::String paramHelp (Param p)
                    "JERK (sharper turns), WELL (calm stretches and sudden jumps).";
         case Param::driftCharacter:
             return "Drift character: how wild the chosen chaos system is. 50 % = the classic setting.";
+        case Param::osc1Pan: case Param::osc2Pan: case Param::osc3Pan:
+        case Param::osc4Pan: case Param::osc5Pan: case Param::osc6Pan:
+            return "Pan of this oscillator in the mix (after Tap). Centre = the sound as before. "
+                   "Works with Spread: the left and right engines weight the oscillator differently.";
+        case Param::rx1Type: case Param::rx2Type:
+            return "Effect type for this RX slot (after the MIDI gate, before the safety chain). OFF = untouched.";
+        case Param::rx1Mix: case Param::rx2Mix:
+            return "Dry / effect balance of the RX slot.";
+        case Param::rx1A: case Param::rx2A: case Param::rx1B: case Param::rx2B:
+            return "Effect control; its name and meaning depend on the effect type (see the knob label).";
         case Param::driftSpread:
             return "Drift spread: 0 % = X and Y follow the same path, 50 % = the system's own X / Y (classic), "
                    "100 % = Y from a third, more independent variable.";

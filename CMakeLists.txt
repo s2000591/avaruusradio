@@ -92,6 +92,14 @@ target_sources(Avaruusradio
         Source/MixerPage.h
 )
 
+# v4 build 3: yhteinen kirjasto (git submodule, s2000591/kirjasto): radioefektit RadioFx.h.
+# Vain header-tiedostoja. Huom: omat Source/-tiedostot löytyvät ensin (lainausmerkki-include).
+set(KIRJASTO_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/lib/kirjasto/include)
+if(NOT EXISTS ${KIRJASTO_INCLUDE}/RadioFx.h)
+    message(FATAL_ERROR "Kirjasto puuttuu: aja  git submodule update --init")
+endif()
+target_include_directories(Avaruusradio PUBLIC ${KIRJASTO_INCLUDE})
+
 target_compile_definitions(Avaruusradio
     PUBLIC
         JUCE_WEB_BROWSER=0              # not needed, avoids WebView2 dependency

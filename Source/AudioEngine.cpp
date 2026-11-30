@@ -242,7 +242,7 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     setWaveSelection (params.oscWave, true);
     smoothedPulseWidth.setCurrentAndTargetValue (params.pulseWidth);
     for (std::size_t i = 0; i < smoothedMixLevels.size(); ++i)
-        smoothedMixLevels[i].setCurrentAndTargetValue (params.oscMixLevel[i]);
+        smoothedMixLevels[i].setCurrentAndTargetValue (params.oscMixLevel[i] * panGain (params.oscPan[i]));
 
     // Rekisteri tunnettuun alkutilaan (kaikki bitit 0) ja satunnaisuus alkuun.
     registerBits = registerStartPattern;
@@ -379,7 +379,7 @@ void AudioEngine::setTargets (const EngineParams& params) noexcept
     setWaveSelection (params.oscWave, false);
     smoothedPulseWidth.setTargetValue (params.pulseWidth);
     for (std::size_t i = 0; i < smoothedMixLevels.size(); ++i)
-        smoothedMixLevels[i].setTargetValue (params.oscMixLevel[i]);
+        smoothedMixLevels[i].setTargetValue (params.oscMixLevel[i] * panGain (params.oscPan[i]));   // v4: pan
 
     applyDiscreteParams (params);
     updateScanTargets (false);

@@ -12,6 +12,7 @@
 #include <set>
 #include "../Source/PluginProcessor.h"
 #include "../Source/UiTheme.h"
+#include "../Source/MixerPage.h"
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
 
@@ -404,9 +405,50 @@ int main (int argc, char* argv[])
             std::cout << "v4 migration lfo1 " << realOf (Param::lfo1ModeV4) << " env2 " << realOf (Param::env2ModeV4) << std::endl;
         }
 
-        // Uudet MOD-kohteet 49–59 LFO:lla.
+        // --- v4 build 3: pan ja RX-efektipaikat
+        {
+            fresh();
+            setReal (*processor, Param::stereoMono, 0.0f);
+            for (auto p : oscPanParams)
+                setReal (*processor, p, -100.0f);   // kaikki vasemmalle
+            run (*processor, 0.5);
+            constexpr int blockSize = 512;
+            juce::AudioBuffer<float> buffer (2, blockSize);
+            double el = 0, er = 0;
+            for (int b = 0; b < 100; ++b)
+            {
+                juce::MidiBuffer midi;
+                buffer.clear();
+                processor->processBlock (buffer, midi);
+                for (int i = 0; i < blockSize; ++i) { el += std::abs (buffer.getSample (0, i)); er += std::abs (buffer.getSample (1, i)); }
+            }
+            check (el > 2.0 * er, "v4 pan left: L " + juce::String (el) + " R " + juce::String (er));
+            std::cout << "v4 pan left L " << el << " R " << er << std::endl;
+        }
+        for (int t = 0; t < kfx::rxCount; ++t)
+        {
+            fresh();
+            setReal (*processor, Param::rx1Type, static_cast<float> (t));
+            setReal (*processor, Param::rx1Mix, 80.0f);
+            setReal (*processor, Param::rx2Type, static_cast<float> ((t + 4) % kfx::rxCount));
+            setReal (*processor, Param::rx2A, 80.0f);
+            setReal (*processor, Param::lfo1Target, 60.0f);   // RX 1 A
+            setReal (*processor, Param::lfo1Amount, 50.0f);
+            const double withFx = energy (1.5);
+            setReal (*processor, Param::rx1Type, 0.0f);       // vaihto kesken: ei naksua (ristihäivytys)
+            const float peak = run (*processor, 1.0);
+            check (withFx > 0.0 && peak >= 0.0f && peak <= 1.0f, "v4 rx type " + juce::String (t) + " energy " + juce::String (withFx));
+            std::cout << "v4 rx type " << t << " (" << kfx::rxTypeName (t) << ") energy " << withFx << " peak " << peak << std::endl;
+        }
         fresh();
-        for (int t = 49; t <= 59; ++t)
+        for (auto& p : rxSlotParams)
+            setReal (*processor, p.type, 0.0f);
+        for (auto p : oscPanParams)
+            setReal (*processor, p, 0.0f);
+
+        // Uudet MOD-kohteet 49–61 LFO:lla.
+        fresh();
+        for (int t = 49; t <= 61; ++t)
         {
             setReal (*processor, Param::lfo1Target, static_cast<float> (t));
             setReal (*processor, Param::lfo1Amount, 100.0f);
@@ -432,6 +474,23 @@ int main (int argc, char* argv[])
         juce::PNGImageFormat().writeImageToStream (image, out);
         std::cout << "snapshot " << file.getFullPathName() << std::endl;
 
+        if (argc > 3)
+        {
+            // MIXER-sivu (v4 build 3) omana kuvanaan.
+            setReal (*processor, Param::rx1Type, 1.0f);
+            setReal (*processor, Param::rx2Type, 9.0f);
+            MixerPage page (dynamic_cast<AvaruusradioProcessor&> (*processor));
+            page.setSize (UiTheme::baseWidth - 20, UiTheme::baseHeight - 80);
+            for (int i = 0; i < 10; ++i)
+                juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+            auto image3 = page.createComponentSnapshot (page.getLocalBounds(), true, 1.0f);
+            juce::File file3 { juce::String (argv[3]) };
+            file3.deleteFile();
+            juce::FileOutputStream out3 (file3);
+            juce::PNGImageFormat().writeImageToStream (image3, out3);
+            setReal (*processor, Param::rx1Type, 0.0f);
+            setReal (*processor, Param::rx2Type, 0.0f);
+        }
         if (argc > 2)
         {
             // Toinen kuva: STEPS + ENV-välilehdet 2/4 + MIXER ei (pääsivu riittää).

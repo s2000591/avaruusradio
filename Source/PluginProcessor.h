@@ -10,6 +10,7 @@
 #include "ScopeBuffer.h"
 #include "Envelope.h"
 #include "Lfo.h"
+#include "RadioFx.h"   // kirjasto (s2000591/kirjasto): RX-efektit (v4 build 3)
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
@@ -96,6 +97,8 @@ public:
     // Feedback A/B: solo ja mute (I-088). Kuuntelutyökalu: ei parametri, ei tallennu.
     // Mute = polku pois; Solo = vain soolatut polut päällä. Mute voittaa Solon.
     std::array<std::atomic<bool>, 2> feedbackSolo {}, feedbackMute {};
+    // v4 build 3: MIXER-sivun oskillaattorikohtaiset mute / solo (eivät tallennu, kuten muutkin M/S).
+    std::array<std::atomic<bool>, 6> oscMute {}, oscSolo {};
     bool isFeedbackActive (std::size_t k) const noexcept
     {
         const bool anySolo = feedbackSolo[0].load() || feedbackSolo[1].load();
@@ -291,6 +294,9 @@ private:
     void updateRegisterClockAndBit (double controlSeconds) noexcept;
     // v4 build 2: S&H-lähde (envelopet) ja TRIGGER-paneelin moodit.
     float sampleHoldSourceValue (int source) noexcept;
+    // v4 build 3: kaksi RX-efektipaikkaa (miksauksen, voimakkuuden ja gaten jälkeen, ennen turvaketjua).
+    std::array<kfx::RxSlot, numRxSlots> rxSlots;
+    void updateRxSlots() noexcept;
     int regClockSourceCached = 0;           // luetaan ohjausnopeudella (MIDI-kello handleMidissa)
     double regSyncFreePosition = 0.0;       // SYNC ilman toistoa: oma tahti hostBpm:llä
     long long regSyncLastStep = -1;

@@ -308,6 +308,24 @@ namespace ParamIDs
     inline constexpr const char* driftType      = "driftType";
     inline constexpr const char* driftCharacter = "driftCharacter";
     inline constexpr const char* driftSpread    = "driftSpread";
+
+    // --- Versio 4, build 3: mikseri ja efektit ------------------------------------
+    // Oskillaattorikohtainen panorointi (MIXER-sivu).
+    inline constexpr const char* osc1Pan = "osc1Pan";
+    inline constexpr const char* osc2Pan = "osc2Pan";
+    inline constexpr const char* osc3Pan = "osc3Pan";
+    inline constexpr const char* osc4Pan = "osc4Pan";
+    inline constexpr const char* osc5Pan = "osc5Pan";
+    inline constexpr const char* osc6Pan = "osc6Pan";
+    // Kaksi RX-efektipaikkaa (efektit kirjastosta s2000591/kirjasto, RadioFx.h).
+    inline constexpr const char* rx1Type = "rx1Type";
+    inline constexpr const char* rx1Mix  = "rx1Mix";
+    inline constexpr const char* rx1A    = "rx1A";
+    inline constexpr const char* rx1B    = "rx1B";
+    inline constexpr const char* rx2Type = "rx2Type";
+    inline constexpr const char* rx2Mix  = "rx2Mix";
+    inline constexpr const char* rx2A    = "rx2A";
+    inline constexpr const char* rx2B    = "rx2B";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -398,9 +416,9 @@ inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
 // v3 (29.11.2026): lähteet 18–23 (ENV 3/4, LFO X/Y) ja kohteet 37–46 lisätty varattuihin paikkoihin.
 inline constexpr int numModSources = 25;   // käytössä olevat (0 = NONE); v4: 24 REG BIT
-inline constexpr int numModTargets = 60;   // build 2: 47–48 MORPH X / Y; v4 build 1: 49–54; v4 build 2: 55–59
+inline constexpr int numModTargets = 62;   // build 2: 47–48 MORPH X / Y; v4 build 1: 49–54; v4 build 2: 55–59; v4 build 3: 60–61
 inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|ENV 3|ENV 4|LFO 1 X|LFO 1 Y|LFO 2 X|LFO 2 Y|REG BIT|-|-|-|-|-|-|-";
-inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|MORPH X|MORPH Y|GATE A TYPE|GATE B TYPE|GATE A DIV|GATE B DIV|FB A LOGIC|FB B LOGIC|DRIFT CHARACTER|DRIFT SPREAD|CMP THRESHOLD|CHANCE|EUCLID HITS|-|-|-|-";
+inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|MORPH X|MORPH Y|GATE A TYPE|GATE B TYPE|GATE A DIV|GATE B DIV|FB A LOGIC|FB B LOGIC|DRIFT CHARACTER|DRIFT SPREAD|CMP THRESHOLD|CHANCE|EUCLID HITS|RX 1 A|RX 2 A|-|-";
 
 // v3: envelopejen ja LFO:jen valinnat.
 inline constexpr const char* envModeChoices  = "DECAY|AHD|LOOP|BOUNCE";
@@ -437,6 +455,8 @@ inline constexpr const char* trigCmpSourceChoices = "OSC 1|OSC 2|OSC 3|OSC 4|OSC
 enum CmpSource : int { cmpOsc1 = 0, cmpOsc6 = 5, cmpGateA, cmpGateB, cmpDac, cmpDriftX, cmpDriftY,
                        cmpLfo1X, cmpLfo1Y, cmpLfo2X, cmpLfo2Y, cmpEnv1, cmpEnv2, cmpEnv3, cmpEnv4 };
 inline constexpr const char* driftTypeChoices = "SLOTH|TRIPLE|HYPER|JERK|WELL";
+// v4 build 3: RX-efektipaikkojen tyypit. JÄRJESTYS = kfx::RxType (kirjasto, RadioFx.h).
+inline constexpr const char* rxTypeChoices = "OFF|EME|WHISTLER|SSB|AGC|LINK|SFERICS|JAMMER|DFS|DEMUX";
 
 // TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
 inline constexpr const char* tapScanNames    = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|ALL";
@@ -603,6 +623,9 @@ enum class Param : std::size_t
     trigMode, trigClockSrc, trigSyncDiv, trigCmpSource, trigThreshold, trigHyst, trigWindow,
     trigSteps, trigHits, trigRotate, trigChance,
     driftType, driftCharacter, driftSpread,
+    // Versio 4, build 3
+    osc1Pan, osc2Pan, osc3Pan, osc4Pan, osc5Pan, osc6Pan,
+    rx1Type, rx1Mix, rx1A, rx1B, rx2Type, rx2Mix, rx2A, rx2B,
     count
 };
 
@@ -987,6 +1010,22 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::driftType,     7, "Drift Type",     0.0f,    4.0f,     2.0f,   1.0f, 0.0f,    "",   0.0f, driftTypeChoices },
     { ParamIDs::driftCharacter, 7, "Drift Character", 0.0f,  100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
     { ParamIDs::driftSpread,   7, "Drift Spread",   0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+
+    // --- Versio 4, build 3. Pan keskellä ja efektit OFF -> vanhat soundit ennallaan.
+    { ParamIDs::osc1Pan,       8, "Osc 1 Pan",      -100.0f, 100.0f,   0.0f,   0.0f, 0.0f,    "%",  0.02f },
+    { ParamIDs::osc2Pan,       8, "Osc 2 Pan",      -100.0f, 100.0f,   0.0f,   0.0f, 0.0f,    "%",  0.02f },
+    { ParamIDs::osc3Pan,       8, "Osc 3 Pan",      -100.0f, 100.0f,   0.0f,   0.0f, 0.0f,    "%",  0.02f },
+    { ParamIDs::osc4Pan,       8, "Osc 4 Pan",      -100.0f, 100.0f,   0.0f,   0.0f, 0.0f,    "%",  0.02f },
+    { ParamIDs::osc5Pan,       8, "Osc 5 Pan",      -100.0f, 100.0f,   0.0f,   0.0f, 0.0f,    "%",  0.02f },
+    { ParamIDs::osc6Pan,       8, "Osc 6 Pan",      -100.0f, 100.0f,   0.0f,   0.0f, 0.0f,    "%",  0.02f },
+    { ParamIDs::rx1Type,       8, "RX 1 Type",      0.0f,    9.0f,     4.5f,   1.0f, 0.0f,    "",   0.0f, rxTypeChoices },
+    { ParamIDs::rx1Mix,        8, "RX 1 Mix",       0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::rx1A,          8, "RX 1 A",         0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::rx1B,          8, "RX 1 B",         0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::rx2Type,       8, "RX 2 Type",      0.0f,    9.0f,     4.5f,   1.0f, 0.0f,    "",   0.0f, rxTypeChoices },
+    { ParamIDs::rx2Mix,        8, "RX 2 Mix",       0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::rx2A,          8, "RX 2 A",         0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+    { ParamIDs::rx2B,          8, "RX 2 B",         0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -1040,6 +1079,17 @@ inline constexpr std::array<Param, numOscillators> oscLevelParams {
     Param::osc1Level, Param::osc2Level, Param::osc3Level,
     Param::osc4Level, Param::osc5Level, Param::osc6Level
 };
+// v4 build 3: panorointi (MIXER) ja RX-efektipaikat.
+inline constexpr std::array<Param, numOscillators> oscPanParams {
+    Param::osc1Pan, Param::osc2Pan, Param::osc3Pan,
+    Param::osc4Pan, Param::osc5Pan, Param::osc6Pan
+};
+inline constexpr int numRxSlots = 2;
+struct RxSlotParams { Param type, mix, a, b; };
+inline constexpr std::array<RxSlotParams, numRxSlots> rxSlotParams {{
+    { Param::rx1Type, Param::rx1Mix, Param::rx1A, Param::rx1B },
+    { Param::rx2Type, Param::rx2Mix, Param::rx2A, Param::rx2B },
+}};
 
 // TAP-nupin valintakytkimet järjestyksessä OSC 1–6, ALL.
 inline constexpr std::array<Param, numTapPositions> tapSelectParams {
@@ -1172,7 +1222,12 @@ namespace GroupData
     inline constexpr Param morph[] { Param::morphX, Param::morphY, Param::morphGlide };
 
     inline constexpr Param mixer[] {
-        Param::osc1Level, Param::osc2Level, Param::osc3Level, Param::osc4Level, Param::osc5Level, Param::osc6Level
+        Param::osc1Level, Param::osc2Level, Param::osc3Level, Param::osc4Level, Param::osc5Level, Param::osc6Level,
+        Param::osc1Pan, Param::osc2Pan, Param::osc3Pan, Param::osc4Pan, Param::osc5Pan, Param::osc6Pan
+    };
+
+    inline constexpr Param effects[] {
+        Param::rx1Type, Param::rx1Mix, Param::rx1A, Param::rx1B, Param::rx2Type, Param::rx2Mix, Param::rx2A, Param::rx2B
     };
 
     inline constexpr Param output[] {
@@ -1192,7 +1247,7 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 18> paramGroups {{
+inline constexpr std::array<ParamGroup, 19> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "waves",       "Waveforms",           GroupData::waves },
@@ -1211,6 +1266,7 @@ inline constexpr std::array<ParamGroup, 18> paramGroups {{
     { "lfo2",        "LFO 2",               GroupData::lfo2 },
     { "mixer",       "Mixer",               GroupData::mixer },
     { "morph",       "Morph",               GroupData::morph },
+    { "effects",     "Effects (RX 1 / RX 2)", GroupData::effects },
 }};
 
 // -----------------------------------------------------------------------------
@@ -1418,7 +1474,8 @@ inline constexpr std::array<Param, numModTargets> modTargetParams {
     Param::lfo2Rate, Param::lfo2Shape, Param::lfo2Amount, Param::pulseWidth, Param::fmMode,
     Param::morphX, Param::morphY,
     Param::gateAType, Param::gateBType, Param::gateADiv, Param::gateBDiv, Param::fbALogic, Param::fbBLogic,
-    Param::driftCharacter, Param::driftSpread, Param::trigThreshold, Param::trigChance, Param::trigHits
+    Param::driftCharacter, Param::driftSpread, Param::trigThreshold, Param::trigChance, Param::trigHits,
+    Param::rx1A, Param::rx2A
 };
 
 constexpr Param modTargetParam (int targetIndex)

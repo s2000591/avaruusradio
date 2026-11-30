@@ -57,6 +57,8 @@ void AvaruusradioProcessor::prepareToPlay (double newSampleRate, int /*samplesPe
                     spec (Param::oscLevel).smoothingSeconds);
     engine.setStereoSide (-1, nullptr);
     engineRight.setStereoSide (1, &engine);
+    for (auto& slot : rxSlots)   // v4: muisti varataan tässä (ei äänisäikeessä)
+        slot.prepare (sampleRate);
     resetVoiceState();
 
     safetyChain.prepare (sampleRate, getTotalNumOutputChannels());
@@ -86,6 +88,9 @@ void AvaruusradioProcessor::resetVoiceState()
     chanceHistory = 0;
     trigRandom.setSeed (20261130);
     seedLife();
+    for (auto& slot : rxSlots)
+        slot.reset();
+    updateRxSlots();
     regBitPrevious = false;
     regBitValue = 0.0f;
     seedAutomaton();
@@ -125,8 +130,14 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
                                                 modulatedNormalised (oscFreqParams[i]))
                                    * (locked ? 1.0f : tuneMultiplier);
 
-        // Mikserin taso (I-099).
+        // Mikserin taso (I-099), pan ja mute / solo (v4 build 3).
         params.oscMixLevel[i] = paramValue (oscLevelParams[i]) / 100.0f;
+        params.oscPan[i] = paramValue (oscPanParams[i]) / 100.0f;
+        bool anyOscSolo = false;
+        for (const auto& so : oscSolo)
+            anyOscSolo = anyOscSolo || so.load();
+        if (oscMute[i].load() || (anyOscSolo && ! oscSolo[i].load()))
+            params.oscMixLevel[i] = 0.0f;
     }
 
     // Pulssinleveys (I-117) prosentteina -> 0..1.
@@ -445,6 +456,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
             updateMorph (static_cast<double> (controlInterval) / sampleRate);   // v3 build 2
             updateRegisterClockAndBit (static_cast<double> (controlInterval) / sampleRate);   // v4 build 1
             updateTriggerPanel (static_cast<double> (controlInterval) / sampleRate);          // v4 build 2
+            updateRxSlots();                                                                    // v4 build 3
             pushEngineTargets();
         }
 
@@ -487,8 +499,25 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         }
 
         const float gain = gate * volume * maxAmplitude;
-        const float sample = engineSample * gain;
-        const float sampleRight = engineSampleRight * gain;
+        float sample = engineSample * gain;
+        float sampleRight = engineSampleRight * gain;
+
+        // v4 build 3: RX 1 -> RX 2 (kirjaston radioefektit). Gaten jälkeen, jotta kaiut
+        // soivat loppuun nuotin päätyttyä; turvaketju tulee aina näiden jälkeen.
+        // OFF-asennossa efektipaikka ei koske signaaliin (vanhat soundit ennallaan).
+        if (rxSlots[0].isActive() || rxSlots[1].isActive())
+        {
+            kfx::RxContext context;
+            context.bitA = engine.getGateOutput (0) > 0.0f;
+            context.bitB = engine.getGateOutput (1) > 0.0f;
+            context.bitC = regBitValue > 0.0f;
+            context.drift = engine.getDriftX();
+            double l = sample, r = sampleRight;
+            for (auto& slot : rxSlots)
+                slot.process (l, r, context);
+            sample = static_cast<float> (l);
+            sampleRight = static_cast<float> (r);
+        }
 
         for (int ch = 0; ch < numChannels; ++ch)
             buffer.setSample (ch, i, monoOut ? 0.5f * (sample + sampleRight)
@@ -1065,6 +1094,17 @@ float AvaruusradioProcessor::compareSourceValue (int source) const noexcept
         case cmpEnv1: case cmpEnv2: case cmpEnv3: case cmpEnv4:
             return envelopeOutput (static_cast<std::size_t> (source - cmpEnv1));
         default:        return 0.0f;
+    }
+}
+
+void AvaruusradioProcessor::updateRxSlots() noexcept
+{
+    // Asetukset ohjausnopeudella. A on MOD-kohde (RX 1 A, RX 2 A).
+    for (std::size_t k = 0; k < rxSlots.size(); ++k)
+    {
+        const auto& p = rxSlotParams[k];
+        const int type = juce::jlimit (0, static_cast<int> (kfx::rxCount) - 1, juce::roundToInt (paramValue (p.type)));
+        rxSlots[k].set (type, paramValue (p.mix) / 100.0, paramValue (p.a) / 100.0, paramValue (p.b) / 100.0);
     }
 }
 
