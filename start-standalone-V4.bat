@@ -1,0 +1,24 @@
+@echo off
+rem ===== AVARUUSRADIO VERSION 4 (development, git branch "v4") =====
+rem Starts the Avaruusradio standalone (Debug build) for testing VERSION 4.
+rem Version 1 is released from the git branch "release-v1".
+rem The plugin shows its version in the title bar (4.x = version 4).
+
+rem Check that the working copy is on the version 4 branch (v4).
+for /f "delims=" %%B in ('git -C "%~dp0." rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANCH=%%B"
+if not "%BRANCH%"=="v4" (
+    echo WARNING: this is the VERSION 4 launcher, but the current git branch is "%BRANCH%".
+    echo The build folder contains whatever was built last - possibly version 3.
+    echo Switch with:  git checkout v4   and rebuild.
+    pause
+)
+
+set "EXE=%~dp0build\Avaruusradio_artefacts\Debug\Standalone\Avaruusradio.exe"
+if not exist "%EXE%" (
+    echo Not found: %EXE%
+    echo Build it first:
+    echo   cmake --build build --config Debug --target Avaruusradio_Standalone
+    pause
+    exit /b 1
+)
+start "" "%EXE%"

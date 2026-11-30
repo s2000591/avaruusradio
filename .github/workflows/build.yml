@@ -4,7 +4,7 @@ name: Build
 
 on:
   push:
-    branches: [main, v3]
+    branches: [main, v3, v4]
   workflow_dispatch:
 
 jobs:
