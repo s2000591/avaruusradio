@@ -19,6 +19,8 @@ void AudioEngine::prepare (double newSampleRate, float frequencySmoothingSeconds
     smoothedDacLevel.reset (sampleRate, levelSmoothingSeconds);
 
     tuner.prepare (sampleRate);
+    pllTuner.prepare (sampleRate);
+    pllWeight.reset (sampleRate, 0.03);
     for (auto* s : { &smoothedTunerOctave, &smoothedTunerReso, &smoothedTunerMode, &smoothedTunerDrift })
         s->reset (sampleRate, 0.05);
 
@@ -212,6 +214,8 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     mixDiffWeight.setCurrentAndTargetValue (params.mixMode == 1 ? 1.0f : 0.0f);
 
     tuner.reset();
+    pllTuner.reset();
+    pllWeight.setCurrentAndTargetValue (params.tunerType == 1 ? 1.0f : 0.0f);
     smoothedTunerOctave.setCurrentAndTargetValue (std::log2 (params.tunerCutoffHz));
     smoothedTunerReso.setCurrentAndTargetValue (params.tunerResonance);
     smoothedTunerMode.setCurrentAndTargetValue (params.tunerMode);
@@ -330,6 +334,7 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
 
     drift.setCycleSeconds (params.driftCycleSeconds, sampleRate);
     drift.setShape (params.driftType, params.driftCharacter, params.driftSpread);   // v4
+    pllWeight.setTargetValue (params.tunerType == 1 ? 1.0f : 0.0f);                // v4 build 4
 
     rawMode = params.rawMode;
     fmMode = params.fmMode;
@@ -873,9 +878,18 @@ float AudioEngine::renderSample() noexcept
     const float mix = sum + diffWeight * (diff - sum);
     const float cutoffOctave = smoothedTunerOctave.getNextValue() + modDeltas.tunerOctave
                              + tunerDriftOctaves * juce::jlimit (0.0f, 1.0f, smoothedTunerDrift.getNextValue() + modDeltas.tunerDrift);
-    const float filtered = tuner.process (mix, std::exp2 (cutoffOctave),
-                                          smoothedTunerReso.getNextValue() + modDeltas.tunerReso,
-                                          smoothedTunerMode.getNextValue() + modDeltas.tunerMode);
+    const float tunerReso = smoothedTunerReso.getNextValue() + modDeltas.tunerReso;
+    const float tunerModeValue = smoothedTunerMode.getNextValue() + modDeltas.tunerMode;
+    float filtered = tuner.process (mix, std::exp2 (cutoffOctave), tunerReso, tunerModeValue);
+
+    // v4 build 4: PLL-radiovirittin (Freq = virityskohta, Reso = kaappaus, Mode = asema ->
+    // heterodyni -> lukittu oskillaattori). Ristihäivytys SVF:n kanssa tilaa vaihdettaessa.
+    const float pll = pllWeight.getNextValue();
+    if (pll > 0.0f)
+    {
+        const float pllOut = static_cast<float> (pllTuner.process (mix, std::exp2 (cutoffOctave), tunerReso, tunerModeValue));
+        filtered += pll * (pllOut - filtered);
+    }
 
     // Tuner-mittari: filtterin sisään- ja ulostulon teho (tasajännite poistettu,
     // koska DC-esto poistaa sen joka tapauksessa), n. 0,3 s keskiarvo.

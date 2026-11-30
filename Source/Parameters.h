@@ -326,6 +326,9 @@ namespace ParamIDs
     inline constexpr const char* rx2Mix  = "rx2Mix";
     inline constexpr const char* rx2A    = "rx2A";
     inline constexpr const char* rx2B    = "rx2B";
+
+    // --- Versio 4, build 4: PLL-radiovirittin Tunerin tilana -------------------------
+    inline constexpr const char* tunerType = "tunerType";   // SVF / PLL
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -416,9 +419,9 @@ inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
 // v3 (29.11.2026): lähteet 18–23 (ENV 3/4, LFO X/Y) ja kohteet 37–46 lisätty varattuihin paikkoihin.
 inline constexpr int numModSources = 25;   // käytössä olevat (0 = NONE); v4: 24 REG BIT
-inline constexpr int numModTargets = 62;   // build 2: 47–48 MORPH X / Y; v4 build 1: 49–54; v4 build 2: 55–59; v4 build 3: 60–61
+inline constexpr int numModTargets = 63;   // build 2: 47–48 MORPH X / Y; v4 build 1: 49–54; v4 build 2: 55–59; v4 build 3: 60–61
 inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|ENV 3|ENV 4|LFO 1 X|LFO 1 Y|LFO 2 X|LFO 2 Y|REG BIT|-|-|-|-|-|-|-";
-inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|MORPH X|MORPH Y|GATE A TYPE|GATE B TYPE|GATE A DIV|GATE B DIV|FB A LOGIC|FB B LOGIC|DRIFT CHARACTER|DRIFT SPREAD|CMP THRESHOLD|CHANCE|EUCLID HITS|RX 1 A|RX 2 A|-|-";
+inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|MORPH X|MORPH Y|GATE A TYPE|GATE B TYPE|GATE A DIV|GATE B DIV|FB A LOGIC|FB B LOGIC|DRIFT CHARACTER|DRIFT SPREAD|CMP THRESHOLD|CHANCE|EUCLID HITS|RX 1 A|RX 2 A|TUNER TYPE|-";
 
 // v3: envelopejen ja LFO:jen valinnat.
 inline constexpr const char* envModeChoices  = "DECAY|AHD|LOOP|BOUNCE";
@@ -626,6 +629,8 @@ enum class Param : std::size_t
     // Versio 4, build 3
     osc1Pan, osc2Pan, osc3Pan, osc4Pan, osc5Pan, osc6Pan,
     rx1Type, rx1Mix, rx1A, rx1B, rx2Type, rx2Mix, rx2A, rx2B,
+    // Versio 4, build 4
+    tunerType,
     count
 };
 
@@ -1026,6 +1031,9 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::rx2Mix,        8, "RX 2 Mix",       0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
     { ParamIDs::rx2A,          8, "RX 2 A",         0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
     { ParamIDs::rx2B,          8, "RX 2 B",         0.0f,    100.0f,   50.0f,  0.0f, 50.0f,   "%",  0.0f },
+
+    // --- Versio 4, build 4. SVF = v1–v3:n Tuner (vanhat soundit ennallaan).
+    { ParamIDs::tunerType,     9, "Tuner Type",     0.0f,    1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, "SVF|PLL" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -1165,7 +1173,7 @@ namespace GroupData
     inline constexpr Param drift[] { Param::driftAmount, Param::driftRate,
                                      Param::driftType, Param::driftCharacter, Param::driftSpread };
 
-    inline constexpr Param tuner[] { Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift };
+    inline constexpr Param tuner[] { Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift, Param::tunerType };
 
     inline constexpr Param fm[] {
         Param::fmDepth12, Param::fmDepth23, Param::fmDepth34, Param::fmDepth45, Param::fmDepth56,
@@ -1475,7 +1483,7 @@ inline constexpr std::array<Param, numModTargets> modTargetParams {
     Param::morphX, Param::morphY,
     Param::gateAType, Param::gateBType, Param::gateADiv, Param::gateBDiv, Param::fbALogic, Param::fbBLogic,
     Param::driftCharacter, Param::driftSpread, Param::trigThreshold, Param::trigChance, Param::trigHits,
-    Param::rx1A, Param::rx2A
+    Param::rx1A, Param::rx2A, Param::tunerType
 };
 
 constexpr Param modTargetParam (int targetIndex)

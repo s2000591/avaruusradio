@@ -358,6 +358,8 @@ private:
     Knob* tunerReso = nullptr;
     Knob* tunerMode = nullptr;
     Knob* tunerDrift = nullptr;
+    ChoiceCycleButton* tunerTypeButton = nullptr;   // v4 build 4: SVF / PLL
+    int lastTunerType = -1;
     std::array<LevelMeter, 3> sourceMeters;   // Osc, Logic, DAC (I-038)
 
     // Solo-painikkeet (järjestys = AvaruusradioProcessor::SoloSource: Tap, Gate A, Gate B, DAC).

@@ -192,6 +192,7 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.tunerResonance = paramValue (Param::tunerReso) / 100.0f;
     params.tunerMode      = paramValue (Param::tunerMode) / 100.0f;
     params.tunerDrift     = paramValue (Param::tunerDrift) / 100.0f;
+    params.tunerType      = juce::roundToInt (paramValue (Param::tunerType)) == 1 ? 1 : 0;   // v4 build 4
 
     // TAP: kuuntelukohta ja sen valintakytkimet.
     params.tapPosition = paramValue (Param::tap) / 100.0f;

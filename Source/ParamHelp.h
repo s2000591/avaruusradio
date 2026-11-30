@@ -277,6 +277,9 @@ inline juce::String paramHelp (Param p)
         case Param::osc4Pan: case Param::osc5Pan: case Param::osc6Pan:
             return "Pan of this oscillator in the mix (after Tap). Centre = the sound as before. "
                    "Works with Spread: the left and right engines weight the oscillator differently.";
+        case Param::tunerType:
+            return "Tuner type. SVF: LP / BP / HP filter. PLL: radio tuner - Freq (Tune) picks the station, a PLL locks onto it; "
+                   "Reso (Capture) = narrow and stable -> wide and slipping; Mode (Output) = station -> heterodyne -> locked oscillator.";
         case Param::rx1Type: case Param::rx2Type:
             return "Effect type for this RX slot (after the MIDI gate, before the safety chain). OFF = untouched.";
         case Param::rx1Mix: case Param::rx2Mix:

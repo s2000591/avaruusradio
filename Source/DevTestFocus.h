@@ -16,10 +16,9 @@
 // -----------------------------------------------------------------------------
 
 // Tyhjä lista = ei korostuksia (nykyinen testi ei koske säätimiä).
-// v4 build 3 (30.11.2026): mikseri ja efektit.
-inline constexpr std::array<Param, 8> testFocusParams {
-    Param::rx1Type, Param::rx1Mix, Param::rx1A, Param::rx1B,
-    Param::rx2Type, Param::rx2A, Param::osc6Pan, Param::osc5Pan
+// v4 build 4 (30.11.2026): PLL-radiovirittin.
+inline constexpr std::array<Param, 5> testFocusParams {
+    Param::tunerType, Param::tunerFreq, Param::tunerReso, Param::tunerMode, Param::tunerDrift
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

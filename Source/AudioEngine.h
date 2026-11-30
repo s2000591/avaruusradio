@@ -7,6 +7,7 @@
 #include "Parameters.h"
 #include "SquareOscillator.h"
 #include "TunerFilter.h"
+#include "RadioFx.h"   // kirjasto: PLL-radiovirittin (v4 build 4)
 #include "WaveShape.h"
 
 // -----------------------------------------------------------------------------
@@ -107,6 +108,7 @@ struct EngineParams
     float tunerResonance = 0.1f;   // 0..1
     float tunerMode = 0.0f;        // 0 = LP, 0,5 = BP, 1 = HP
     float tunerDrift = 0.0f;       // 0..1 -> Drift vaeltaa taajuutta enintään ±2 oktaavia
+    int tunerType = 0;             // v4 build 4: 0 = SVF, 1 = PLL-radiovirittin
 
     // false = CLEAN (PolyBLEP + FM-hyppyjen pehmennys), true = RAW.
     bool rawMode = false;
@@ -293,6 +295,10 @@ private:
 
     // Tuner: taajuus pehmennetään oktaaveina (log2), jolloin liuku kuulostaa tasaiselta.
     TunerFilter tuner;
+    // v4 build 4: PLL-tila. Paino liukuu 0 <-> 1 (n. 30 ms), jotta tilan vaihto ei naksahda;
+    // painolla 0 PLL:ää ei lasketa lainkaan (SVF bittitarkasti ennallaan).
+    kfx::PllTuner pllTuner;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> pllWeight;
 
     // Modulaation erotukset (v2), lisätään pehmennettyjen arvojen päälle.
     struct ModulationDeltas

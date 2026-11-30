@@ -440,15 +440,33 @@ int main (int argc, char* argv[])
             check (withFx > 0.0 && peak >= 0.0f && peak <= 1.0f, "v4 rx type " + juce::String (t) + " energy " + juce::String (withFx));
             std::cout << "v4 rx type " << t << " (" << kfx::rxTypeName (t) << ") energy " << withFx << " peak " << peak << std::endl;
         }
+        // --- v4 build 4: PLL-radiovirittin Tunerin tilana
+        for (float mode : { 0.0f, 50.0f, 100.0f })
+            for (float reso : { 0.0f, 100.0f })
+            {
+                fresh();
+                setReal (*processor, Param::tunerType, 1.0f);
+                setReal (*processor, Param::tunerFreq, 400.0f);
+                setReal (*processor, Param::tunerMode, mode);
+                setReal (*processor, Param::tunerReso, reso);
+                setReal (*processor, Param::tunerDrift, 50.0f);
+                const double e = energy (1.5);
+                setReal (*processor, Param::tunerType, 0.0f);
+                const float peak = run (*processor, 0.5);
+                check (e > 0.0 && peak >= 0.0f && peak <= 1.0f, "v4 PLL tuner mode " + juce::String (mode) + " reso " + juce::String (reso)
+                                                                  + " energy " + juce::String (e));
+                std::cout << "v4 PLL tuner mode " << mode << " reso " << reso << " energy " << e << std::endl;
+            }
+
         fresh();
         for (auto& p : rxSlotParams)
             setReal (*processor, p.type, 0.0f);
         for (auto p : oscPanParams)
             setReal (*processor, p, 0.0f);
 
-        // Uudet MOD-kohteet 49–61 LFO:lla.
+        // Uudet MOD-kohteet 49–62 LFO:lla.
         fresh();
-        for (int t = 49; t <= 61; ++t)
+        for (int t = 49; t <= 62; ++t)
         {
             setReal (*processor, Param::lfo1Target, static_cast<float> (t));
             setReal (*processor, Param::lfo1Amount, 100.0f);

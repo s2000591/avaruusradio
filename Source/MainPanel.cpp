@@ -397,6 +397,11 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     tunerReso  = &addKnob (tunerPanel, Param::tunerReso, "Reso", 26);
     tunerMode  = &addKnob (tunerPanel, Param::tunerMode, "Mode", 26);
     tunerDrift = &addKnob (tunerPanel, Param::tunerDrift, "Drift", 26);
+    tunerTypeButton = cycleButtons.add (new ChoiceCycleButton (state, Param::tunerType, { "SVF", "PLL" }));
+    tunerTypeButton->setTooltip ("Tuner type. SVF: the LP / BP / HP filter. PLL: a radio tuner - Tune picks the station, "
+                                 "a PLL locks onto it and howls, glides and slips. Capture: narrow and stable -> wide, fast and "
+                                 "slipping. Output: station -> heterodyne whistle -> the locked oscillator alone.");
+    tunerPanel.addAndMakeVisible (tunerTypeButton);
 
     // --- GATE A / GATE B ----------------------------------------------------------
     gateAKnobs = { &addKnob (gateA, Param::gateAIn1, "In 1", 26),
@@ -725,6 +730,9 @@ void MainPanel::resized()
     tunerCutLabel.setBounds (tunerPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
                                        .withTrimmedTop (10).withHeight (Panel::titleHeight)
                                        .removeFromRight (110));
+    tunerTypeButton->setBounds (tunerPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                                          .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
+                                          .withTrimmedLeft (60).withWidth (40));
 
     area.removeFromTop (rowGap);
 
@@ -1197,6 +1205,18 @@ void MainPanel::timerCallback()
     // joukot), joten ne päivitetään säännöllisesti.
     for (auto* knob : knobs)
         knob->refreshValueText();
+
+    // v4 build 4: Tunerin nuppien nimet tilan mukaan.
+    {
+        const int type = juce::roundToInt (toRealValue (spec (Param::tunerType), state.getRawParameterValue (spec (Param::tunerType).id)->load()));
+        if (type != lastTunerType)
+        {
+            lastTunerType = type;
+            tunerFreq->setDisplayName (type == 1 ? "Tune" : "Freq");
+            tunerReso->setDisplayName (type == 1 ? "Capture" : "Reso");
+            tunerMode->setDisplayName (type == 1 ? "Output" : "Mode");
+        }
+    }
 
     // Elävät LEDit äänisäikeen tilasta (UiMeters).
     auto& meters = processorRef.uiMeters;
