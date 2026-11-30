@@ -371,10 +371,12 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     // --- GATE A / GATE B ----------------------------------------------------------
     gateAKnobs = { &addKnob (gateA, Param::gateAIn1, "In 1", 26),
                    &addKnob (gateA, Param::gateAIn2, "In 2", 26),
-                   &addKnob (gateA, Param::gateAType, "Type", 26) };
+                   &addKnob (gateA, Param::gateAType, "Type", 26),
+                   &addKnob (gateA, Param::gateADiv, "Div", 22) };
     gateBKnobs = { &addKnob (gateB, Param::gateBIn1, "In 1", 26),
                    &addKnob (gateB, Param::gateBIn2, "In 2", 26),
-                   &addKnob (gateB, Param::gateBType, "Type", 26) };
+                   &addKnob (gateB, Param::gateBType, "Type", 26),
+                   &addKnob (gateB, Param::gateBDiv, "Div", 22) };
 
     // --- REGISTER -------------------------------------------------------------------
     registerKnobs = { &addKnob (shiftRegister, Param::regClock, "Clock", 26),
@@ -387,6 +389,27 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     dacPitchKnobs = { &addKnob (shiftRegister, Param::dacPitchTarget, "Pitch", 20),
                       &addKnob (shiftRegister, Param::dacPitchRange, "Range", 20),
                       &addKnob (shiftRegister, Param::dacPitchScale, "Scale", 20) };
+    // v4 build 1: SETUP-välilehden säätimet.
+    registerSetupKnobs = { &addKnob (shiftRegister, Param::regClockSrc, "Clk Src", 22),
+                           &addKnob (shiftRegister, Param::regSyncDiv, "Sync", 22),
+                           &addKnob (shiftRegister, Param::regDataSrc, "Data Src", 22),
+                           &addKnob (shiftRegister, Param::regLoopMode, "Loop Mode", 22),
+                           &addKnob (shiftRegister, Param::regMode, "Mode", 22),
+                           &addKnob (shiftRegister, Param::regBitOut, "Bit", 22),
+                           &addKnob (shiftRegister, Param::regBitTrig, "Bit Trig", 22) };
+    for (std::size_t t = 0; t < registerTabs.size(); ++t)
+    {
+        auto& tab = registerTabs[t];
+        tab.setButtonText (t == 0 ? "MAIN" : "SETUP");
+        tab.setClickingTogglesState (true);
+        tab.setRadioGroupId (0x5245);
+        tab.setTooltip (t == 0 ? "Register: clock, data, loop, length, slew and DAC pitch."
+                               : "Register setup: clock and data sources (gates, MIDI, DAW sync), loop mode (LOCK / XOR), "
+                                 "DIGITAL / ANALOG mode and the bit output (REG BIT mod source and trigger).");
+        tab.onClick = [this, t] { showRegisterTab (t == 1); };
+        shiftRegister.addAndMakeVisible (tab);
+    }
+
     for (auto& bitLed : registerBitLeds)
     {
         shiftRegister.addAndMakeVisible (bitLed);
@@ -450,9 +473,11 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         ui.source = &addKnob (*ui.panel, a ? Param::fbASource : Param::fbBSource, "Source", 28);
         ui.dest   = &addKnob (*ui.panel, a ? Param::fbADest : Param::fbBDest, "Dest", 28);
         ui.amount = &addKnob (*ui.panel, a ? Param::fbAAmount : Param::fbBAmount, "Amount", 28);
+        ui.logic  = &addKnob (*ui.panel, a ? Param::fbALogic : Param::fbBLogic, "Logic", 24);
     }
 
     showFeedback (0);
+    showRegisterTab (false);
 
     for (auto& led : oscLeds)
         oscillators.addAndMakeVisible (led);
@@ -827,10 +852,10 @@ void MainPanel::layoutSoloButton (int index, Panel& panel, int rightInset)
         muteButtons[static_cast<std::size_t> (index)].setBounds (titleRow.removeFromRight (22));
 }
 
-void MainPanel::layoutGate (Panel& panel, std::array<Knob*, 3>& gateKnobs)
+void MainPanel::layoutGate (Panel& panel, std::array<Knob*, 4>& gateKnobs)
 {
     auto area = panel.getContentArea();
-    layoutRow (area, { gateKnobs[0], gateKnobs[1], gateKnobs[2] });
+    layoutRow (area, { gateKnobs[0], gateKnobs[1], gateKnobs[2], gateKnobs[3] });
 }
 
 void MainPanel::layoutRegister()
@@ -844,11 +869,38 @@ void MainPanel::layoutRegister()
     titleRow.removeFromRight (12);
     clockRateLabel.setBounds (titleRow.removeFromRight (100));
 
+    // Välilehdet MAIN | SETUP otsikon perään (kiinni toisissaan, kuten Outputissa).
+    {
+        auto tabRow = shiftRegister.getLocalBounds().reduced (Panel::innerPadding, 0)
+                                    .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
+                                    .withTrimmedLeft (118);   // "REGISTER  8 BIT"
+        registerTabs[0].setBounds (tabRow.removeFromLeft (40));
+        registerTabs[1].setBounds (tabRow.removeFromLeft (46));
+        registerTabs[0].setConnectedEdges (juce::Button::ConnectedOnRight);
+        registerTabs[1].setConnectedEdges (juce::Button::ConnectedOnLeft);
+    }
+
     auto area = shiftRegister.getContentArea();
     // Clock | Div | Data | Div | Loop | Length | Slew – jakajat tulonsa vieressä.
     layoutRow (area, { registerKnobs[0], clockDivKnob, registerKnobs[1], dataDivKnob,
                        registerKnobs[2], lengthKnob, registerKnobs[3],
                        dacPitchKnobs[0], dacPitchKnobs[1], dacPitchKnobs[2] });
+    layoutRow (area, { registerSetupKnobs[0], registerSetupKnobs[1], registerSetupKnobs[2], registerSetupKnobs[3],
+                       registerSetupKnobs[4], registerSetupKnobs[5], registerSetupKnobs[6] });
+}
+
+void MainPanel::showRegisterTab (bool setup)
+{
+    registerSetupTab = setup;
+    registerTabs[0].setToggleState (! setup, juce::dontSendNotification);
+    registerTabs[1].setToggleState (setup, juce::dontSendNotification);
+    for (auto* knob : { registerKnobs[0], registerKnobs[1], registerKnobs[2], registerKnobs[3],
+                        clockDivKnob, dataDivKnob, lengthKnob, dacPitchKnobs[0], dacPitchKnobs[1], dacPitchKnobs[2] })
+        if (knob != nullptr)
+            knob->setVisible (! setup);
+    for (auto* knob : registerSetupKnobs)
+        if (knob != nullptr)
+            knob->setVisible (setup);
 }
 
 void MainPanel::layoutFeedback (int index)
@@ -858,7 +910,7 @@ void MainPanel::layoutFeedback (int index)
 
     // Vasemmalla LED-rivit (SRC: 9 lähdettä, DST: 6 kohdetta), oikealla nupit.
     // Tiivistetty 22.11.2026 (WAVES-paneelille tilaa).
-    auto knobsArea = area.removeFromRight (192);
+    auto knobsArea = area.removeFromRight (200);   // v4: + Logic
     area.removeFromRight (4);
 
     constexpr int ledWidth = 16;
@@ -875,7 +927,7 @@ void MainPanel::layoutFeedback (int index)
     for (auto* led : ui.destLeds)
         led->setBounds (destRow.removeFromLeft (ledWidth));
 
-    layoutRow (knobsArea.withHeight (ui.source->getPreferredHeight()), { ui.source, ui.dest, ui.amount });
+    layoutRow (knobsArea.withHeight (ui.source->getPreferredHeight()), { ui.source, ui.dest, ui.amount, ui.logic });
 }
 
 void MainPanel::layoutDrift()
@@ -1600,6 +1652,13 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
     gate[1] = gate[1] && ! processorRef.mute[AvaruusradioProcessor::soloGateB].load();
     dac = dac && ! processorRef.mute[AvaruusradioProcessor::soloDac].load();
 
+    // v4 build 1: rekisteri on käytössä myös bittilähdön kautta (REG BIT -MOD-lähde tai Bit Trig).
+    auto rawChoice = [&value] (Param p) { return juce::roundToInt (value (p)); };
+    const bool registerBitUsed = rawChoice (Param::regBitTrig) > 0
+                                 || rawChoice (Param::mod1From) == modRegBit || rawChoice (Param::mod2From) == modRegBit;
+    const int registerClockSource = rawChoice (Param::regClockSrc);
+    const int registerDataSource  = rawChoice (Param::regDataSrc);
+
     // Takaisinkytkentöjen painot. Jos Drift liikuttaa skannauskohtaa, otetaan
     // mukaan kaikki kohdat, jotka voivat saada painoa Driftin ulottuvilla
     // (näytteet välillä paikka ± driftReach), jottei mitään himmennetä väärin.
@@ -1660,10 +1719,15 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
             }
 
         // Kuuluvan DAC:n kello ja data.
-        if (dac)
+        // v4: lähde voi olla myös portti (tai MIDI / SYNC, jolloin oskillaattoria ei tarvita).
+        if (dac || registerBitUsed)
         {
-            mark (osc[static_cast<std::size_t> (index (Param::regClock))]);
-            mark (osc[static_cast<std::size_t> (index (Param::regData))]);
+            if (registerClockSource == regClockOsc)        mark (osc[static_cast<std::size_t> (index (Param::regClock))]);
+            else if (registerClockSource == regClockGateA) mark (gate[0]);
+            else if (registerClockSource == regClockGateB) mark (gate[1]);
+            if (registerDataSource == 0)      mark (osc[static_cast<std::size_t> (index (Param::regData))]);
+            else if (registerDataSource == 1) mark (gate[0]);
+            else                              mark (gate[1]);
         }
 
         // Takaisinkytkentä: jos jokin kohde kuuluu, kaikki käytetyt lähteet vaikuttavat.
@@ -1713,13 +1777,14 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
     const bool dacPitch = value (Param::dacPitchTarget) > 0.5f;
     const bool registerStuck = (dac || dacPitch) && (now - lastRegisterChangeMs) > 2000;
 
-    if (! dac && ! dacPitch)
+    if (! dac && ! dacPitch && ! registerBitUsed)
         shiftRegister.setInactive (true, "The DAC is not heard: DAC level is 0, DAC Pitch is OFF and the DAC is not used by a feedback path that reaches the output.");
     else if (registerSlow && ! dacPitch)
         shiftRegister.setInactive (true, "The register steps slower than 50 Hz, so the DAC is not sent to the mix (it would only click). "
                                          "Use DAC Pitch or MOD, or make the clock faster.");
     else if (registerStuck)
         shiftRegister.setInactive (true, index (Param::regClock) == index (Param::regData)
+                                         && registerClockSource == regClockOsc && registerDataSource == 0
             ? "Register bits are not changing: Clock and Data are the same oscillator (the new bit is always 1)."
             : "Register bits are not changing: try another Clock / Data pair (Data may be too slow, or a multiple of the Clock).");
     else
@@ -1886,8 +1951,11 @@ void MainPanel::updateRoles()
             targets.push_back (depthKnobs[i]);
         }
 
-        if (index (Param::regClock) == osc) { roles.add ("CLK");  targets.push_back (registerKnobs[0]); }
-        if (index (Param::regData) == osc)  { roles.add ("DATA"); targets.push_back (registerKnobs[1]); }
+        // v4: roolit vain, kun rekisterin lähde on OSC (MAIN-välilehden Clock / Data).
+        if (index (Param::regClock) == osc && juce::roundToInt (value (Param::regClockSrc)) == regClockOsc)
+            { roles.add ("CLK");  targets.push_back (registerKnobs[0]); }
+        if (index (Param::regData) == osc && juce::roundToInt (value (Param::regDataSrc)) == 0)
+            { roles.add ("DATA"); targets.push_back (registerKnobs[1]); }
 
         if (index (Param::gateAIn1) == osc) targets.push_back (gateAKnobs[0]);
         if (index (Param::gateAIn2) == osc) targets.push_back (gateAKnobs[1]);
@@ -2663,7 +2731,7 @@ void MainPanel::showFeedback (std::size_t k)
         for (auto* led : ui.destLeds)   if (led != nullptr) led->setVisible (visible);
         for (juce::Component* c : { static_cast<juce::Component*> (&ui.sourceLabel), static_cast<juce::Component*> (&ui.destLabel),
                                     static_cast<juce::Component*> (ui.source), static_cast<juce::Component*> (ui.dest),
-                                    static_cast<juce::Component*> (ui.amount),
+                                    static_cast<juce::Component*> (ui.amount), static_cast<juce::Component*> (ui.logic),
                                     static_cast<juce::Component*> (&feedbackLiveButtons[i]),
                                     static_cast<juce::Component*> (&feedbackSoloButtons[i]),
                                     static_cast<juce::Component*> (&feedbackMuteButtons[i]) })

@@ -202,6 +202,35 @@ inline juce::String paramHelp (Param p)
                    "The hit is added after the knob smoothing, so fast envelopes stay sharp.";
         case Param::mod1To: case Param::mod2To:
             return "Modulation target.";
+
+        // --- v4 build 1: logiikka ja rekisteri
+        case Param::gateADiv: case Param::gateBDiv:
+            return "Divider for the gate's In 2 (1:1, /2, /4, /8, /16): the gate compares In 1 with a sub-octave of In 2. "
+                   "Same oscillator in both inputs + /4 = the oscillator against itself two octaves down: deep, rhythmic pulses.";
+        case Param::regClockSrc:
+            return "Register clock source. OSC: the Clock oscillator (MAIN tab). GATE A / GATE B: rising edges of a gate. "
+                   "MIDI: every played note steps the register (like the STEPS MIDI clock). "
+                   "SYNC: DAW tempo with the Sync division (free-running at the host tempo when stopped).";
+        case Param::regSyncDiv:
+            return "Note division for the SYNC clock source (8 bars ... 1/16 triplets).";
+        case Param::regDataSrc:
+            return "Register data source. OSC: the Data oscillator (MAIN tab). GATE A / GATE B: the gate output becomes the new bit.";
+        case Param::regLoopMode:
+            return "Loop mode. LOCK: a bit that is not recycled comes from Data. "
+                   "XOR: it is Data XOR the last bit, so the pattern evolves from its own history.";
+        case Param::regMode:
+            return "DIGITAL: the register stores bits. ANALOG: every stage stores the real value of the data "
+                   "(W1 / W2 waveforms give smooth values; square waves behave like DIGITAL) - an analog shift register "
+                   "whose DAC plays stepped, voltage-like melodies.";
+        case Param::regBitOut:
+            return "Bit output: which register stage (1 = newest, 8 = oldest) feeds the REG BIT mod source and Bit Trig.";
+        case Param::regBitTrig:
+            return "When the chosen bit rises 0 -> 1: trigger an envelope, RESET all oscillators, or step the AUTOMATA "
+                   "(the register then clocks the Trigger panel and through it LFO STEPS).";
+        case Param::fbALogic: case Param::fbBLogic:
+            return "Feedback into logic: the path's Source signal is added to what the gates and the register see before "
+                   "the 0/1 decision. Low = no effect, high = the feedback flips bits and breaks the logic patterns. "
+                   "Works even with Amount at 0.";
         default:
             return {};
     }

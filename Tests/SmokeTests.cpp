@@ -178,6 +178,120 @@ int main (int argc, char* argv[])
         check (peak2 >= 0.0f && peak2 <= 1.0f, "bookmark recall peak " + juce::String (peak2));
     }
 
+    // 3b. v4 build 1: logiikka ja rekisteri
+    {
+        auto& proc = dynamic_cast<AvaruusradioProcessor&> (*processor);
+        auto fresh = [&]
+        {
+            // Morph-snapshotit (osio 3) ohittaisivat nupit: tyhjennetään. Ohjelma 1 -> 0
+            // palauttaa kaikki parametrit presetin arvoihin (sama ohjelma ei lataa uudelleen).
+            for (int c = 0; c < numMorphSnapshots; ++c)
+                proc.clearSnapshot (c);
+            processor->setCurrentProgram (1);
+            processor->setCurrentProgram (0);
+            setReal (*processor, Param::gateMode, 1.0f);   // DRONE
+            setReal (*processor, Param::dacLevel, 60.0f);
+            setReal (*processor, Param::logicLevel, 60.0f);
+            processor->reset();
+            processor->prepareToPlay (48000.0, 512);
+        };
+        // Tulosteen "sormenjälki": itseisarvojen summa (eroaako ääni asetuksen myötä).
+        auto energy = [&] (double seconds)
+        {
+            constexpr int blockSize = 512;
+            juce::AudioBuffer<float> buffer (2, blockSize);
+            double sum = 0.0;
+            for (int b = 0; b < static_cast<int> (seconds * 48000.0 / blockSize); ++b)
+            {
+                juce::MidiBuffer midi;
+                buffer.clear();
+                processor->processBlock (buffer, midi);
+                for (int i = 0; i < blockSize; ++i)
+                {
+                    const float v = buffer.getSample (0, i);
+                    if (! std::isfinite (v)) return -1.0;
+                    sum += std::abs (v);
+                }
+            }
+            return sum;
+        };
+
+        fresh();
+        const double base = energy (2.0);
+        check (base > 0.0, "v4 base energy " + juce::String (base));
+
+        // Jakaja: porttien lähtö muuttuu (reunojen määrä), ääni pysyy kunnossa.
+        auto gateEdges = [&] { return proc.uiMeters.gateEdges[0].load() + proc.uiMeters.gateEdges[1].load(); };
+        fresh();
+        auto e0 = gateEdges();
+        energy (2.0);
+        const auto baseEdges = gateEdges() - e0;
+        fresh();
+        setReal (*processor, Param::gateADiv, 2.0f);   // /4
+        setReal (*processor, Param::gateBDiv, 4.0f);   // /16
+        e0 = gateEdges();
+        const double divided = energy (2.0);
+        const auto divEdges = gateEdges() - e0;
+        check (divided > 0.0 && divEdges != baseEdges, "v4 gate div changes gates: edges " + juce::String (baseEdges) + " -> " + juce::String (divEdges));
+        std::cout << "v4 base " << base << " gate div " << divided << " gate edges " << baseEdges << " -> " << divEdges << std::endl;
+
+        // Kellolähteet: jokainen tuottaa siirtoja (MIDI-kello run()-funktion nuoteista).
+        for (int src = 0; src < 5; ++src)
+        {
+            fresh();
+            setReal (*processor, Param::regClockSrc, static_cast<float> (src));
+            setReal (*processor, Param::regSyncDiv, 7.0f);   // 1/16 -> 8 siirtoa/s 120 BPM:llä
+            const auto before = proc.uiMeters.registerClockEdges.load();
+            const float peak = run (*processor, 2.0);
+            const auto edges = proc.uiMeters.registerClockEdges.load() - before;
+            check (peak >= 0.0f && peak <= 1.0f && edges > 0, "v4 clock source " + juce::String (src) + " edges " + juce::String (edges));
+            if (src == regClockSync)
+                check (edges >= 12 && edges <= 20, "v4 SYNC 1/16 at 120 BPM ~16 steps in 2 s: " + juce::String (edges));
+            std::cout << "v4 clock source " << src << " edges " << edges << " peak " << peak << std::endl;
+        }
+
+        // Datalähteet, XOR, analogitila (data W1-aallolla), bittilähtö + laukaisu, logiikkahäiriö.
+        fresh();
+        const double digital = [&] { setReal (*processor, Param::osc2Wave, 1.0f); return energy (2.0); }();
+        fresh();
+        setReal (*processor, Param::osc2Wave, 1.0f);
+        setReal (*processor, Param::regMode, 1.0f);    // ANALOG
+        const double analog = energy (2.0);
+        check (analog > 0.0 && std::abs (analog - digital) > 1.0e-4 * digital, "v4 analog differs from digital " + juce::String (analog));
+        std::cout << "v4 digital " << digital << " analog " << analog << std::endl;
+
+        for (int data = 0; data < 3; ++data)
+        {
+            fresh();
+            setReal (*processor, Param::regDataSrc, static_cast<float> (data));
+            setReal (*processor, Param::regLoopMode, 1.0f);   // XOR
+            setReal (*processor, Param::regLoop, 30.0f);
+            setReal (*processor, Param::regMode, static_cast<float> (data % 2));
+            setReal (*processor, Param::regBitOut, 3.0f);
+            setReal (*processor, Param::regBitTrig, static_cast<float> (data == 0 ? bitTrigEnv1 : data == 1 ? bitTrigAutomata : bitTrigReset));
+            setReal (*processor, Param::mod1From, static_cast<float> (modRegBit));
+            setReal (*processor, Param::mod1To, 13.0f);   // TUNE
+            setReal (*processor, Param::mod1Amount, 40.0f);
+            setReal (*processor, Param::fbALogic, 100.0f);
+            setReal (*processor, Param::fbBLogic, 50.0f);
+            const float peak = run (*processor, 2.0);
+            check (peak >= 0.0f && peak <= 1.0f, "v4 data/xor/bit " + juce::String (data) + " peak " + juce::String (peak));
+            std::cout << "v4 data source " << data << " peak " << peak << std::endl;
+        }
+
+        // Uudet MOD-kohteet 49–54 LFO:lla.
+        fresh();
+        for (int t = 49; t <= 54; ++t)
+        {
+            setReal (*processor, Param::lfo1Target, static_cast<float> (t));
+            setReal (*processor, Param::lfo1Amount, 100.0f);
+            setReal (*processor, Param::lfo1Rate, 5.0f);
+            const float peak = run (*processor, 1.0);
+            check (peak >= 0.0f && peak <= 1.0f, "v4 mod target " + juce::String (t) + " peak " + juce::String (peak));
+        }
+        fresh();
+    }
+
     // 4. Editorin kuvakaappaus
     if (argc > 1)
     {

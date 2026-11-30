@@ -16,9 +16,10 @@
 // -----------------------------------------------------------------------------
 
 // Tyhjä lista = ei korostuksia (nykyinen testi ei koske säätimiä).
-// v3 build 2 (30.11.2026): Morph ja sen kohteet.
-inline constexpr std::array<Param, 6> testFocusParams {
-    Param::morphX, Param::morphY, Param::morphGlide, Param::lfo1Target, Param::lfo1Amount, Param::tunerFreq
+// v4 build 1 (30.11.2026): logiikka ja rekisteri.
+inline constexpr std::array<Param, 8> testFocusParams {
+    Param::gateADiv, Param::gateBDiv, Param::regClockSrc, Param::regSyncDiv,
+    Param::regLoopMode, Param::regMode, Param::regBitTrig, Param::fbALogic
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

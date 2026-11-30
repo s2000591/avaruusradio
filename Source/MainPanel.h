@@ -67,7 +67,7 @@ private:
     void layoutOscillators();
     void layoutMidi();
     void layoutOutput();
-    void layoutGate (Panel& panel, std::array<Knob*, 3>& gateKnobs);
+    void layoutGate (Panel& panel, std::array<Knob*, 4>& gateKnobs);
     void layoutRegister();
     void layoutFeedback (int index);
 
@@ -353,14 +353,21 @@ private:
     void layoutSoloButton (int index, Panel& panel, int rightInset);
 
     // --- Logiikkarivi ------------------------------------------------------
-    std::array<Knob*, 3> gateAKnobs {};   // In 1, In 2, Type
-    std::array<Knob*, 3> gateBKnobs {};
+    std::array<Knob*, 4> gateAKnobs {};   // In 1, In 2, Type, Div (v4)
+    std::array<Knob*, 4> gateBKnobs {};
     std::array<Knob*, 4> registerKnobs {}; // Clock, Data, Loop, Slew
     Knob* clockDivKnob = nullptr;           // I-081
     Knob* dataDivKnob = nullptr;
     Knob* lengthKnob = nullptr;             // I-083
     std::array<Knob*, 3> dacPitchKnobs {};  // Pitch, Range, Scale (I-084)
     std::array<Led, 8> registerBitLeds;
+
+    // v4 build 1: rekisterin välilehdet MAIN / SETUP. SETUP: kello- ja datalähde,
+    // SYNC-jako, Loopin tila, analogitila, bittilähtö ja sen laukaisu.
+    std::array<juce::TextButton, 2> registerTabs;
+    std::array<Knob*, 7> registerSetupKnobs {};
+    bool registerSetupTab = false;
+    void showRegisterTab (bool setup);
 
     // Kellomittari (I-039): todellinen kellotaajuus, keskiarvo n. 2 s.
     juce::Label clockRateLabel;
@@ -397,6 +404,7 @@ private:
         Knob* source = nullptr;
         Knob* dest = nullptr;
         Knob* amount = nullptr;
+        Knob* logic = nullptr;   // v4 (I-004): takaisinkytkentä logiikkaan
     };
     std::array<FeedbackUi, 2> feedbackUi;
 

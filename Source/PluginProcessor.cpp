@@ -76,6 +76,10 @@ void AvaruusradioProcessor::resetVoiceState()
     previousModOffset.fill (0.0f);
     automataTicked = midiNoteTicked = false;
     lastGateEdgeCounts = { engine.getGateEdges (0), engine.getGateEdges (1) };
+    regSyncFreePosition = 0.0;
+    regSyncLastStep = -1;
+    regBitPrevious = false;
+    regBitValue = 0.0f;
     seedAutomaton();
     flexDivCounter = 0;
     flexPreviousClockHigh = false;
@@ -208,6 +212,20 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     params.registerClockDiv = divOf (Param::regClockDiv);
     params.registerDataDiv  = divOf (Param::regDataDiv);
     params.registerLength   = 2 + juce::jlimit (0, 6, juce::roundToInt (paramValue (Param::regLength)));
+
+    // v4 build 1: porttien jakajat, rekisterin lähteet ja tilat, takaisinkytkentä logiikkaan.
+    auto gateDivOf = [this] (Param p)
+    {
+        return gateDivValues[static_cast<std::size_t> (juce::jlimit (0, 4, juce::roundToInt (paramValue (p))))];
+    };
+    params.gates[0].div = gateDivOf (Param::gateADiv);
+    params.gates[1].div = gateDivOf (Param::gateBDiv);
+    params.registerClockSource = juce::jlimit (0, static_cast<int> (regClockSync), juce::roundToInt (paramValue (Param::regClockSrc)));
+    params.registerDataSource  = juce::jlimit (0, 2, juce::roundToInt (paramValue (Param::regDataSrc)));
+    params.registerLoopXor     = juce::roundToInt (paramValue (Param::regLoopMode)) == 1;
+    params.registerAnalog      = juce::roundToInt (paramValue (Param::regMode)) == 1;
+    params.feedbackLogic[0]    = isFeedbackActive (0) ? paramValue (Param::fbALogic) / 100.0f : 0.0f;
+    params.feedbackLogic[1]    = isFeedbackActive (1) ? paramValue (Param::fbBLogic) / 100.0f : 0.0f;
 
     // DAC → viritys (I-084).
     params.dacPitchTarget = juce::roundToInt (paramValue (Param::dacPitchTarget));
@@ -410,6 +428,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
                 stepAutomaton();
             updateModulation();
             updateMorph (static_cast<double> (controlInterval) / sampleRate);   // v3 build 2
+            updateRegisterClockAndBit (static_cast<double> (controlInterval) / sampleRate);   // v4 build 1
             pushEngineTargets();
         }
 
@@ -500,6 +519,8 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     {
         midiVelocity = msg.getFloatVelocity();   // modulaatiolähde VELOCITY
         midiNoteTicked = true;                   // STEPS-kello MIDI (v3)
+        if (regClockSourceCached == regClockMidi)  // v4: rekisterin MIDI-kello (sama sääntö kuin STEPSillä)
+            { engine.tickRegisterClock(); engineRight.tickRegisterClock(); }
         auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
         if (! held)
         {
@@ -756,6 +777,7 @@ float AvaruusradioProcessor::modSourceValue (int source) const noexcept
         case modLfo2X:      return lfoOut[1].x;
         case modLfo2Y:      return lfoOut[1].y;
         case modFlex:       return flexDensity;
+        case modRegBit:     return regBitValue;
         default:            return 0.0f;
     }
 }
@@ -944,6 +966,65 @@ void AvaruusradioProcessor::updateLfos (double controlSeconds) noexcept
                 triggerEnvelopeNow (static_cast<std::size_t> (trig - 1));
         }
     }
+}
+
+void AvaruusradioProcessor::updateRegisterClockAndBit (double controlSeconds) noexcept
+{
+    auto real = [this] (Param p) { return toRealValue (spec (p), baseNormalised (static_cast<std::size_t> (p))); };
+
+    // --- Rekisterin kellolähde (v4, I-005). MIDI-kello lähetetään handleMidissa.
+    regClockSourceCached = juce::jlimit (0, static_cast<int> (regClockSync), juce::roundToInt (real (Param::regClockSrc)));
+
+    if (regClockSourceCached == regClockSync)
+    {
+        // SYNC: pulssi jokaisen tahtijaon alussa. Toiston aikana paikka hostista
+        // (pysyy kappaleen tahdissa), muuten oma kello hostin tempolla.
+        const double beats = lfoDivBeats[static_cast<std::size_t> (juce::jlimit (0, 10, juce::roundToInt (real (Param::regSyncDiv))))];
+        double position;
+        if (hostPlaying)
+        {
+            const double ppqNow = hostPpqAtBlockStart + static_cast<double> (sampleInBlock) / sampleRate * hostBpm / 60.0;
+            position = ppqNow / beats;
+            regSyncFreePosition = position;
+        }
+        else
+        {
+            regSyncFreePosition += controlSeconds * hostBpm / 60.0 / beats;
+            position = regSyncFreePosition;
+        }
+        const auto step = static_cast<long long> (std::floor (position));
+        if (step != regSyncLastStep)
+        {
+            if (regSyncLastStep >= 0)
+                { engine.tickRegisterClock(); engineRight.tickRegisterClock(); }
+            regSyncLastStep = step;
+        }
+    }
+    else
+    {
+        regSyncLastStep = -1;
+    }
+
+    // --- Bittilähtö (v4, I-086): valittu vaihe MOD-lähteeksi ja laukaisuksi.
+    // Bit 1 = uusin, 8 = vanhin. Laukaisu, kun bitti nousee 0 -> 1 (tarkistetaan
+    // ohjausnopeudella). Envelopet eivät laukaise mitään eteenpäin; RESET ja
+    // AUTOMATA voivat, mutta enintään kerran ohjausaskeleella -> ei hallitsematonta kehää.
+    const int stage = juce::jlimit (1, 8, juce::roundToInt (real (Param::regBitOut))) - 1;
+    regBitValue = engine.getRegisterStage (stage);
+    const bool bitHigh = ((engine.getRegisterBits() >> stage) & 1) != 0;
+    if (bitHigh && ! regBitPrevious)
+    {
+        switch (juce::jlimit (0, static_cast<int> (bitTrigAutomata), juce::roundToInt (real (Param::regBitTrig))))
+        {
+            case bitTrigEnv1: case bitTrigEnv2: case bitTrigEnv3: case bitTrigEnv4:
+                triggerEnvelopeNow (static_cast<std::size_t> (juce::roundToInt (real (Param::regBitTrig)) - bitTrigEnv1));
+                break;
+            case bitTrigReset:    engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); break;
+            case bitTrigAutomata: stepAutomaton(); break;
+            default: break;
+        }
+    }
+    regBitPrevious = bitHigh;
 }
 
 void AvaruusradioProcessor::updateModulation() noexcept

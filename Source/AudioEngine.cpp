@@ -251,6 +251,15 @@ void AudioEngine::reset (const EngineParams& params) noexcept
     dataDivCounter = 0;
     previousDataHigh = false;
     dividedDataHigh = false;
+    // v4: vaiheet alkukuviosta (±1), jakajat ja ulkoinen kello nollaan.
+    for (std::size_t b = 0; b < registerStages.size(); ++b)
+        registerStages[b] = ((registerStartPattern >> b) & 1) != 0 ? 1.0f : -1.0f;
+    gateDivCounters = {};
+    gateDivPreviousHigh = {};
+    gateDividedHigh = {};
+    feedbackRawSignal = {};
+    previousSourceClockHigh = false;
+    externalClockPending = false;
     dacOutput = 0.0f;
     random.setSeed (randomSeed);
 
@@ -282,6 +291,12 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     registerClockDiv = juce::jmax (1, params.registerClockDiv);
     registerDataDiv  = juce::jmax (1, params.registerDataDiv);
     registerLength   = juce::jlimit (2, 8, params.registerLength);
+    registerClockSource = juce::jlimit (0, static_cast<int> (regClockSync), params.registerClockSource);
+    registerDataSource  = juce::jlimit (0, 2, params.registerDataSource);
+    registerLoopXor     = params.registerLoopXor;
+    registerAnalog      = params.registerAnalog;
+    for (std::size_t k = 0; k < feedbackLogic.size(); ++k)
+        feedbackLogic[k] = juce::jlimit (0.0f, 1.0f, params.feedbackLogic[k]);
 
     mixDiffWeight.setTargetValue (params.mixMode == 1 ? 1.0f : 0.0f);
     stereoSpread   = juce::jlimit (0.0f, 1.0f, params.stereoSpread);
@@ -487,6 +502,7 @@ float AudioEngine::renderSample() noexcept
         float signal = 0.0f;
         for (std::size_t i = 0; i < sources.size(); ++i)
             signal += sources[i] * fb.sourceWeights[i].getNextValue();
+        feedbackRawSignal[k] = signal;   // v4: logiikkaan (I-004) ilman Amountia
         signal *= amount;
 
         for (std::size_t j = 0; j < feedbackOctaves.size(); ++j)
@@ -613,11 +629,38 @@ float AudioEngine::renderSample() noexcept
     // Huom: porttien hypyt eivät ole PolyBLEP-pyöristettyjä, joten niissä on
     // laskostumista ("raaka" logiikkasointi). CLEAN/RAW-kytkin myöhemmin.
 
+    // v4 (I-004): takaisinkytkentä logiikkaan. Polun lähdesignaali (Source-skannaus,
+    // ilman Amountia) lisätään logiikan näkemään arvoon ennen etumerkin tulkintaa.
+    // Kantti on ±1, joten pieni häiriö ei vaikuta; kun |häiriö| > 1 vastakkaiseen
+    // suuntaan, bitti kääntyy -> takaisinkytkentä "rikkoo" logiikkaa kaoottisesti.
+    // 100 % = häiriö enintään ±2. 0 % = ei vaikutusta (bittitarkasti ennallaan).
+    const float logicNoise = 2.0f * (feedbackLogic[0] * feedbackRawSignal[0] + feedbackLogic[1] * feedbackRawSignal[1]);
+    auto logicHigh = [this, logicNoise] (int osc)
+    {
+        return squareOutputs[static_cast<std::size_t> (osc)] + logicNoise > 0.0f;
+    };
+
     for (std::size_t g = 0; g < gates.size(); ++g)
     {
         const auto& gate = gates[g];
-        const bool a = squareOutputs[static_cast<std::size_t> (gate.input1)] > 0.0f;
-        const bool b = squareOutputs[static_cast<std::size_t> (gate.input2)] > 0.0f;
+        const bool a = logicHigh (gate.input1);
+
+        // v4: Div jakaa In 2:n (Dichotomy Paradox -henkinen): binäärilaskuri laskee
+        // nousevia reunoja; jaettu signaali on ylhäällä jakson ensimmäisen puoliskon.
+        // ÷2 = oktaavi alas, ÷16 = neljä oktaavia -> porttiin tulee aliharmoninen.
+        const bool in2High = logicHigh (gate.input2);
+        bool b = in2High;
+        if (gate.div > 1)
+        {
+            if (in2High && ! gateDivPreviousHigh[g])
+            {
+                gateDivCounters[g] = (gateDivCounters[g] + 1) % gate.div;
+                gateDividedHigh[g] = gateDivCounters[g] < gate.div / 2;
+            }
+            b = gateDividedHigh[g];
+        }
+        gateDivPreviousHigh[g] = in2High;
+
         const float gateOutput = evaluateGate (gate.type, a, b) ? 1.0f : -1.0f;
 
         // Nouseva reuna -> laskuri UI:n porttimittarille (vaihteleeko lähtö oikeasti).
@@ -631,13 +674,46 @@ float AudioEngine::renderSample() noexcept
     }
 
     // --- Siirtorekisteri ----------------------------------------------------
-    // Kello-oskillaattorin nousevalla reunalla (etumerkki - -> +) bitit
-    // siirtyvät askeleen vasemmalle ja uusi bitti luetaan data-oskillaattorista.
-    const bool clockHigh = squareOutputs[static_cast<std::size_t> (registerClock)] > 0.0f;
+    // Kellon nousevalla reunalla bitit siirtyvät askeleen vasemmalle ja uusi
+    // bitti luetaan datasta. v4: kello voi tulla myös porteista, MIDI-nuoteista
+    // tai DAW-tahdista (ulkoinen pulssi), data myös porteista.
+    bool clockEdge = false;
+    if (registerClockSource == regClockOsc)
+    {
+        const bool clockHigh = logicHigh (registerClock);
+        clockEdge = clockHigh && ! previousClockHigh;
+        previousClockHigh = clockHigh;
+    }
+    else if (registerClockSource == regClockGateA || registerClockSource == regClockGateB)
+    {
+        const bool clockHigh = previousGateOutputs[registerClockSource == regClockGateA ? 0u : 1u] > 0.0f;
+        clockEdge = clockHigh && ! previousSourceClockHigh;
+        previousSourceClockHigh = clockHigh;
+    }
+    else
+    {
+        clockEdge = externalClockPending;
+    }
+    externalClockPending = false;
+
+    // Datan arvo: OSC = oskillaattori (analogitilassa todellinen aaltomuoto, W1/W2
+    // mukaan lukien), GATE A/B = portin lähtö (±1).
+    float dataValue;
+    bool dataHigh;
+    if (registerDataSource == 0)
+    {
+        dataHigh = logicHigh (registerData);
+        dataValue = juce::jlimit (-1.0f, 1.0f, outputs[static_cast<std::size_t> (registerData)]);
+    }
+    else
+    {
+        const float gateValue = previousGateOutputs[registerDataSource == 1 ? 0u : 1u];
+        dataHigh = gateValue > 0.0f;
+        dataValue = gateValue;
+    }
 
     // Data Div (I-081): jaettu data on hidas kantti, jonka jakso = N datajaksoa
     // (ylhäällä ensimmäiset puolet reunoista). 1:1 = alkuperäinen data.
-    const bool dataHigh = squareOutputs[static_cast<std::size_t> (registerData)] > 0.0f;
     if (dataHigh && ! previousDataHigh)
     {
         dataDivCounter = (dataDivCounter + 1) % registerDataDiv;
@@ -645,10 +721,12 @@ float AudioEngine::renderSample() noexcept
     }
     previousDataHigh = dataHigh;
     const bool dataBit = registerDataDiv <= 1 ? dataHigh : dividedDataHigh;
+    if (registerDataDiv > 1)
+        dataValue = dividedDataHigh ? 1.0f : -1.0f;   // jaettu data on aina kantti
 
     // Clock Div (I-081): siirto vain joka N:nnellä nousevalla reunalla.
     bool shiftNow = false;
-    if (clockHigh && ! previousClockHigh)
+    if (clockEdge)
     {
         clockDivCounter = (clockDivCounter + 1) % registerClockDiv;
         shiftNow = clockDivCounter == 0;
@@ -664,20 +742,52 @@ float AudioEngine::renderSample() noexcept
         //   välissä kuvio on "melkein toistuva" ja muuttuu hitaasti.
         // (Alkuperäinen XOR-kierrätys kuului huonosti, ks. viritysmuistiinpanot.)
         // Length (I-083): "viimeinen" bitti on Length - 1 -> lyhyt silmukka.
+        // v4 XOR (I-028): kun bitti ei kierrä, sisään tulee data XOR viimeinen bitti
+        // (eikä pelkkä data) -> kuvio muuttuu omasta historiastaan käsin.
+        const auto lastIndex = static_cast<std::size_t> (registerLength - 1);
         const bool lastBit = ((registerBits >> (registerLength - 1)) & 1) != 0;
+        const float lastValue = registerStages[lastIndex];
 
         const bool recycle = registerLoop > 0.0f && random.nextFloat() < registerLoop;
-        const bool newBit = recycle ? lastBit : dataBit;
+
+        float newValue;
+        if (registerAnalog)
+        {
+            // Analogitila (I-003): vaihe tallentaa datan todellisen arvon. XOR analogisesti
+            // = -(data × viimeinen): eri merkit -> +, samat -> - (kuten bittien XOR).
+            if (recycle)              newValue = lastValue;
+            else if (registerLoopXor) newValue = -(dataValue * lastValue);
+            else                      newValue = dataValue;
+        }
+        else
+        {
+            const bool newBit = recycle ? lastBit : (registerLoopXor ? (dataBit != lastBit) : dataBit);
+            newValue = newBit ? 1.0f : -1.0f;
+        }
+
+        for (std::size_t b = registerStages.size() - 1; b > 0; --b)
+            registerStages[b] = registerStages[b - 1];
+        registerStages[0] = newValue;
 
         // << 1 = siirto vasemmalle; | lisää uuden bitin oikeaan reunaan.
-        registerBits = static_cast<std::uint8_t> ((registerBits << 1) | (newBit ? 1 : 0));
+        // Analogitilassa bitti = vaiheen etumerkki (LEDit, MOD-bitti, laukaisu).
+        registerBits = static_cast<std::uint8_t> ((registerBits << 1) | (newValue > 0.0f ? 1 : 0));
     }
-    previousClockHigh = clockHigh;
 
     // --- DAC: 8 bittiä luvuksi 0–255 -> -1..+1, slew pehmentää portaat -----
     // DAC lukee Length alinta bittiä täydelle alueelle (2 bittiä = 4 tasoa).
     const int dacMax = (1 << registerLength) - 1;
-    const float dacTarget = static_cast<float> (registerBits & dacMax) / static_cast<float> (dacMax) * 2.0f - 1.0f;
+    float dacLevel01 = static_cast<float> (registerBits & dacMax) / static_cast<float> (dacMax);
+    if (registerAnalog)
+    {
+        // Analogitila: sama painotus (vaihe i paino 2^i), mutta vaiheiden todellisilla
+        // arvoilla 0..1 -> ±1-arvoilla tulos on täsmälleen sama kuin digitaalisessa.
+        float sum = 0.0f;
+        for (int b = 0; b < registerLength; ++b)
+            sum += (registerStages[static_cast<std::size_t> (b)] + 1.0f) * 0.5f * static_cast<float> (1 << b);
+        dacLevel01 = juce::jlimit (0.0f, 1.0f, sum / static_cast<float> (dacMax));
+    }
+    const float dacTarget = dacLevel01 * 2.0f - 1.0f;
     dacOutput = dacTarget + slewCoefficient * (dacOutput - dacTarget);
 
     // DAC → viritys (I-084): DAC:n tasot jaetaan tasaisesti asteikon sävelille
@@ -685,7 +795,7 @@ float AudioEngine::renderSample() noexcept
     // liukumaa; käytetään seuraavalla näytteellä oskillaattoreissa.
     if (dacPitchTarget > 0)
     {
-        const float level = static_cast<float> (registerBits & dacMax) / static_cast<float> (dacMax);
+        const float level = dacLevel01;
         const int note = juce::roundToInt (level * static_cast<float> (dacPitchNoteCount - 1));
         dacPitchOctaves = static_cast<float> (dacPitchNotes[static_cast<std::size_t> (juce::jlimit (0, dacPitchNoteCount - 1, note))]) / 12.0f;
     }

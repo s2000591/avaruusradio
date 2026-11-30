@@ -259,6 +259,23 @@ namespace ParamIDs
     inline constexpr const char* morphX     = "morphX";
     inline constexpr const char* morphY     = "morphY";
     inline constexpr const char* morphGlide = "morphGlide";
+
+    // --- Versio 4, build 1: logiikka ja rekisteri -------------------------------
+    // Porttien jakaja (Dichotomy Paradox -henkinen): jakaa In 2 -tulon ÷1…÷16.
+    inline constexpr const char* gateADiv    = "gateADiv";
+    inline constexpr const char* gateBDiv    = "gateBDiv";
+    // Rekisterin kello- ja datalähde (I-005, I-085). OSC = vanhat Clock/Data-nupit.
+    inline constexpr const char* regClockSrc = "regClockSrc";
+    inline constexpr const char* regDataSrc  = "regDataSrc";
+    inline constexpr const char* regSyncDiv  = "regSyncDiv";   // SYNC-kellon tahtijako
+    inline constexpr const char* regLoopMode = "regLoopMode";  // LOCK / XOR (I-028)
+    inline constexpr const char* regMode     = "regMode";      // DIGITAL / ANALOG (I-003)
+    // Rekisterin bitti lähdöksi (I-086): MOD-lähde REG BIT ja laukaisu.
+    inline constexpr const char* regBitOut   = "regBitOut";
+    inline constexpr const char* regBitTrig  = "regBitTrig";
+    // Takaisinkytkentä logiikkaan (I-004): häiritsee porttien ja rekisterin tuloja.
+    inline constexpr const char* fbALogic    = "fbALogic";
+    inline constexpr const char* fbBLogic    = "fbBLogic";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -347,10 +364,10 @@ inline constexpr int numFeedbackDests = 6;
 inline constexpr int numModSourceSlots = 32;
 inline constexpr int numModTargetSlots = 64;
 // v3 (29.11.2026): lähteet 18–23 (ENV 3/4, LFO X/Y) ja kohteet 37–46 lisätty varattuihin paikkoihin.
-inline constexpr int numModSources = 24;   // käytössä olevat (0 = NONE)
-inline constexpr int numModTargets = 49;   // build 2: 47–48 MORPH X / Y
-inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|ENV 3|ENV 4|LFO 1 X|LFO 1 Y|LFO 2 X|LFO 2 Y|-|-|-|-|-|-|-|-";
-inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|MORPH X|MORPH Y|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-";
+inline constexpr int numModSources = 25;   // käytössä olevat (0 = NONE); v4: 24 REG BIT
+inline constexpr int numModTargets = 55;   // build 2: 47–48 MORPH X / Y; v4 build 1: 49–54
+inline constexpr const char* modSourceChoices = "NONE|OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|GATE A|GATE B|DAC|DRIFT X|DRIFT Y|VELOCITY|MOD WHEEL|AFTERTOUCH|ENV 1|ENV 2|AUTOMATA|ENV 3|ENV 4|LFO 1 X|LFO 1 Y|LFO 2 X|LFO 2 Y|REG BIT|-|-|-|-|-|-|-";
+inline constexpr const char* modTargetChoices = "NONE|OSC 1 FREQ|OSC 2 FREQ|OSC 3 FREQ|OSC 4 FREQ|OSC 5 FREQ|OSC 6 FREQ|FM 1>2|FM 2>3|FM 3>4|FM 4>5|FM 5>6|GLOBAL FM|TUNE|FB A SOURCE|FB A DEST|FB A AMOUNT|FB B SOURCE|FB B DEST|FB B AMOUNT|TAP|OSC LEVEL|LOGIC LEVEL|DAC LEVEL|LOOP|SLEW|TUNER FREQ|TUNER RESO|TUNER MODE|TUNER DRIFT|DRIFT AMOUNT|WAVE 1 SHAPE|WAVE 1 SKEW|WAVE 2 SHAPE|WAVE 2 SKEW|ENV 1 AMOUNT|ENV 2 AMOUNT|ENV 3 AMOUNT|ENV 4 AMOUNT|LFO 1 RATE|LFO 1 SHAPE|LFO 1 AMOUNT|LFO 2 RATE|LFO 2 SHAPE|LFO 2 AMOUNT|PULSE WIDTH|FM MODE|MORPH X|MORPH Y|GATE A TYPE|GATE B TYPE|GATE A DIV|GATE B DIV|FB A LOGIC|FB B LOGIC|-|-|-|-|-|-|-|-|-";
 
 // v3: envelopejen ja LFO:jen valinnat.
 inline constexpr const char* envModeChoices  = "DECAY|AHD|LOOP|BOUNCE";
@@ -361,6 +378,17 @@ inline constexpr const char* lfoTrigChoices  = "OFF|ENV 1|ENV 2|ENV 3|ENV 4";
 inline constexpr const char* lfoClockChoices = "RATE|AUTOMATA|MIDI|GATE A|GATE B";
 inline constexpr const char* trigDestChoices = "OFF|ENV 1|ENV 2|ENV 3|ENV 4|ENV 1+2|ENV 3+4|RESET";
 enum TrigDest : int { trigOff = 0, trigEnv1, trigEnv2, trigEnv3, trigEnv4, trigEnv12, trigEnv34, trigReset };
+
+// v4 build 1: logiikka ja rekisteri.
+inline constexpr const char* gateDivChoices    = "1:1|/2|/4|/8|/16";
+inline constexpr int gateDivValues[] { 1, 2, 4, 8, 16 };
+inline constexpr const char* regClockSrcChoices = "OSC|GATE A|GATE B|MIDI|SYNC";
+enum RegClockSource : int { regClockOsc = 0, regClockGateA, regClockGateB, regClockMidi, regClockSync };
+inline constexpr const char* regDataSrcChoices  = "OSC|GATE A|GATE B";
+inline constexpr const char* regLoopModeChoices = "LOCK|XOR";
+inline constexpr const char* regModeChoices     = "DIGITAL|ANALOG";
+inline constexpr const char* regBitTrigChoices  = "OFF|ENV 1|ENV 2|ENV 3|ENV 4|RESET|AUTOMATA";
+enum RegBitTrig : int { bitTrigOff = 0, bitTrigEnv1, bitTrigEnv2, bitTrigEnv3, bitTrigEnv4, bitTrigReset, bitTrigAutomata };
 
 // TAP (kuuntelukohta ketjussa): OSC 1–6 ja ALL (kaikki summattuna).
 inline constexpr const char* tapScanNames    = "OSC 1|OSC 2|OSC 3|OSC 4|OSC 5|OSC 6|ALL";
@@ -517,6 +545,10 @@ enum class Param : std::size_t
     osc1Lock, osc2Lock, osc3Lock, osc4Lock, osc5Lock, osc6Lock,
     osc1Level, osc2Level, osc3Level, osc4Level, osc5Level, osc6Level,
     morphX, morphY, morphGlide,
+    // Versio 4
+    gateADiv, gateBDiv,
+    regClockSrc, regDataSrc, regSyncDiv, regLoopMode, regMode, regBitOut, regBitTrig,
+    fbALogic, fbBLogic,
     count
 };
 
@@ -856,6 +888,23 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
     { ParamIDs::morphX,        5, "Morph X",        0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.0f },
     { ParamIDs::morphY,        5, "Morph Y",        0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.0f },
     { ParamIDs::morphGlide,    5, "Morph Glide",    0.0f,    5000.0f,  300.0f, 0.0f, 150.0f,  "ms", 0.0f },
+
+    // --- Versio 4, build 1. Kaikkien oletukset neutraaleja -> vanhat soundit ennallaan.
+    // Porttien jakaja: 1:1 = In 2 sellaisenaan.
+    { ParamIDs::gateADiv,      6, "Gate A Div",     0.0f,    4.0f,     2.0f,   1.0f, 0.0f,    "",   0.0f, gateDivChoices },
+    { ParamIDs::gateBDiv,      6, "Gate B Div",     0.0f,    4.0f,     2.0f,   1.0f, 0.0f,    "",   0.0f, gateDivChoices },
+    // Rekisterin lähteet: OSC = vanhat Clock- ja Data-nupit.
+    { ParamIDs::regClockSrc,   6, "Register Clock Source", 0.0f, 4.0f, 2.0f,  1.0f, 0.0f,    "",   0.0f, regClockSrcChoices },
+    { ParamIDs::regDataSrc,    6, "Register Data Source",  0.0f, 2.0f, 1.0f,  1.0f, 0.0f,    "",   0.0f, regDataSrcChoices },
+    { ParamIDs::regSyncDiv,    6, "Register Sync Division", 0.0f, 10.0f, 5.0f, 1.0f, 7.0f,   "",   0.0f, lfoDivChoices },
+    { ParamIDs::regLoopMode,   6, "Register Loop Mode", 0.0f,  1.0f,   0.5f,   1.0f, 0.0f,    "",   0.0f, regLoopModeChoices },
+    { ParamIDs::regMode,       6, "Register Mode",  0.0f,    1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, regModeChoices },
+    // Bitti 1 = uusin (juuri sisään tullut), 8 = vanhin.
+    { ParamIDs::regBitOut,     6, "Register Bit Out", 1.0f,  8.0f,     4.5f,   1.0f, 8.0f,    "",   0.0f },
+    { ParamIDs::regBitTrig,    6, "Register Bit Trig", 0.0f, 6.0f,     3.0f,   1.0f, 0.0f,    "",   0.0f, regBitTrigChoices },
+    // Takaisinkytkentä logiikkaan: 0 % = ei vaikutusta.
+    { ParamIDs::fbALogic,      6, "FB A Logic",     0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.05f },
+    { ParamIDs::fbBLogic,      6, "FB B Logic",     0.0f,    100.0f,   50.0f,  0.0f, 0.0f,    "%",  0.05f },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -992,12 +1041,15 @@ namespace GroupData
 
     inline constexpr Param logic[] {
         Param::gateAIn1, Param::gateAIn2, Param::gateAType,
-        Param::gateBIn1, Param::gateBIn2, Param::gateBType
+        Param::gateBIn1, Param::gateBIn2, Param::gateBType,
+        Param::gateADiv, Param::gateBDiv
     };
 
     inline constexpr Param registerDac[] { Param::regClock, Param::regData, Param::regLoop, Param::regSlew,
                                            Param::regClockDiv, Param::regDataDiv, Param::regLength,
-                                           Param::dacPitchTarget, Param::dacPitchRange, Param::dacPitchScale };
+                                           Param::dacPitchTarget, Param::dacPitchRange, Param::dacPitchScale,
+                                           Param::regClockSrc, Param::regDataSrc, Param::regSyncDiv, Param::regLoopMode,
+                                           Param::regMode, Param::regBitOut, Param::regBitTrig };
 
     inline constexpr Param modulation[] {
         Param::mod1From, Param::mod1To, Param::mod1Amount, Param::mod1Smooth,
@@ -1044,10 +1096,12 @@ namespace GroupData
     };
 
     inline constexpr Param feedbackA[] {
-        Param::fbASource, Param::fbADest, Param::fbAAmount, Param::fbASrcOsc1, Param::fbASrcOsc2, Param::fbASrcOsc3, Param::fbASrcOsc4, Param::fbASrcOsc5, Param::fbASrcOsc6, Param::fbASrcGateA, Param::fbASrcGateB, Param::fbASrcDac, Param::fbADstOsc1, Param::fbADstOsc2, Param::fbADstOsc3, Param::fbADstOsc4, Param::fbADstOsc5, Param::fbADstOsc6
+        Param::fbASource, Param::fbADest, Param::fbAAmount, Param::fbASrcOsc1, Param::fbASrcOsc2, Param::fbASrcOsc3, Param::fbASrcOsc4, Param::fbASrcOsc5, Param::fbASrcOsc6, Param::fbASrcGateA, Param::fbASrcGateB, Param::fbASrcDac, Param::fbADstOsc1, Param::fbADstOsc2, Param::fbADstOsc3, Param::fbADstOsc4, Param::fbADstOsc5, Param::fbADstOsc6,
+        Param::fbALogic
     };
     inline constexpr Param feedbackB[] {
-        Param::fbBSource, Param::fbBDest, Param::fbBAmount, Param::fbBSrcOsc1, Param::fbBSrcOsc2, Param::fbBSrcOsc3, Param::fbBSrcOsc4, Param::fbBSrcOsc5, Param::fbBSrcOsc6, Param::fbBSrcGateA, Param::fbBSrcGateB, Param::fbBSrcDac, Param::fbBDstOsc1, Param::fbBDstOsc2, Param::fbBDstOsc3, Param::fbBDstOsc4, Param::fbBDstOsc5, Param::fbBDstOsc6
+        Param::fbBSource, Param::fbBDest, Param::fbBAmount, Param::fbBSrcOsc1, Param::fbBSrcOsc2, Param::fbBSrcOsc3, Param::fbBSrcOsc4, Param::fbBSrcOsc5, Param::fbBSrcOsc6, Param::fbBSrcGateA, Param::fbBSrcGateB, Param::fbBSrcDac, Param::fbBDstOsc1, Param::fbBDstOsc2, Param::fbBDstOsc3, Param::fbBDstOsc4, Param::fbBDstOsc5, Param::fbBDstOsc6,
+        Param::fbBLogic
     };
 }
 
@@ -1252,7 +1306,8 @@ inline constexpr std::array<ModSlotParams, numModSlots> modSlotParams {{
 enum ModSource : int { modNone = 0, modOsc1, modOsc2, modOsc3, modOsc4, modOsc5, modOsc6,
                        modGateA, modGateB, modDac, modDriftX, modDriftY,
                        modVelocity, modWheel, modAftertouch, modEnv1, modEnv2, modFlex,
-                       modEnv3, modEnv4, modLfo1X, modLfo1Y, modLfo2X, modLfo2Y };
+                       modEnv3, modEnv4, modLfo1X, modLfo1Y, modLfo2X, modLfo2Y,
+                       modRegBit };
 
 // Envelopen MOD-lähdeindeksi (ENV 1–4).
 constexpr int envModSource (int e) { return e < 2 ? modEnv1 + e : modEnv3 + (e - 2); }
@@ -1264,7 +1319,8 @@ inline constexpr std::array<Param, numModTargets> modTargetParams {
     Param::env1Amount, Param::env2Amount,
     Param::env3Amount, Param::env4Amount, Param::lfo1Rate, Param::lfo1Shape, Param::lfo1Amount,
     Param::lfo2Rate, Param::lfo2Shape, Param::lfo2Amount, Param::pulseWidth, Param::fmMode,
-    Param::morphX, Param::morphY
+    Param::morphX, Param::morphY,
+    Param::gateAType, Param::gateBType, Param::gateADiv, Param::gateBDiv, Param::fbALogic, Param::fbBLogic
 };
 
 constexpr Param modTargetParam (int targetIndex)

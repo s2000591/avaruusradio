@@ -29,6 +29,7 @@ struct LogicGateParams
     int input1 = 0;               // oskillaattorin indeksi 0–5
     int input2 = 1;
     GateType type = GateType::Xor;
+    int div = 1;                  // v4: In 2 jaetaan (1, 2, 4, 8, 16)
 };
 
 // Parametrit, jotka prosessori antaa moottorille kerran lohkossa.
@@ -57,6 +58,13 @@ struct EngineParams
     int registerClockDiv = 1;    // siirto joka N:nnellä kellon reunalla (I-081)
     int registerDataDiv = 1;     // data jaetaan N:llä (I-081)
     int registerLength = 8;      // 2–8 bittiä (I-083)
+    // v4 build 1: lähteet, Loopin tila ja analogitila.
+    int registerClockSource = 0; // RegClockSource: OSC / GATE A / GATE B / MIDI / SYNC
+    int registerDataSource = 0;  // 0 = OSC, 1 = GATE A, 2 = GATE B
+    bool registerLoopXor = false;// false = LOCK, true = XOR (I-028)
+    bool registerAnalog = false; // true = vaiheet tallentavat datan todellisen arvon (I-003)
+    // Takaisinkytkentä logiikkaan (I-004): 0..1 polkua kohti.
+    std::array<float, 2> feedbackLogic {};
 
     // DAC → viritys (I-084): 0 = pois, 1–6 = oskillaattori, 7 = kaikki.
     int dacPitchTarget = 0;
@@ -173,6 +181,14 @@ public:
     float getDriftX() const noexcept { return drift.getX(); }
     float getDriftY() const noexcept { return drift.getY(); }
     std::uint8_t getRegisterBits() const noexcept { return registerBits; }
+
+    // v4: rekisterin vaihe (0 = uusin … 7 = vanhin) -1..+1. Digitaalisessa tilassa ±1,
+    // analogisessa vaiheen tallentama todellinen arvo.
+    float getRegisterStage (int stage) const noexcept { return registerStages[static_cast<std::size_t> (juce::jlimit (0, 7, stage))]; }
+
+    // v4: ulkoinen kellopulssi rekisterille (MIDI- ja SYNC-lähteet). Kuluu seuraavalla
+    // näytteellä; vaikuttaa vain, kun kellolähde on MIDI tai SYNC.
+    void tickRegisterClock() noexcept { externalClockPending = true; }
 
     // Rekisterin kellon nousevien reunojen kokonaismäärä (kellomittari, I-039).
     std::uint32_t getRegisterClockEdges() const noexcept { return registerClockEdges; }
@@ -298,6 +314,22 @@ private:
     int registerClock = 0;
     int registerData = 1;
     float registerLoop = 0.0f;
+
+    // v4 build 1.
+    int registerClockSource = 0, registerDataSource = 0;
+    bool registerLoopXor = false, registerAnalog = false;
+    bool externalClockPending = false;
+    // Vaiheiden arvot -1..+1 (analogitila; digitaalisessa ±1 bittien mukaan).
+    std::array<float, 8> registerStages {};
+    // Porttien In 2 -jakajat: nousevien reunojen laskuri ja jaettu signaali.
+    std::array<int, 2> gateDivCounters {};
+    std::array<bool, 2> gateDivPreviousHigh {};
+    std::array<bool, 2> gateDividedHigh {};
+    // Takaisinkytkentä logiikkaan: polkujen määrät ja lähdesignaalit tältä näytteeltä.
+    std::array<float, 2> feedbackLogic {};
+    std::array<float, 2> feedbackRawSignal {};
+    // Edellisen kellolähteen tila (porttien reunat).
+    bool previousSourceClockHigh = false;
 
     // Jakajat (I-081) ja pituus (I-083).
     int registerClockDiv = 1, registerDataDiv = 1, registerLength = 8;

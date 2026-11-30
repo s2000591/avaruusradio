@@ -32,6 +32,8 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - Paneelien asettelu päätetään toteutuksen yhteydessä.
 
 ## Versio 4 – "jos jaksaa"
+
+**Tila 30.11.2026:** kehitys haarassa `v4` (M-59). **Build 1 (logiikka ja rekisteri) toteutettu** (M-60): Div-nupit, rekisterin SETUP-välilehti (kello- ja datalähteet, LOCK/XOR, DIGITAL/ANALOG, bittilähtö), Logic-nupit takaisinkytkennöille. Seuraavat: build 2 modulaattorit, build 3 mikseri + 2 RX-efektipaikkaa (efektit kirjastoon `s2000591/kirjasto`, I-123), build 4 PLL Tunerin tilana.
 - **MIXER-sivun loppuosa:** pan, mute/solo, signaaliketju ja efektit ennen/jälkeen miksauksen (I-099, I-106; vaatii linjauksen I-008 tarkistuksen).
 - **Porttien Div-nuppi (Dichotomy Paradox):** ÷1…÷16 toiseen tuloon → aliharmoniset, syvä pulssi.
 - **PENDULUM:** kaksoisheiluri LFO-paikkoihin (X/Y); myöhemmin LORENZ/Rössler.

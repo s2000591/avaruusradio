@@ -286,6 +286,13 @@ private:
     void updateLfos (double controlSeconds) noexcept;
     bool automataTicked = false, midiNoteTicked = false;   // ulkoiset STEPS-kellot (nollataan askeleella)
     std::array<std::uint32_t, 2> lastGateEdgeCounts {};
+    // v4 build 1: rekisterin SYNC-kello, MIDI-kello ja bittilähtö.
+    void updateRegisterClockAndBit (double controlSeconds) noexcept;
+    int regClockSourceCached = 0;           // luetaan ohjausnopeudella (MIDI-kello handleMidissa)
+    double regSyncFreePosition = 0.0;       // SYNC ilman toistoa: oma tahti hostBpm:llä
+    long long regSyncLastStep = -1;
+    bool regBitPrevious = false;
+    float regBitValue = 0.0f;               // MOD-lähde REG BIT
     // Hostin tahti (SYNC): luetaan lohkon alussa; ohjausaskel lisää lohkon sisäisen ajan.
     double hostBpm = 120.0, hostPpqAtBlockStart = 0.0;
     bool hostPlaying = false;
