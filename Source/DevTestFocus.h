@@ -16,10 +16,10 @@
 // -----------------------------------------------------------------------------
 
 // Tyhjä lista = ei korostuksia (nykyinen testi ei koske säätimiä).
-// v4 build 1 (30.11.2026): logiikka ja rekisteri.
+// v4 build 2 (30.11.2026): modulaattorit.
 inline constexpr std::array<Param, 8> testFocusParams {
-    Param::gateADiv, Param::gateBDiv, Param::regClockSrc, Param::regSyncDiv,
-    Param::regLoopMode, Param::regMode, Param::regBitTrig, Param::fbALogic
+    Param::lfo1ModeV4, Param::lfo1Shape, Param::env1ModeV4, Param::env1ShSource,
+    Param::trigMode, Param::trigThreshold, Param::driftType, Param::driftCharacter
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

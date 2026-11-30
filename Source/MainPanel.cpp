@@ -149,8 +149,17 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     // --- DRIFT ------------------------------------------------------------------
     drift.addAndMakeVisible (driftScope);
     driftScope.setTooltip ("Drift orbit: the slow chaotic X/Y motion that moves the tuning and the feedback scan knobs.");
-    driftAmount = &addKnob (drift, Param::driftAmount, "Amount", 28);
-    driftCycle  = &addKnob (drift, Param::driftRate, "Cycle", 28);
+    // v4: pienemmät nupit, jotta Character ja Spread mahtuvat toiselle riville.
+    driftAmount = &addKnob (drift, Param::driftAmount, "Amount", 18);
+    driftCycle  = &addKnob (drift, Param::driftRate, "Cycle", 18);
+    driftCharacter = &addKnob (drift, Param::driftCharacter, "Char", 18);
+    driftSpread    = &addKnob (drift, Param::driftSpread, "Spread", 18);
+    driftTypeButton = cycleButtons.add (new ChoiceCycleButton (state, Param::driftType, { "SLOTH", "TRIPLE", "HYPER", "JERK", "WELL" }));
+    driftTypeButton->setTooltip ("Drift type (click = next). SLOTH: the original slow Roessler orbit. "
+                                 "TRIPLE: fast, medium and glacial layers at once. HYPER: two coupled orbits, restless. "
+                                 "JERK: simple jerk equation, sharper turns. WELL: long calm stretches and sudden jumps "
+                                 "between two wells, like a radio changing stations.");
+    drift.addAndMakeVisible (driftTypeButton);
 
     // --- CONTROL ----------------------------------------------------------------
     tune     = &addKnob (control, Param::tune, "Tune", 44);
@@ -265,6 +274,27 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                   &addKnob (flexPanel, Param::flexClock, "Clock", 20),
                   &addKnob (flexPanel, Param::flexClockDiv, "Div", 20),
                   &addKnob (flexPanel, Param::trigDest, "Trig", 20) };   // v3: trigDest (ENV 1–4)
+    // v4 build 2: TRIGGER-paneelin moodit.
+    flexPanel.setTitleText ("TRIGGER");
+    trigModeButton = cycleButtons.add (new ChoiceCycleButton (state, Param::trigMode, { "AUTOMATA", "COMPARE", "LIFE", "EUCLID", "CHANCE" }));
+    trigModeButton->setTooltip ("Trigger mode (click = next). AUTOMATA: 1D cellular automaton. "
+                                "COMPARE: rhythm from any signal crossing a threshold (no clock). "
+                                "LIFE: 8 x 8 Game of Life (A = population grows, B = shrinks). "
+                                "EUCLID: Hits spread evenly over Steps (B = the rests). "
+                                "CHANCE: every clock goes to A with probability Chance, otherwise to B. "
+                                "With Trig = ENV 1+2 / ENV 3+4, A triggers the first and B the second envelope.");
+    flexPanel.addAndMakeVisible (trigModeButton);
+    trigClockSrcKnob = &addKnob (flexPanel, Param::trigClockSrc, "Src", 20);
+    trigSyncKnob     = &addKnob (flexPanel, Param::trigSyncDiv, "Sync", 20);
+    compareKnobs = { &addKnob (flexPanel, Param::trigCmpSource, "Source", 20),
+                     &addKnob (flexPanel, Param::trigThreshold, "Thresh", 20),
+                     &addKnob (flexPanel, Param::trigHyst, "Hyst", 20),
+                     &addKnob (flexPanel, Param::trigWindow, "Window", 20) };
+    euclidKnobs = { &addKnob (flexPanel, Param::trigSteps, "Steps", 20),
+                    &addKnob (flexPanel, Param::trigHits, "Hits", 20),
+                    &addKnob (flexPanel, Param::trigRotate, "Rotate", 20) };
+    chanceKnob = &addKnob (flexPanel, Param::trigChance, "Chance", 20);
+    updateTriggerModeUi (0, 0);
     flexCells.setTooltip ("Cellular automaton: 16 cells, a new generation on every clock step (Rule). "
                           "Left-click a cell to choose Tap 1 (orange): when it is alive, Trig fires. "
                           "With Trig = ENV 1+2 or ENV 3+4, right-click a cell to give the second envelope its own Tap 2 (blue); "
@@ -935,9 +965,13 @@ void MainPanel::layoutDrift()
     auto area = drift.getContentArea();
 
     // Ylhäällä X/Y-näyttö (kiertorata), alla nupit vierekkäin.
-    driftScope.setBounds (area.removeFromTop (70).withSizeKeepingCentre (juce::jmin (area.getWidth(), 116), 70));
-    area.removeFromTop (4);
+    // v4: tyyppipainike otsikkoriville, näyttö matalampi, nupit kahdessa rivissä.
+    driftTypeButton->setBounds (drift.getLocalBounds().reduced (Panel::innerPadding, 0)
+                                     .withTrimmedTop (9).withHeight (Panel::titleHeight + 2).removeFromRight (58));
+    driftScope.setBounds (area.removeFromTop (40).withSizeKeepingCentre (juce::jmin (area.getWidth(), 116), 40));
+    area.removeFromTop (1);
     layoutRow (area.removeFromTop (driftAmount->getPreferredHeight()), { driftAmount, driftCycle });
+    layoutRow (area.removeFromTop (driftCharacter->getPreferredHeight()), { driftCharacter, driftSpread });
 }
 
 void MainPanel::layoutControl()
@@ -1492,11 +1526,71 @@ void MainPanel::layoutFlex()
     titleRow.removeFromRight (3);
     flexStepButton.setBounds (titleRow.removeFromRight (38));
 
-    // Ylhäällä solurivi, alla nupit.
+    // v4: moodipainike otsikon perään.
+    {
+        auto modeRow = flexPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
+                                .withTrimmedTop (9).withHeight (Panel::titleHeight + 2).withTrimmedLeft (66);
+        trigModeButton->setBounds (modeRow.removeFromLeft (78));
+    }
+
+    // Ylhäällä solurivi, alla moodin mukaiset nupit.
     auto area = flexPanel.getContentArea();
     flexCells.setBounds (area.removeFromTop (12));
     area.removeFromTop (2);
-    layoutRow (area, { flexKnobs[0], flexKnobs[1], flexKnobs[2], flexKnobs[3] });
+
+    const int mode = lastTrigMode < 0 ? 0 : lastTrigMode;
+    const int clockSource = lastTrigClockSrc < 0 ? 0 : lastTrigClockSrc;
+    std::vector<Knob*> row;
+    if (mode == trigModeCompare)
+    {
+        row = { compareKnobs[0], compareKnobs[1], compareKnobs[2], compareKnobs[3] };
+    }
+    else
+    {
+        row.push_back (trigClockSrcKnob);
+        if (clockSource == trigClockOsc)  row.push_back (flexKnobs[1]);
+        if (clockSource == trigClockSync) row.push_back (trigSyncKnob);
+        row.push_back (flexKnobs[2]);
+        if (mode == trigModeAutomata) row.push_back (flexKnobs[0]);
+        if (mode == trigModeEuclid)   row.insert (row.end(), euclidKnobs.begin(), euclidKnobs.end());
+        if (mode == trigModeChance)   row.push_back (chanceKnob);
+    }
+    row.push_back (flexKnobs[3]);
+
+    const int slot = area.getWidth() / juce::jmax (1, static_cast<int> (row.size()));
+    for (auto* knob : row)
+    {
+        auto cell = area.removeFromLeft (slot);
+        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot + 4, knob->getPreferredWidth()), knob->getPreferredHeight()));
+    }
+}
+
+void MainPanel::updateTriggerModeUi (int mode, int clockSource)
+{
+    lastTrigMode = mode;
+    lastTrigClockSrc = clockSource;
+    const bool clocked = mode != trigModeCompare;
+    flexKnobs[0]->setVisible (mode == trigModeAutomata);
+    flexKnobs[1]->setVisible (clocked && clockSource == trigClockOsc);
+    flexKnobs[2]->setVisible (clocked);
+    trigClockSrcKnob->setVisible (clocked);
+    trigSyncKnob->setVisible (clocked && clockSource == trigClockSync);
+    for (auto* k : compareKnobs) k->setVisible (mode == trigModeCompare);
+    for (auto* k : euclidKnobs)  k->setVisible (mode == trigModeEuclid);
+    chanceKnob->setVisible (mode == trigModeChance);
+
+    static const char* const cellTips[] {
+        "Cellular automaton: 16 cells, a new generation on every clock step (Rule). "
+        "Left-click a cell to choose Tap 1 (orange): when it is alive, Trig fires. "
+        "With Trig = ENV 1+2 or ENV 3+4, right-click a cell to give the second envelope its own Tap 2 (blue); "
+        "right-click it again to link it back to Tap 1.",
+        "COMPARE: the source level as a bar (-1 left ... +1 right).",
+        "LIFE: the two middle rows of the 8 x 8 grid. A dead, frozen or blinking grid is reseeded.",
+        "EUCLID: the rhythm pattern (lit = hit); the highlighted cell is the current step.",
+        "CHANCE: the last 16 decisions (lit = A, dark = B), newest on the right."
+    };
+    flexCells.setTooltip (cellTips[juce::jlimit (0, 4, mode)]);
+    layoutFlex();
 }
 
 void MainPanel::updateFlex()
@@ -1522,7 +1616,20 @@ void MainPanel::updateFlex()
                                                       state.getRawParameterValue (spec (Param::flexTap2).id)->load()));
     const bool pair = trigTarget == trigEnv12 || trigTarget == trigEnv34;
     const int tap2Cell = (pair && tap2Value > 0) ? tap2Value - 1 : -1;
-    flexCells.setState (processorRef.uiMeters.flexCells.load(), tapCell, tap2Cell, flexFlashFrames > 0);
+    // v4: moodi ja kellolähde -> näkyvät nupit.
+    const int mode = juce::jlimit (0, static_cast<int> (trigModeChance), juce::roundToInt (toRealValue (spec (Param::trigMode),
+                                       state.getRawParameterValue (spec (Param::trigMode).id)->load())));
+    const int clockSource = juce::roundToInt (toRealValue (spec (Param::trigClockSrc),
+                                              state.getRawParameterValue (spec (Param::trigClockSrc).id)->load()));
+    if (mode != lastTrigMode || clockSource != lastTrigClockSrc)
+        updateTriggerModeUi (mode, clockSource);
+
+    // Tap-solut vain AUTOMATAssa; EUCLIDissa korostetaan nykyinen askel.
+    if (mode == trigModeAutomata)
+        flexCells.setState (processorRef.uiMeters.flexCells.load(), tapCell, tap2Cell, flexFlashFrames > 0);
+    else
+        flexCells.setState (processorRef.uiMeters.flexCells.load(), mode == trigModeEuclid ? processorRef.uiMeters.trigStep.load() : -1,
+                            -1, flexFlashFrames > 0);
     flexLed.setBrightness (flexFlashFrames > 0 ? 1.0f : 0.0f);
 
     // Himmeä, jos triggeri ei ohjaa mitään eikä FLEX ole MOD-lähteenä.
@@ -1538,7 +1645,7 @@ void MainPanel::updateFlex()
     }
     const bool trigOff = trigTarget == 0;
     flexPanel.setInactive (trigOff && ! usedAsSource,
-                           "AUTOMATA does nothing yet: set Trig (envelopes or RESET), use it as a MOD source (live cell density) "
+                           "TRIGGER does nothing yet: set Trig (envelopes or RESET), use it as a MOD source (AUTOMATA) "
                            "or as the clock of an LFO in STEPS mode.");
 }
 
@@ -2460,11 +2567,14 @@ void MainPanel::setupEnvelope (std::size_t e)
     for (std::size_t k = 0; k < timeParams.size(); ++k)
         ui.timeKnobs[k] = &addKnob (*ui.panel, timeParams[k], "-", 24);
     ui.amount = &addKnob (*ui.panel, params.amount, "Amount", 26);
+    ui.shSource = &addKnob (*ui.panel, params.shSource, "Source", 24);   // v4: vain S&H-moodissa
+    ui.shSource->setVisible (false);
 
-    ui.mode = cycleButtons.add (new ChoiceCycleButton (state, params.mode, { "DECAY", "AHD", "LOOP", "BOUNCE" }));
+    ui.mode = cycleButtons.add (new ChoiceCycleButton (state, params.mode, { "DECAY", "AHD", "LOOP", "BOUNCE", "S&H" }));
     ui.mode->setTooltip ("ENV " + number + " mode (click = next). DECAY: hit and fall. AHD: attack, hold, decay. "
                          "LOOP: rises and falls by itself, again and again (a trigger restarts it). "
-                         "BOUNCE: a bouncing ball - repeated hits that get lower and closer.");
+                         "BOUNCE: a bouncing ball - repeated hits that get lower and closer. "
+                         "S&H: every trigger samples the Source and holds it (Slew glides, Keep = chance to keep the old value).");
     ui.panel->addAndMakeVisible (ui.mode);
 
     ui.trig.setTooltip ("Trigger ENV " + number + " by hand. MIDI note " + juce::String (params.noteName)
@@ -2529,6 +2639,8 @@ void MainPanel::layoutEnvelope (std::size_t e)
 
     area.removeFromLeft (4);
     std::vector<Knob*> visible;
+    if (ui.shSource != nullptr && ui.shSource->isVisible())
+        visible.push_back (ui.shSource);   // v4: S&H-lähde ensimmäiseksi
     for (auto* knob : ui.timeKnobs)
         if (knob->isVisible())
             visible.push_back (knob);
@@ -2556,7 +2668,7 @@ void MainPanel::setupLfo (std::size_t l)
     ui.panel = &lfoPanels[l];
     const juce::String name = "LFO " + juce::String (static_cast<int> (l) + 1);
 
-    ui.mode = cycleButtons.add (new ChoiceCycleButton (state, p.mode, { "CLASSIC", "BEZIER", "SWELL", "STEPS" }));
+    ui.mode = cycleButtons.add (new ChoiceCycleButton (state, p.mode, { "CLASSIC", "BEZIER", "SWELL", "STEPS", "PENDULUM", "LORENZ" }));
     ui.mode->setTooltip (name + " mode (click = next). CLASSIC: sine > triangle > saw > square. "
                          "BEZIER: smooth random curves. SWELL: overlapping waves like a sea swell. "
                          "STEPS: a small step sequencer.");
@@ -2625,8 +2737,8 @@ void MainPanel::layoutLfo (std::size_t l)
     auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
                               .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
     auto modeRow = titleRow;
-    ui.mode->setBounds (modeRow.withTrimmedLeft (52).withWidth (66));
-    titleRow.removeFromLeft (52 + 66 + 8);
+    ui.mode->setBounds (modeRow.withTrimmedLeft (52).withWidth (76));   // v4: "PENDULUM"
+    titleRow.removeFromLeft (52 + 76 + 8);
     for (auto* pair : { &ui.yLabel, &ui.xLabel })
     {
         auto& led = (pair == &ui.yLabel) ? ui.ledY : ui.ledX;
@@ -2675,7 +2787,7 @@ void MainPanel::updateLfoPanel (std::size_t l)
     const auto& p = lfoParams[l];
     auto real = [this] (Param param) { return toRealValue (spec (param), state.getRawParameterValue (spec (param).id)->load()); };
 
-    const int mode = juce::jlimit (0, 3, juce::roundToInt (real (p.mode)));
+    const int mode = juce::jlimit (0, static_cast<int> (lfoLorenz), juce::roundToInt (real (p.mode)));
     const int sync = juce::roundToInt (real (p.sync));
     if (mode != ui.lastMode || sync != ui.lastSync)
     {
@@ -2761,10 +2873,11 @@ void MainPanel::syncModSlots()
         ui.led.setBrightness (level);
         envTabLeds[e].setBrightness (level);
 
-        const int mode = juce::jlimit (0, 3, juce::roundToInt (real (params.mode)));
+        const int mode = juce::jlimit (0, static_cast<int> (envSampleHold), juce::roundToInt (real (params.mode)));
         if (mode != ui.lastMode && ui.timeKnobs[0] != nullptr)
         {
             ui.lastMode = mode;
+            ui.shSource->setVisible (mode == envSampleHold);
             for (std::size_t k = 0; k < ui.timeKnobs.size(); ++k)
             {
                 const char* knobName = envKnobNames[mode][k];

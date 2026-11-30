@@ -13,6 +13,8 @@
 //            (Rise / Hold / Fall). Laukaisu aloittaa kierroksen alusta.
 //   BOUNCE – pomppiva pallo: isku, ja Gap-ajan päästä uusi matalampi isku, jonka
 //            jälkeen väli ja korkeus pienenevät (Damp määrää kuinka nopeasti).
+//   S&H    – (v4) sample & hold: laukaisu näytteistää valitun lähteen (kutsuja antaa
+//            arvon sampleHold-funktiolla), lähtö liukuu siihen Slew-ajassa. Lähtö -1..1.
 //
 // - Uusi isku kesken envelopen ei hyppää nollaan (nousu nykyisestä tasosta)
 //   -> ei naksahdusta. Attack vähintään 1 ms.
@@ -39,6 +41,7 @@ public:
         stageSeconds = 0.0;
         fadeRemaining = 0.0;
         currentMode = -1;
+        shTarget = 0.0f;
     }
 
     // peakLevel = iskun huippu (DECAY-moodin Random arvotaan kutsujassa).
@@ -51,6 +54,9 @@ public:
         bounceGap = -1.0;   // BOUNCE: ensimmäinen väli asetetaan processissa
         bounceHeight = peak;
     }
+
+    // S&H (v4): uusi pidettävä arvo (-1..1). Kutsuja päättää todennäköisyydestä (Keep).
+    void sampleHold (float value) noexcept { shTarget = std::clamp (value, -1.0f, 1.0f); }
 
     // dt = ohjausaskeleen kesto sekunteina. randomPeak = uusi huippu LOOP-kierrokselle
     // (kutsuja arpoo; käytetään vain LOOP-moodissa). Palauttaa tason 0..1.
@@ -68,6 +74,25 @@ public:
             // LOOP käynnistyy itsestään, muut odottavat laukaisua.
             if (s.mode != loopMode && stage == Stage::idle)
                 level = 0.0f;
+        }
+
+        if (s.mode == shMode)
+        {
+            // Slew = Decay-nuppi: lähtö on 99 %:ssa uudesta arvosta Slew-ajassa.
+            stage = Stage::idle;
+            const double slew = s.decaySeconds;
+            if (slew <= 0.002)
+                level = shTarget;
+            else
+                level = shTarget + (level - shTarget) * static_cast<float> (std::exp (-4.6 * dt / slew));
+            output = level;
+            if (fadeRemaining > 0.0)
+            {
+                const float t = static_cast<float> (fadeRemaining / modeFadeSeconds);
+                output = level + t * (fadeFrom - level);
+                fadeRemaining -= dt;
+            }
+            return output;
         }
 
         if (s.mode == loopMode && stage == Stage::idle)
@@ -159,7 +184,7 @@ private:
     enum class Stage { idle, attack, hold, decay };
     static constexpr double minAttackSeconds = 0.001;
     static constexpr double modeFadeSeconds = 0.05;
-    static constexpr int decayMode = 0, loopMode = 2, bounceMode = 3;   // = EnvMode
+    static constexpr int decayMode = 0, loopMode = 2, bounceMode = 3, shMode = 4;   // = EnvMode
 
     Stage stage = Stage::idle;
     float level = 0.0f, output = 0.0f, peak = 1.0f, startLevel = 0.0f;
@@ -169,4 +194,5 @@ private:
     double fadeRemaining = 0.0;
     double bounceGap = -1.0;
     float bounceHeight = 1.0f;
+    float shTarget = 0.0f;
 };

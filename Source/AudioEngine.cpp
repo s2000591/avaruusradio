@@ -329,6 +329,7 @@ void AudioEngine::applyDiscreteParams (const EngineParams& params) noexcept
     scanTapSelected = params.tapSelected;
 
     drift.setCycleSeconds (params.driftCycleSeconds, sampleRate);
+    drift.setShape (params.driftType, params.driftCharacter, params.driftSpread);   // v4
 
     rawMode = params.rawMode;
     fmMode = params.fmMode;

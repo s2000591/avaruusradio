@@ -9,6 +9,7 @@
 // -----------------------------------------------------------------------------
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <set>
 #include "../Source/PluginProcessor.h"
 #include "../Source/UiTheme.h"
 
@@ -148,7 +149,7 @@ int main (int argc, char* argv[])
         setReal (*processor, Param::fmDepth12, 3.0f);
         setReal (*processor, Param::fmMode, 2.0f);
         proc.storeSnapshot (3);
-        setReal (*processor, Param::lfo1Mode, 0.0f);
+        setReal (*processor, Param::lfo1ModeV4, 0.0f);
         setReal (*processor, Param::lfo1Target, 47.0f);   // MORPH X
         setReal (*processor, Param::lfo1Amount, 100.0f);
         setReal (*processor, Param::lfo1Rate, 2.0f);
@@ -279,9 +280,133 @@ int main (int argc, char* argv[])
             std::cout << "v4 data source " << data << " peak " << peak << std::endl;
         }
 
-        // Uudet MOD-kohteet 49–54 LFO:lla.
+        // --- v4 build 2: LFO-moodit PENDULUM ja LORENZ (Energy / Chaos ääripäät)
+        for (int mode = lfoPendulum; mode <= lfoLorenz; ++mode)
+            for (float shape : { 0.0f, 100.0f })
+            {
+                fresh();
+                setReal (*processor, Param::lfo1ModeV4, static_cast<float> (mode));
+                setReal (*processor, Param::lfo1Shape, shape);
+                setReal (*processor, Param::lfo1Rate, 3.0f);
+                setReal (*processor, Param::lfo1Target, 26.0f);   // TUNER FREQ
+                setReal (*processor, Param::lfo1Amount, 60.0f);
+                float lo = 1.0f, hi = -1.0f;
+                for (int b = 0; b < 40; ++b)
+                {
+                    run (*processor, 0.05);
+                    const float x = proc.uiMeters.lfoX[0].load();
+                    lo = std::min (lo, x);
+                    hi = std::max (hi, x);
+                }
+                const float peak = run (*processor, 1.0);
+                check (peak >= 0.0f && peak <= 1.0f && hi - lo > 0.2f,
+                       "v4 lfo mode " + juce::String (mode) + " shape " + juce::String (shape) + " range " + juce::String (hi - lo));
+                std::cout << "v4 lfo mode " << mode << " shape " << shape << " x range " << (hi - lo) << " peak " << peak << std::endl;
+            }
+
+        // S&H: laukaisunuotit (run() soittaa C0, D0, F#0, G0) näytteistävät lähteen.
         fresh();
-        for (int t = 49; t <= 54; ++t)
+        for (std::size_t e = 0; e < envelopeParams.size(); ++e)
+        {
+            setReal (*processor, envelopeParams[e].mode, static_cast<float> (envSampleHold));
+            setReal (*processor, envelopeParams[e].shSource, static_cast<float> (e == 0 ? shNoise : shDriftX + static_cast<int> (e)));
+            setReal (*processor, envelopeParams[e].target, static_cast<float> (7 + e));
+            setReal (*processor, envelopeParams[e].amount, 50.0f);
+        }
+        {
+            std::set<int> seen;
+            for (int b = 0; b < 30; ++b)
+            {
+                run (*processor, 0.25);
+                seen.insert (juce::roundToInt (proc.uiMeters.envValue[0].load() * 1000.0f));
+            }
+            const float peak = run (*processor, 1.0);
+            check (peak >= 0.0f && peak <= 1.0f && seen.size() > 2, "v4 S&H values " + juce::String (static_cast<int> (seen.size())));
+            std::cout << "v4 S&H distinct values " << seen.size() << std::endl;
+        }
+
+        // TRIGGER-moodit kaikilla kellolähteillä (kohde ENV 1+2).
+        for (int mode = 0; mode <= trigModeChance; ++mode)
+            for (int src = 0; src <= trigClockGateB; ++src)
+            {
+                if (mode == trigModeCompare && src > 0)
+                    continue;
+                fresh();
+                setReal (*processor, Param::trigMode, static_cast<float> (mode));
+                setReal (*processor, Param::trigClockSrc, static_cast<float> (src));
+                setReal (*processor, Param::trigDest, static_cast<float> (trigEnv12));
+                setReal (*processor, Param::trigCmpSource, static_cast<float> (cmpLfo1X));
+                setReal (*processor, Param::trigHyst, 2.0f);
+                setReal (*processor, Param::lfo1Rate, 4.0f);
+                setReal (*processor, Param::flexClock, 0.0f);
+                const auto before = proc.uiMeters.flexTriggers.load();
+                const float peak = run (*processor, 2.0);
+                const auto fired = proc.uiMeters.flexTriggers.load() - before;
+                check (peak >= 0.0f && peak <= 1.0f && fired > 0,
+                       "v4 trigger mode " + juce::String (mode) + " clock " + juce::String (src) + " fired " + juce::String (fired));
+                std::cout << "v4 trigger mode " << mode << " clock " << src << " fired " << fired << std::endl;
+            }
+
+        // COMPARE kuuntelee ENV 1:tä, joka on itse kohde -> ei kehää, ääni kunnossa.
+        fresh();
+        setReal (*processor, Param::trigMode, static_cast<float> (trigModeCompare));
+        setReal (*processor, Param::trigCmpSource, static_cast<float> (cmpEnv1));
+        setReal (*processor, Param::trigDest, static_cast<float> (trigEnv1));
+        setReal (*processor, Param::trigThreshold, 10.0f);
+        {
+            const float peak = run (*processor, 2.0);
+            check (peak >= 0.0f && peak <= 1.0f, "v4 compare self-loop guard peak " + juce::String (peak));
+        }
+
+        // Drift-tyypit Characterin ääripäillä: X liikkuu eikä mikään karkaa.
+        for (int type = 0; type <= 4; ++type)
+            for (float character : { 0.0f, 100.0f })
+            {
+                fresh();
+                setReal (*processor, Param::driftType, static_cast<float> (type));
+                setReal (*processor, Param::driftCharacter, character);
+                setReal (*processor, Param::driftSpread, type * 25.0f);
+                setReal (*processor, Param::driftAmount, 60.0f);
+                setReal (*processor, Param::driftRate, 1.0f);
+                float lo = 1.0f, hi = -1.0f;
+                for (int b = 0; b < 30; ++b)
+                {
+                    run (*processor, 0.2);
+                    const float x = proc.uiMeters.driftX.load();
+                    lo = std::min (lo, x);
+                    hi = std::max (hi, x);
+                }
+                const float peak = run (*processor, 0.5);
+                check (peak >= 0.0f && peak <= 1.0f && hi - lo > 0.1f,
+                       "v4 drift type " + juce::String (type) + " char " + juce::String (character) + " range " + juce::String (hi - lo));
+                std::cout << "v4 drift type " << type << " char " << character << " x range " << (hi - lo) << std::endl;
+            }
+
+        // Vanhan tilan muunnos (stateVersion 2): v3:n LFO-/envelope-moodit -> uudet parametrit.
+        {
+            fresh();
+            setReal (*processor, Param::lfo1Mode, 3.0f);   // STEPS v3-parametrissa
+            setReal (*processor, Param::env2Mode, 3.0f);   // BOUNCE
+            juce::MemoryBlock block;
+            processor->getStateInformation (block);
+            auto xml = juce::AudioProcessor::getXmlFromBinary (block.getData(), static_cast<int> (block.getSize()));
+            xml->setAttribute ("stateVersion", 2);
+            for (auto id : { ParamIDs::lfo1ModeV4, ParamIDs::lfo2ModeV4, ParamIDs::env1ModeV4, ParamIDs::env2ModeV4,
+                             ParamIDs::env3ModeV4, ParamIDs::env4ModeV4 })
+                if (auto* child = xml->getChildByAttribute ("id", id))
+                    xml->removeChildElement (child, true);
+            juce::MemoryBlock old;
+            juce::AudioProcessor::copyXmlToBinary (*xml, old);
+            processor->setStateInformation (old.getData(), static_cast<int> (old.getSize()));
+            auto realOf = [&] (Param p) { return juce::roundToInt (toRealValue (spec (p), proc.apvts.getParameter (spec (p).id)->getValue())); };
+            check (realOf (Param::lfo1ModeV4) == lfoSteps && realOf (Param::env2ModeV4) == envBounce,
+                   "v4 migration lfo1 " + juce::String (realOf (Param::lfo1ModeV4)) + " env2 " + juce::String (realOf (Param::env2ModeV4)));
+            std::cout << "v4 migration lfo1 " << realOf (Param::lfo1ModeV4) << " env2 " << realOf (Param::env2ModeV4) << std::endl;
+        }
+
+        // Uudet MOD-kohteet 49–59 LFO:lla.
+        fresh();
+        for (int t = 49; t <= 59; ++t)
         {
             setReal (*processor, Param::lfo1Target, static_cast<float> (t));
             setReal (*processor, Param::lfo1Amount, 100.0f);
@@ -310,8 +435,8 @@ int main (int argc, char* argv[])
         if (argc > 2)
         {
             // Toinen kuva: STEPS + ENV-välilehdet 2/4 + MIXER ei (pääsivu riittää).
-            setReal (*processor, Param::lfo1Mode, 3.0f);
-            setReal (*processor, Param::lfo2Mode, 2.0f);
+            setReal (*processor, Param::lfo1ModeV4, 3.0f);
+            setReal (*processor, Param::lfo2ModeV4, 2.0f);
             setReal (*processor, Param::lfo2Sync, 1.0f);
             for (int i = 0; i < 10; ++i)
                 juce::MessageManager::getInstance()->runDispatchLoopUntil (50);

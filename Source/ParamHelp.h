@@ -231,6 +231,51 @@ inline juce::String paramHelp (Param p)
             return "Feedback into logic: the path's Source signal is added to what the gates and the register see before "
                    "the 0/1 decision. Low = no effect, high = the feedback flips bits and breaks the logic patterns. "
                    "Works even with Amount at 0.";
+
+        // --- v4 build 2: modulaattorit
+        case Param::lfo1ModeV4: case Param::lfo2ModeV4:
+            return "LFO mode. PENDULUM: a double pendulum - Energy from gentle swinging to wild chaos with flips, "
+                   "Ratio = mass ratio, X / Y = the two arms. LORENZ: the Lorenz attractor - Chaos sets how wild, "
+                   "View turns Y from the side view to the top view.";
+        case Param::env1ModeV4: case Param::env2ModeV4: case Param::env3ModeV4: case Param::env4ModeV4:
+            return "Envelope mode. S&H: every trigger samples the Source and holds it; Slew glides to the new value, "
+                   "Keep = chance to keep the old value (slow mutation).";
+        case Param::env1ShSource: case Param::env2ShSource: case Param::env3ShSource: case Param::env4ShSource:
+            return "S&H source: what is sampled on each trigger. NOISE = random values; sampling chaos (DRIFT, LFO, OSC) "
+                   "gives chaotic but stepped melodies.";
+        case Param::trigMode:
+            return "Trigger mode: AUTOMATA, COMPARE (threshold), LIFE (Game of Life), EUCLID (even rhythms), CHANCE (coin flip).";
+        case Param::trigClockSrc:
+            return "Clock for AUTOMATA, LIFE, EUCLID and CHANCE. OSC: the Clock oscillator. SYNC: DAW tempo (Sync division). "
+                   "MIDI: every played note. GATE A / GATE B: gate rising edges. Div divides every source.";
+        case Param::trigSyncDiv:
+            return "Note division for the SYNC clock.";
+        case Param::trigCmpSource:
+            return "COMPARE source: any continuous signal. Slow chaos (DRIFT) gives rare, organically irregular hits.";
+        case Param::trigThreshold:
+            return "COMPARE threshold (-100 ... +100 %). SINGLE: A when the source rises above it, B when it falls below. "
+                   "WINDOW: the centre of the window.";
+        case Param::trigHyst:
+            return "COMPARE hysteresis: a dead band around the threshold, so a trembling signal does not chatter.";
+        case Param::trigWindow:
+            return "COMPARE window width. 0 = SINGLE threshold. Above 0 = WINDOW: A when the source enters the window, "
+                   "B when it leaves.";
+        case Param::trigSteps:
+            return "EUCLID steps in the pattern (1-16).";
+        case Param::trigHits:
+            return "EUCLID hits spread as evenly as possible over the steps.";
+        case Param::trigRotate:
+            return "EUCLID rotation: shifts where the pattern starts.";
+        case Param::trigChance:
+            return "CHANCE: probability that a clock pulse goes to A (otherwise to B).";
+        case Param::driftType:
+            return "Drift chaos type: SLOTH (original), TRIPLE (fast + medium + glacial), HYPER (two coupled orbits), "
+                   "JERK (sharper turns), WELL (calm stretches and sudden jumps).";
+        case Param::driftCharacter:
+            return "Drift character: how wild the chosen chaos system is. 50 % = the classic setting.";
+        case Param::driftSpread:
+            return "Drift spread: 0 % = X and Y follow the same path, 50 % = the system's own X / Y (classic), "
+                   "100 % = Y from a third, more independent variable.";
         default:
             return {};
     }

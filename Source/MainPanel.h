@@ -218,6 +218,15 @@ private:
     void showBookmarkMenu (int slot);
     CellRow flexCells;
     std::array<Knob*, 4> flexKnobs {};                 // Rule, Clock, Div, Trig
+    // v4 build 2: moodi ja moodikohtaiset nupit.
+    ChoiceCycleButton* trigModeButton = nullptr;
+    Knob* trigClockSrcKnob = nullptr;
+    Knob* trigSyncKnob = nullptr;
+    std::array<Knob*, 4> compareKnobs {};               // Source, Thresh, Hyst, Window
+    std::array<Knob*, 3> euclidKnobs {};                // Steps, Hits, Rotate
+    Knob* chanceKnob = nullptr;
+    int lastTrigMode = -1, lastTrigClockSrc = -1;
+    void updateTriggerModeUi (int mode, int clockSource);
     juce::TextButton flexStepButton { "STEP" }, flexSeedButton { "SEED" };
     Led flexLed;                                        // välähtää triggerissä
     std::uint32_t lastFlexTriggers = 0;
@@ -232,7 +241,8 @@ private:
         std::unique_ptr<StepButtons> toStep;       // < > -selaus (I-094)
         std::array<Knob*, 4> timeKnobs {};         // Attack, Hold, Decay, Random (moodin mukaan)
         Knob* amount = nullptr;
-        ChoiceCycleButton* mode = nullptr;         // DECAY / AHD / LOOP / BOUNCE
+        Knob* shSource = nullptr;                  // v4: S&H-lähde (vain S&H-moodissa)
+        ChoiceCycleButton* mode = nullptr;         // DECAY / AHD / LOOP / BOUNCE / S&H
         juce::TextButton trig { "TRIG" };          // käsilaukaisu (I-076)
         juce::TextButton mute { "M" };             // I-108
         Led led;                                   // envelopen taso
@@ -260,6 +270,9 @@ private:
     // --- Ylärivin palikat (osoittimet yllä olevien listojen sisältöön) -----
     Knob* driftAmount = nullptr;
     Knob* driftCycle = nullptr;
+    Knob* driftCharacter = nullptr;              // v4
+    Knob* driftSpread = nullptr;                 // v4
+    ChoiceCycleButton* driftTypeButton = nullptr; // v4: SLOTH / TRIPLE / HYPER / JERK / WELL
     XyScope driftScope;   // Driftin kiertorata (I-031)
 
     Knob* tune = nullptr;

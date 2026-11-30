@@ -65,6 +65,10 @@ struct EngineParams
     bool registerAnalog = false; // true = vaiheet tallentavat datan todellisen arvon (I-003)
     // Takaisinkytkentä logiikkaan (I-004): 0..1 polkua kohti.
     std::array<float, 2> feedbackLogic {};
+    // v4 build 2: Driftin tyyppi, Character ja Spread (0..1).
+    int driftType = 0;
+    float driftCharacter = 0.5f;
+    float driftSpread = 0.5f;
 
     // DAC → viritys (I-084): 0 = pois, 1–6 = oskillaattori, 7 = kaikki.
     int dacPitchTarget = 0;

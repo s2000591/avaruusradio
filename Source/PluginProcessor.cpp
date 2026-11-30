@@ -78,6 +78,14 @@ void AvaruusradioProcessor::resetVoiceState()
     lastGateEdgeCounts = { engine.getGateEdges (0), engine.getGateEdges (1) };
     regSyncFreePosition = 0.0;
     regSyncLastStep = -1;
+    trigGatePreviousHigh = false;
+    trigSyncFreePosition = 0.0;
+    trigSyncLastStep = -1;
+    compareHigh = false;
+    euclidStep = 0;
+    chanceHistory = 0;
+    trigRandom.setSeed (20261130);
+    seedLife();
     regBitPrevious = false;
     regBitValue = 0.0f;
     seedAutomaton();
@@ -165,6 +173,9 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     // Drift: määrä prosentteina -> 0..1, kierroksen kesto sekunteina.
     params.driftAmount       = paramValue (Param::driftAmount) / 100.0f;
     params.driftCycleSeconds = paramValue (Param::driftRate);
+    params.driftType         = juce::jlimit (0, 4, juce::roundToInt (paramValue (Param::driftType)));   // v4
+    params.driftCharacter    = paramValue (Param::driftCharacter) / 100.0f;
+    params.driftSpread       = paramValue (Param::driftSpread) / 100.0f;
 
     params.tunerCutoffHz  = paramValue (Param::tunerFreq);
     params.tunerResonance = paramValue (Param::tunerReso) / 100.0f;
@@ -423,12 +434,17 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
             // FLEX: asetukset ohjausnopeudella, käsipainikkeet.
             readFlexParams();
             if (flexSeedRequest.exchange (false))
+            {
                 seedAutomaton();
+                seedLife();          // v4: SEED kylvää myös LIFE-ruudukon
+                euclidStep = 0;
+            }
             if (flexStepRequest.exchange (false))
-                stepAutomaton();
+                stepTriggerMode();
             updateModulation();
             updateMorph (static_cast<double> (controlInterval) / sampleRate);   // v3 build 2
             updateRegisterClockAndBit (static_cast<double> (controlInterval) / sampleRate);   // v4 build 1
+            updateTriggerPanel (static_cast<double> (controlInterval) / sampleRate);          // v4 build 2
             pushEngineTargets();
         }
 
@@ -436,14 +452,20 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         // radio, jonka voimakkuus vain nostetaan (suunnitelma).
         const float volume = smoothedVolume.getNextValue();
         // FLEX-automaatin kello: valitun oskillaattorin (L) nouseva reuna, jakajalla.
+        // v4: kellolähde OSC (kuten ennen) tai portti; MIDI ja SYNC tulevat muualta.
+        if (trigClockSourceValue == trigClockOsc)
         {
             const bool clockHigh = engine.getOscillatorOutput (flexClockOsc) > 0.0f;
-            if (clockHigh && ! flexPreviousClockHigh && ++flexDivCounter >= flexDivision)
-            {
-                flexDivCounter = 0;
-                stepAutomaton();
-            }
+            if (clockHigh && ! flexPreviousClockHigh)
+                clockTriggerPanel();
             flexPreviousClockHigh = clockHigh;
+        }
+        else if (trigClockSourceValue == trigClockGateA || trigClockSourceValue == trigClockGateB)
+        {
+            const bool clockHigh = engine.getGateOutput (trigClockSourceValue == trigClockGateA ? 0 : 1) > 0.0f;
+            if (clockHigh && ! trigGatePreviousHigh)
+                clockTriggerPanel();
+            trigGatePreviousHigh = clockHigh;
         }
 
         // Stereo: L ensin, R sen jälkeen (Coupling lukee L:n tämän näytteen lähdöt).
@@ -500,7 +522,7 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
 
             // E0: FLEX-automaatti yksi sukupolvi eteenpäin (soitettava kello).
             if (msg.getNoteNumber() == flexStepNote)
-                stepAutomaton();
+                stepTriggerMode();   // v4: valitun moodin askel
 
             // F0: kaikkien oskillaattorien reset, näytetarkasti (v2 askel 3).
             if (msg.getNoteNumber() == resetAllNote)
@@ -521,6 +543,8 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
         midiNoteTicked = true;                   // STEPS-kello MIDI (v3)
         if (regClockSourceCached == regClockMidi)  // v4: rekisterin MIDI-kello (sama sääntö kuin STEPSillä)
             { engine.tickRegisterClock(); engineRight.tickRegisterClock(); }
+        if (trigClockSourceValue == trigClockMidi)  // v4: TRIGGER-paneelin MIDI-kello
+            clockTriggerPanel();
         auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
         if (! held)
         {
@@ -700,6 +724,29 @@ bool AvaruusradioProcessor::applyStateXml (const juce::XmlElement& xml)
         }
     }
 
+    // v4 (stateVersion 3): LFO- ja envelope-moodit siirtyivät uusiin parametreihin, joiden
+    // listat ovat pidempiä (PENDULUM, LORENZ, S&H). Vanha valinta kopioidaan indeksinä
+    // (järjestys sama, uudet moodit lopussa).
+    if (loadedVersion < 3)
+    {
+        auto migrate = [&state] (Param oldParam, Param newParam)
+        {
+            if (state.getChildWithProperty ("id", spec (newParam).id).isValid())
+                return;
+            const auto old = state.getChildWithProperty ("id", spec (oldParam).id);
+            if (! old.isValid())
+                return;
+            const float oldNormalised = static_cast<float> (old.getProperty ("value", 0.0f));
+            const float index = static_cast<float> (juce::roundToInt (toRealValue (spec (oldParam), oldNormalised)));
+            juce::ValueTree child ("PARAM");
+            child.setProperty ("id", spec (newParam).id, nullptr);
+            child.setProperty ("value", toNormalised (spec (newParam), index), nullptr);
+            state.appendChild (child, nullptr);
+        };
+        for (const auto& l : lfoParams)      migrate (l.oldMode, l.mode);
+        for (const auto& e : envelopeParams) migrate (e.oldMode, e.mode);
+    }
+
     // Puuttuvat parametrit (tallennettu ennen niiden lisäämistä) -> oletusarvo.
     // JUCE jättäisi niihin EDELLISEN tilan arvon, jolloin vanha preset kuulostaisi
     // eri tavalla sen mukaan, mitä oli ladattu ennen sitä (korjattu 23.11.2026).
@@ -794,6 +841,17 @@ void AvaruusradioProcessor::readFlexParams() noexcept
     flexTapCell   = juce::jlimit (1, flexNumCells, value (Param::flexTap)) - 1;
     flexTarget    = juce::jlimit (0, static_cast<int> (trigReset), value (Param::trigDest));   // v3: TrigDest
     flexTap2Cell  = juce::jlimit (0, flexNumCells, value (Param::flexTap2)) - 1;
+
+    // v4 build 2
+    const int newMode = juce::jlimit (0, static_cast<int> (trigModeChance), value (Param::trigMode));
+    if (newMode != trigModeValue && newMode == trigModeLife)
+        seedLife();
+    trigModeValue        = newMode;
+    trigClockSourceValue = juce::jlimit (0, static_cast<int> (trigClockGateB), value (Param::trigClockSrc));
+    trigStepsValue       = juce::jlimit (1, 16, value (Param::trigSteps));
+    trigHitsValue        = juce::jlimit (0, 16, juce::roundToInt (paramValue (Param::trigHits)));   // MOD-kohde
+    trigRotateValue      = juce::jlimit (0, 15, value (Param::trigRotate));
+    trigChanceValue      = paramValue (Param::trigChance) / 100.0f;   // MOD-kohde
 }
 
 void AvaruusradioProcessor::seedAutomaton() noexcept
@@ -835,20 +893,30 @@ void AvaruusradioProcessor::stepAutomaton() noexcept
     const bool tap2 = isAlive (flexTap2Cell >= 0 ? flexTap2Cell : flexTapCell);
 
     automataTicked = true;   // STEPS-kello AUTOMATA (v3)
+    fireTriggers (tap1, tap2);
+}
 
-    // v3 (trigDest): yksittäinen envelope Tap 1:stä; parit (ENV 1+2, ENV 3+4) Tap 1 -> ensimmäinen,
-    // Tap 2 -> toinen. Envelopet eivät laukaise mitään eteenpäin, joten ketju ei voi kiertää silmukkaa.
+void AvaruusradioProcessor::fireTriggers (bool tap1, bool tap2, int guardEnvelope) noexcept
+{
+    // v3 (trigDest): yksittäinen envelope Tap 1:stä (TRIG A); parit (ENV 1+2, ENV 3+4) Tap 1 -> ensimmäinen,
+    // Tap 2 (TRIG B) -> toinen. Envelopet eivät laukaise mitään eteenpäin, joten ketju ei voi kiertää silmukkaa.
+    // v4: guardEnvelope = COMPAREn lähteenä oleva envelope; sitä ei laukaista (suora kehä).
+    auto triggerEnv = [this, guardEnvelope] (std::size_t e)
+    {
+        if (static_cast<int> (e) != guardEnvelope)
+            triggerEnvelopeNow (e);
+    };
     bool fired = false;
     switch (flexTarget)
     {
         case trigEnv1: case trigEnv2: case trigEnv3: case trigEnv4:
-            if (tap1) { triggerEnvelopeNow (static_cast<std::size_t> (flexTarget - trigEnv1)); fired = true; }
+            if (tap1) { triggerEnv (static_cast<std::size_t> (flexTarget - trigEnv1)); fired = true; }
             break;
         case trigEnv12: case trigEnv34:
         {
             const std::size_t first = flexTarget == trigEnv12 ? 0 : 2;
-            if (tap1) { triggerEnvelopeNow (first); fired = true; }
-            if (tap2) { triggerEnvelopeNow (first + 1); fired = true; }
+            if (tap1) { triggerEnv (first); fired = true; }
+            if (tap2) { triggerEnv (first + 1); fired = true; }
             break;
         }
         case trigReset: if (tap1) { engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); fired = true; } break;
@@ -856,6 +924,224 @@ void AvaruusradioProcessor::stepAutomaton() noexcept
     }
     if (fired)
         uiMeters.flexTriggers.fetch_add (1);
+}
+
+// =============================================================================
+// v4 build 2: TRIGGER-paneelin moodit
+// =============================================================================
+
+void AvaruusradioProcessor::clockTriggerPanel() noexcept
+{
+    if (trigModeValue == trigModeCompare)
+        return;   // COMPARE ei käytä kelloa
+    if (++flexDivCounter >= flexDivision)
+    {
+        flexDivCounter = 0;
+        stepTriggerMode();
+    }
+}
+
+void AvaruusradioProcessor::stepTriggerMode() noexcept
+{
+    switch (trigModeValue)
+    {
+        case trigModeLife:
+            stepLife();
+            break;
+
+        case trigModeEuclid:
+        {
+            // Euklidinen rytmi: Hits iskua jaettuna tasaisesti Steps askeleelle, Rotate siirtää.
+            // TRIG A = isku, TRIG B = väli (komplementti).
+            euclidStep = (euclidStep + 1) % trigStepsValue;
+            auto isHit = [this] (int i)
+            {
+                return trigHitsValue > 0 && ((i + trigRotateValue) * trigHitsValue) % trigStepsValue < trigHitsValue;
+            };
+            const bool hit = isHit (euclidStep);
+            int pattern = 0;
+            for (int i = 0; i < trigStepsValue; ++i)
+                if (isHit (i))
+                    pattern |= 1 << i;
+            uiMeters.flexCells.store (pattern);
+            uiMeters.trigStep.store (euclidStep);
+            flexDensity = hit ? 1.0f : 0.0f;
+            automataTicked = true;
+            fireTriggers (hit, ! hit);
+            break;
+        }
+
+        case trigModeChance:
+        {
+            // Bernoulli-portti (Branches-henkinen): jokainen pulssi A:lle todennäköisyydellä Chance, muuten B:lle.
+            const bool toA = trigRandom.nextFloat() < trigChanceValue;
+            chanceHistory = static_cast<std::uint16_t> ((chanceHistory << 1) | (toA ? 1 : 0));
+            uiMeters.flexCells.store (chanceHistory);
+            flexDensity = toA ? 1.0f : 0.0f;
+            automataTicked = true;
+            fireTriggers (toA, ! toA);
+            break;
+        }
+
+        case trigModeCompare:
+            break;
+
+        default:   // AUTOMATA
+            stepAutomaton();
+            break;
+    }
+}
+
+void AvaruusradioProcessor::seedLife() noexcept
+{
+    // Satunnainen n. 35 %:n täyttö (kiinteä siemen -> toistettavissa SEEDillä).
+    lifeCells = 0;
+    for (int i = 0; i < 64; ++i)
+        if (trigRandom.nextFloat() < 0.35f)
+            lifeCells |= std::uint64_t { 1 } << i;
+    lifePrevious = lifePrevious2 = 0;
+    lifePopulation = 0;
+    for (int i = 0; i < 64; ++i)
+        lifePopulation += static_cast<int> ((lifeCells >> i) & 1u);
+}
+
+void AvaruusradioProcessor::stepLife() noexcept
+{
+    // Game of Life 8 × 8, reunat yhdessä (torus), säännöt B3/S23.
+    auto alive = [this] (int r, int c) { return static_cast<int> ((lifeCells >> (((r + 8) % 8) * 8 + (c + 8) % 8)) & 1u); };
+    std::uint64_t next = 0;
+    int population = 0;
+    for (int r = 0; r < 8; ++r)
+        for (int c = 0; c < 8; ++c)
+        {
+            int n = 0;
+            for (int dr = -1; dr <= 1; ++dr)
+                for (int dc = -1; dc <= 1; ++dc)
+                    if (dr != 0 || dc != 0)
+                        n += alive (r + dr, c + dc);
+            const bool live = alive (r, c) ? (n == 2 || n == 3) : n == 3;
+            if (live)
+            {
+                next |= std::uint64_t { 1 } << (r * 8 + c);
+                ++population;
+            }
+        }
+
+    // Kuollut, pysähtynyt tai kahden tilan välillä vilkkuva ruudukko kylvetään uudelleen.
+    lifePrevious2 = lifePrevious;
+    lifePrevious = lifeCells;
+    lifeCells = next;
+    if (next == 0 || next == lifePrevious || next == lifePrevious2)
+    {
+        seedLife();
+        population = lifePopulation;
+    }
+
+    // TRIG A = populaatio kasvoi, TRIG B = väheni.
+    const bool grew = population > lifePopulation;
+    const bool shrank = population < lifePopulation;
+    lifePopulation = population;
+    flexDensity = static_cast<float> (population) / 64.0f;
+    uiMeters.flexCells.store (static_cast<int> ((lifeCells >> 24) & 0xFFFFu));   // keskimmäiset rivit 4–5
+    automataTicked = true;
+    fireTriggers (grew, shrank);
+}
+
+float AvaruusradioProcessor::compareSourceValue (int source) const noexcept
+{
+    if (source >= cmpOsc1 && source <= cmpOsc6)
+        return engine.getOscillatorOutput (source - cmpOsc1);
+    switch (source)
+    {
+        case cmpGateA:  return engine.getGateOutput (0);
+        case cmpGateB:  return engine.getGateOutput (1);
+        case cmpDac:    return engine.getDacOutput();
+        case cmpDriftX: return engine.getDriftX();
+        case cmpDriftY: return engine.getDriftY();
+        case cmpLfo1X:  return lfoOut[0].x;
+        case cmpLfo1Y:  return lfoOut[0].y;
+        case cmpLfo2X:  return lfoOut[1].x;
+        case cmpLfo2Y:  return lfoOut[1].y;
+        case cmpEnv1: case cmpEnv2: case cmpEnv3: case cmpEnv4:
+            return envelopeOutput (static_cast<std::size_t> (source - cmpEnv1));
+        default:        return 0.0f;
+    }
+}
+
+void AvaruusradioProcessor::updateTriggerPanel (double controlSeconds) noexcept
+{
+    auto real = [this] (Param p) { return toRealValue (spec (p), baseNormalised (static_cast<std::size_t> (p))); };
+
+    if (trigModeValue != trigModeEuclid)
+        uiMeters.trigStep.store (-1);
+
+    // SYNC-kello: pulssi jokaisen tahtijaon alussa (kuten rekisterissä).
+    if (trigClockSourceValue == trigClockSync)
+    {
+        const double beats = lfoDivBeats[static_cast<std::size_t> (juce::jlimit (0, 10, juce::roundToInt (real (Param::trigSyncDiv))))];
+        double position;
+        if (hostPlaying)
+        {
+            position = (hostPpqAtBlockStart + static_cast<double> (sampleInBlock) / sampleRate * hostBpm / 60.0) / beats;
+            trigSyncFreePosition = position;
+        }
+        else
+        {
+            trigSyncFreePosition += controlSeconds * hostBpm / 60.0 / beats;
+            position = trigSyncFreePosition;
+        }
+        const auto step = static_cast<long long> (std::floor (position));
+        if (step != trigSyncLastStep)
+        {
+            if (trigSyncLastStep >= 0)
+                clockTriggerPanel();
+            trigSyncLastStep = step;
+        }
+    }
+    else
+    {
+        trigSyncLastStep = -1;
+    }
+
+    if (trigModeValue != trigModeCompare)
+        return;
+
+    // COMPARE: tekee kaaoksesta rytmiä. SINGLE (Window 0): A kun signaali ylittää kynnyksen,
+    // B kun se alittaa. WINDOW: A kun signaali tulee ikkunaan (kynnys ± leveys/2), B kun lähtee.
+    // Hysteresis estää rätinän, kun signaali värisee rajalla.
+    const int source = juce::roundToInt (real (Param::trigCmpSource));
+    const float v = compareSourceValue (source);
+    const float threshold = paramValue (Param::trigThreshold) / 100.0f;   // MOD-kohde
+    const float hysteresis = real (Param::trigHyst) / 100.0f;
+    const float window = real (Param::trigWindow) / 100.0f;
+
+    bool high = compareHigh;
+    if (window <= 0.0f)
+    {
+        if (! compareHigh && v > threshold + 0.5f * hysteresis) high = true;
+        else if (compareHigh && v < threshold - 0.5f * hysteresis) high = false;
+    }
+    else
+    {
+        const float distance = std::abs (v - threshold);
+        if (! compareHigh && distance < 0.5f * window - 0.5f * hysteresis) high = true;
+        else if (compareHigh && distance > 0.5f * window + 0.5f * hysteresis) high = false;
+    }
+
+    // Näyttö: lähteen taso 16 solun palkkina (-1..1), kynnys korostettuna.
+    const int level = juce::jlimit (0, 16, juce::roundToInt ((v + 1.0f) * 8.0f));
+    uiMeters.flexCells.store (level >= 16 ? 0xFFFF : ((1 << level) - 1));
+    flexDensity = high ? 1.0f : 0.0f;
+
+    if (high != compareHigh)
+    {
+        compareHigh = high;
+        // Silmukkasuoja: COMPARE ei laukaise envelopea, jota se itse kuuntelee.
+        const int guard = (source >= cmpEnv1 && source <= cmpEnv4) ? source - cmpEnv1 : -1;
+        if (high)
+            automataTicked = true;
+        fireTriggers (high, ! high, guard);
+    }
 }
 
 float AvaruusradioProcessor::scopeInternalValue (int source) const noexcept
@@ -887,12 +1173,44 @@ float AvaruusradioProcessor::scopeInternalValue (int source) const noexcept
     return 0.0f;
 }
 
+float AvaruusradioProcessor::sampleHoldSourceValue (int source) noexcept
+{
+    switch (source)
+    {
+        case shNoise:  return envelopeRandom.nextFloat() * 2.0f - 1.0f;
+        case shGateA:  return engine.getGateOutput (0);
+        case shGateB:  return engine.getGateOutput (1);
+        case shDac:    return engine.getDacOutput();
+        case shDriftX: return engine.getDriftX();
+        case shDriftY: return engine.getDriftY();
+        case shLfo1X:  return lfoOut[0].x;
+        case shLfo1Y:  return lfoOut[0].y;
+        case shLfo2X:  return lfoOut[1].x;
+        case shLfo2Y:  return lfoOut[1].y;
+        case shRegBit: return regBitValue;
+        default: break;
+    }
+    if (source >= shOsc1 && source <= shOsc6)
+        return engine.getOscillatorOutput (source - shOsc1);
+    return 0.0f;
+}
+
 void AvaruusradioProcessor::triggerEnvelopeNow (std::size_t index) noexcept
 {
     // DECAY-moodin Random: huippu arvotaan välille (1 - Random)..1. (LOOP arpoo
     // jokaisen kierroksen huipun itse, BOUNCE käyttää Randomia Damp-säätönä.)
     const auto& params = envelopeParams[index];
     auto real = [this] (Param p) { return toRealValue (spec (p), baseNormalised (static_cast<std::size_t> (p))); };
+    // S&H (v4): näytteistää valitun lähteen. Keep (Random-nuppi) = todennäköisyys pitää
+    // vanha arvo -> 0 % aina uusi, suurilla arvoilla "hidas mutaatio".
+    if (juce::roundToInt (real (params.mode)) == envSampleHold)
+    {
+        const float keep = real (params.random) / 100.0f;
+        if (keep <= 0.0f || envelopeRandom.nextFloat() >= keep)
+            envelopes[index].sampleHold (sampleHoldSourceValue (juce::roundToInt (real (params.shSource))));
+        return;
+    }
+
     float peak = 1.0f;
     if (juce::roundToInt (real (params.mode)) == envDecay)
         peak = 1.0f - real (params.random) / 100.0f * envelopeRandom.nextFloat();
@@ -929,7 +1247,7 @@ void AvaruusradioProcessor::updateLfos (double controlSeconds) noexcept
     {
         const auto& p = lfoParams[l];
         Lfo::Settings s;
-        s.mode = juce::jlimit (0, 3, juce::roundToInt (real (p.mode)));
+        s.mode = juce::jlimit (0, static_cast<int> (lfoLorenz), juce::roundToInt (real (p.mode)));
         s.shape = modulated (p.shape) / 100.0f;
         s.morph = real (p.morph) / 100.0f;
         s.length = juce::jlimit (1, numLfoSteps, juce::roundToInt (real (p.length)));
@@ -1020,7 +1338,7 @@ void AvaruusradioProcessor::updateRegisterClockAndBit (double controlSeconds) no
                 triggerEnvelopeNow (static_cast<std::size_t> (juce::roundToInt (real (Param::regBitTrig)) - bitTrigEnv1));
                 break;
             case bitTrigReset:    engine.resetOscillatorPhases(); engineRight.resetOscillatorPhases(); break;
-            case bitTrigAutomata: stepAutomaton(); break;
+            case bitTrigAutomata: stepTriggerMode(); break;
             default: break;
         }
     }
@@ -1047,7 +1365,7 @@ void AvaruusradioProcessor::updateModulation() noexcept
             triggerEnvelopeNow (e);
 
         Envelope::Settings s;
-        s.mode = juce::jlimit (0, 3, juce::roundToInt (baseValue (params.mode)));
+        s.mode = juce::jlimit (0, static_cast<int> (envSampleHold), juce::roundToInt (baseValue (params.mode)));
         s.attackSeconds = baseValue (params.attack) * 0.001;
         s.holdSeconds = baseValue (params.hold) * 0.001;
         s.decaySeconds = baseValue (params.decay) * 0.001;

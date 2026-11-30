@@ -185,6 +185,7 @@ public:
         // FLEX-automaatti: solut (bitti i = solu i+1) ja triggerien kokonaismäärä (LED).
         std::atomic<int> flexCells { 0 };
         std::atomic<std::uint32_t> flexTriggers { 0 };
+        std::atomic<int> trigStep { -1 };   // v4: EUCLIDin nykyinen askel (UI-korostus), -1 = ei
 
         // Envelopejen taso 0..1 (paneelien LEDit ja moduloitujen nuppien renkaat).
         std::array<std::atomic<float>, numEnvelopes> envValue {};
@@ -288,6 +289,8 @@ private:
     std::array<std::uint32_t, 2> lastGateEdgeCounts {};
     // v4 build 1: rekisterin SYNC-kello, MIDI-kello ja bittilähtö.
     void updateRegisterClockAndBit (double controlSeconds) noexcept;
+    // v4 build 2: S&H-lähde (envelopet) ja TRIGGER-paneelin moodit.
+    float sampleHoldSourceValue (int source) noexcept;
     int regClockSourceCached = 0;           // luetaan ohjausnopeudella (MIDI-kello handleMidissa)
     double regSyncFreePosition = 0.0;       // SYNC ilman toistoa: oma tahti hostBpm:llä
     long long regSyncLastStep = -1;
@@ -330,6 +333,30 @@ private:
     void readFlexParams() noexcept;
     void stepAutomaton() noexcept;
     void seedAutomaton() noexcept;
+
+    // --- v4 build 2: TRIGGER-paneelin moodit -------------------------------------
+    // Kellolähteet (OSC / SYNC / MIDI / GATE A / GATE B) jaetaan Div-nupilla; jokainen
+    // kellopulssi edistää valittua moodia (AUTOMATA, LIFE, EUCLID, CHANCE). COMPARE
+    // ei käytä kelloa: se seuraa lähdettään ohjausnopeudella.
+    void clockTriggerPanel() noexcept;            // kellopulssi Div-jakajan kautta
+    void stepTriggerMode() noexcept;              // yksi askel valitussa moodissa (ilman jakajaa)
+    void updateTriggerPanel (double controlSeconds) noexcept;   // COMPARE ja SYNC-kello
+    void fireTriggers (bool a, bool b, int guardEnvelope = -1) noexcept;
+    void stepLife() noexcept;
+    void seedLife() noexcept;
+    float compareSourceValue (int source) const noexcept;
+    int trigModeValue = 0, trigClockSourceValue = 0;
+    int trigStepsValue = 8, trigHitsValue = 3, trigRotateValue = 0;
+    float trigChanceValue = 0.5f;
+    bool trigGatePreviousHigh = false;
+    double trigSyncFreePosition = 0.0;
+    long long trigSyncLastStep = -1;
+    bool compareHigh = false;
+    std::uint64_t lifeCells = 0, lifePrevious = 0, lifePrevious2 = 0;
+    int lifePopulation = 0;
+    int euclidStep = 0;
+    std::uint16_t chanceHistory = 0;
+    juce::Random trigRandom { 20261130 };
 
     double sampleRate = 44100.0;
     // Äänisäikeen kopio skoopin kanavien lähteistä (luetaan kerran lohkossa;
