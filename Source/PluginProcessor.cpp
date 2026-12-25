@@ -102,6 +102,8 @@ void AvaruusradioProcessor::resetVoiceState()
     engine.reset (readEngineParams());
     engineRight.reset (readEngineParams());
     gate = 0.0f;
+    keysMode = paramValue (Param::receiverMode) >= 0.5f;
+    receivers.prepare (sampleRate, keysMode);
     smoothedVolume.setCurrentAndTargetValue (paramValue (Param::volume));
 }
 
@@ -334,6 +336,7 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 
     // Gaten asetukset luetaan kerran lohkossa. Ajat ovat millisekunteja:
     // askel per näyte = 1 / (aika sekunteina * näytetaajuus).
+    keysMode = paramValue (Param::receiverMode) >= 0.5f;
     droneMode = juce::roundToInt (paramValue (Param::gateMode)) == 1;
     attackStep  = static_cast<float> (1000.0 / (paramValue (Param::attack)  * sampleRate));
     releaseStep = static_cast<float> (1000.0 / (paramValue (Param::release) * sampleRate));
@@ -376,7 +379,7 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     }
 
     // --- Tila käyttöliittymän LEDeille (lukitukseton, ks. UiMeters) -----------
-    uiMeters.gate.store (gate);
+    uiMeters.gate.store (keysMode ? receivers.level() : gate);
     uiMeters.driftX.store (engine.getDriftX());
     uiMeters.driftY.store (engine.getDriftY());
     uiMeters.registerBits.store (engine.getRegisterBits());
@@ -503,6 +506,10 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         float sample = engineSample * gain;
         float sampleRight = engineSampleRight * gain;
 
+        // Yksi lähetys, neljä kosketinkohtaista vastaanotinta. Sama turvaketju ja RX-hännät.
+        receivers.mix (keysMode, engineSample, engineSampleRight, volume * maxAmplitude,
+                       attackStep, releaseStep, midiModWheel, sample, sampleRight);
+
         // v4 build 3: RX 1 -> RX 2 (kirjaston radioefektit). Gaten jälkeen, jotta kaiut
         // soivat loppuun nuotin päätyttyä; turvaketju tulee aina näiden jälkeen.
         // OFF-asennossa efektipaikka ei koske signaaliin (vanhat soundit ennallaan).
@@ -527,7 +534,7 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
 }
 
 // =============================================================================
-// MIDI: nuotit vain avaavat ja sulkevat gaten
+// MIDI: alkuperäinen gate, valinnaiset vastaanottimet ja yhteiset kellot
 // =============================================================================
 
 void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
@@ -570,6 +577,7 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     if (msg.isNoteOn())
     {
         midiVelocity = msg.getFloatVelocity();   // modulaatiolähde VELOCITY
+        receivers.noteOn (msg.getChannel(), msg.getNoteNumber(), midiVelocity);
         midiNoteTicked = true;                   // STEPS-kello MIDI (v3)
         if (regClockSourceCached == regClockMidi)  // v4: rekisterin MIDI-kello (sama sääntö kuin STEPSillä)
             { engine.tickRegisterClock(); engineRight.tickRegisterClock(); }
@@ -584,6 +592,7 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
     }
     else if (msg.isNoteOff())
     {
+        receivers.noteOff (msg.getChannel(), msg.getNoteNumber());
         auto& held = noteHeld[static_cast<std::size_t> (msg.getNoteNumber())];
         if (held)
         {
@@ -591,8 +600,13 @@ void AvaruusradioProcessor::handleMidi (const juce::MidiMessage& msg)
             --numHeldNotes;
         }
     }
+    else if (msg.isControllerOfType (64) || msg.isControllerOfType (121))
+    {
+        receivers.sustain (msg.getChannel(), msg.isControllerOfType (64) && msg.getControllerValue() >= 64);
+    }
     else if (msg.isAllNotesOff() || msg.isAllSoundOff())
     {
+        receivers.allOff (msg.isAllSoundOff());
         noteHeld.fill (false);
         numHeldNotes = 0; // gate liukuu hiljaisuuteen (DRONE-tilassa pysyy auki)
     }

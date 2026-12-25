@@ -6,6 +6,7 @@
 #include "Parameters.h"
 #include "SafetyChain.h"
 #include "AudioEngine.h"
+#include "KeyboardReceivers.h"
 #include "Presets.h"
 #include "ScopeBuffer.h"
 #include "Envelope.h"
@@ -15,9 +16,9 @@
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
 //
-// Monofoninen instrumentti. Ääni tulee äänimoottorista (AudioEngine);
+// Yhteinen stereolähetys tulee äänimoottorista (AudioEngine);
 // prosessori lukee parametrit, hoitaa MIDI-gaten ja turvaketjun.
-// MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
+// GATE ja DRONE kuuntelevat sitä suoraan. KEYS avaa viritetyt vastaanottimet.
 // Kaksi alinta oktaavia (MIDI 0–23) on varattu laukaisunuoteille, eivätkä ne
 // avaa gatea.
 // Hiljainen suunnitellusti: Volume = 1,0 antaa huipuksi -12 dBFS (M-33).
@@ -46,7 +47,14 @@ public:
     bool acceptsMidi() const override  { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override
+    {
+        // Host voi kysyä tätä toiselta säikeeltä. Luetaan vain atomiset arvot.
+        if (normalisedValues[static_cast<std::size_t> (Param::receiverMode)]->load() < 0.5f)
+            return 0.0;
+        const float release = normalisedValues[static_cast<std::size_t> (Param::release)]->load();
+        return 0.001 * toRealValue (spec (Param::release), release);
+    }
 
     // --- Ohjelmat = tehdaspresetit -------------------------------------------
     // Ensin Presets.h:n kiinteät presetit (indeksit pysyvät), sitten kehittäjän
@@ -378,6 +386,8 @@ private:
 
     // Gate-envelope 0..1. Lineaarinen: Attack nostaa nollasta täyteen
     // Attack-ajassa, Release laskee täydestä nollaan Release-ajassa.
+    KeyboardReceivers receivers;
+    bool keysMode = false;
     float gate = 0.0f;
     float attackStep = 1.0f;     // nousu per näyte (lasketaan joka lohkossa)
     float releaseStep = 1.0f;    // lasku per näyte

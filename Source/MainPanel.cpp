@@ -347,6 +347,10 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
     attack   = &addKnob (midi, Param::attack, "Attack", 26);
     release  = &addKnob (midi, Param::release, "Release", 26);
+    receiverButton = cycleButtons.add (new ChoiceCycleButton (state, Param::receiverMode, { "KEYS", "KEYS" }));
+    receiverButton->setTooltip ("KEYS (lit) replaces GATE / DRONE with four tuned receivers. Notes 24-127, "
+                                "velocity, sustain pedal. Raise the mod wheel to let more of the station through.");
+    midi.addAndMakeVisible (receiverButton);
     setupSmallLabel (noteLabel, "NOTE");
     midi.addAndMakeVisible (noteLabel);
     midi.addAndMakeVisible (noteLed);
@@ -1146,6 +1150,8 @@ void MainPanel::layoutMidi()
     auto titleRow = midi.getLocalBounds().reduced (Panel::innerPadding, 0).withTrimmedTop (10).withHeight (Panel::titleHeight);
     noteLed.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
     noteLabel.setBounds (titleRow.removeFromRight (40));
+    titleRow.removeFromRight (5);
+    receiverButton->setBounds (titleRow.removeFromRight (48).withSizeKeepingCentre (48, 20));
 
     // Vasemmalla GATE/DRONE allekkain, oikealla Attack ja Release.
     gateMode->setVertical (true);
@@ -1205,6 +1211,10 @@ void MainPanel::timerCallback()
     // joukot), joten ne päivitetään säännöllisesti.
     for (auto* knob : knobs)
         knob->refreshValueText();
+
+    const bool keys = state.getRawParameterValue (ParamIDs::receiverMode)->load() >= 0.5f;
+    gateMode->setEnabled (! keys);
+    gateMode->setAlpha (keys ? 0.4f : 1.0f);
 
     // v4 build 4: Tunerin nuppien nimet tilan mukaan.
     {

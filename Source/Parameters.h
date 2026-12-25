@@ -329,6 +329,7 @@ namespace ParamIDs
 
     // --- Versio 4, build 4: PLL-radiovirittin Tunerin tilana -------------------------
     inline constexpr const char* tunerType = "tunerType";   // SVF / PLL
+    inline constexpr const char* receiverMode = "receiverMode";
 }
 
 // Pluginin tilan versionumero. Tallentuu projektiin; nostetaan, jos tilan
@@ -631,6 +632,7 @@ enum class Param : std::size_t
     rx1Type, rx1Mix, rx1A, rx1B, rx2Type, rx2Mix, rx2A, rx2B,
     // Versio 4, build 4
     tunerType,
+    receiverMode,
     count
 };
 
@@ -1034,6 +1036,7 @@ inline constexpr std::array<ParamSpec, static_cast<std::size_t> (Param::count)> 
 
     // --- Versio 4, build 4. SVF = v1–v3:n Tuner (vanhat soundit ennallaan).
     { ParamIDs::tunerType,     9, "Tuner Type",     0.0f,    1.0f,     0.5f,   1.0f, 0.0f,    "",   0.0f, "SVF|PLL" },
+    { ParamIDs::receiverMode, 10, "Keyboard Receivers", 0.0f, 1.0f, 0.5f, 1.0f, 0.0f, "", 0.0f, "OFF|KEYS" },
 }};
 
 constexpr const ParamSpec& spec (Param p)
@@ -1153,6 +1156,7 @@ struct ParamGroup
 namespace GroupData
 {
     inline constexpr Param midi[] { Param::gateMode, Param::attack, Param::release };
+    inline constexpr Param receivers[] { Param::receiverMode };
 
     inline constexpr Param oscillators[] {
         Param::frequency, Param::oscRange,
@@ -1255,7 +1259,7 @@ namespace GroupData
     };
 }
 
-inline constexpr std::array<ParamGroup, 19> paramGroups {{
+inline constexpr std::array<ParamGroup, 20> paramGroups {{
     { "midi",        "MIDI / Gate",         GroupData::midi },
     { "oscillators", "Oscillators",         GroupData::oscillators },
     { "waves",       "Waveforms",           GroupData::waves },
@@ -1275,6 +1279,7 @@ inline constexpr std::array<ParamGroup, 19> paramGroups {{
     { "mixer",       "Mixer",               GroupData::mixer },
     { "morph",       "Morph",               GroupData::morph },
     { "effects",     "Effects (RX 1 / RX 2)", GroupData::effects },
+    { "receivers",   "MIDI / Receivers",    GroupData::receivers },
 }};
 
 // -----------------------------------------------------------------------------

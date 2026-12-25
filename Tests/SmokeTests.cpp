@@ -66,6 +66,113 @@ float run (juce::AudioProcessor& p, double seconds)
     }
     return peak;
 }
+
+// I-126: mitataan kaistat suoraan ennen RX-efektejä. Kapea 997 Hz:n
+// testisignaali ei sisällä yhtäkään tavoitetaajuutta.
+void checkReceivers()
+{
+    constexpr double tau = juce::MathConstants<double>::twoPi;
+    for (const int rate : { 44100, 48000, 96000 })
+    {
+        KeyboardReceivers bank;
+        bank.prepare (rate, true);
+        int tick = 0;
+        auto sample = [&] (float x)
+        {
+            float l = 0, r = 0;
+            bank.mix (true, x, 0, 1, 0.01f, 0.001f, 0, l, r);
+            if (r != 0 || ! std::isfinite (l)) return -100.0f;
+            return l;
+        };
+        auto measure = [&] (double hz)
+        {
+            double re = 0, im = 0;
+            for (int i = 0; i < rate / 2; ++i)
+            {
+                const double t = tau * tick++ / rate;
+                const float y = sample (static_cast<float> (std::sin (997 * t)));
+                re += y * std::cos (hz * t);
+                im += y * std::sin (hz * t);
+            }
+            return 4.0 * std::hypot (re, im) / rate;
+        };
+        bank.noteOn (1, 69, 1);
+        check (sample (0) == 0, "KEYS silent station");
+        const double loud = measure (440);
+        check (loud > 0.4 && measure (436) < 0.02 && measure (444) < 0.02, "KEYS narrow station pitch");
+        bank.noteOn (1, 69, 0.25f);
+        const double soft = measure (440);
+        check (soft > 0.05 && soft < 0.4 * loud, "KEYS velocity");
+        bank.noteOn (1, 69, 1);
+        bank.noteOn (2, 58, 1);
+        bank.noteOn (1, 81, 1);
+        // Neljäs kaista osasävelineen erilleen 233 ja 440 Hz:stä.
+        bank.noteOn (2, 47, 1);
+        check (measure (123.470825) > 0.22 && measure (233.081881) > 0.22
+            && measure (440) > 0.22 && measure (880) > 0.22, "KEYS four receivers");
+        bank.sustain (2, true);
+        bank.noteOff (1, 69);
+        bank.noteOff (2, 58);
+        measure (440);
+        check (measure (440) < 0.07 && measure (233.081881) > 0.22, "KEYS independent release and pedal");
+        bank.sustain (2, false);
+        measure (233.081881);
+        check (measure (233.081881) < 0.07 && measure (880) > 0.22, "KEYS pedal lift");
+        bank.allOff (true);
+        check (sample (1) == 0 && bank.level() == 0, "KEYS panic");
+        for (int n = 24; n <= 127; ++n)
+        {
+            bank.noteOn (1, n, 1);
+            for (int i = 0; i < 50; ++i)
+                check (std::abs (sample (i % 2 ? 1.0f : -1.0f)) < 5, "KEYS stealing and stereo isolation");
+        }
+        bank.allOff (false);
+        for (int i = 0; i < rate / 4; ++i) sample (0);
+        check (bank.level() == 0 && sample (0) == 0, "KEYS no stuck voices");
+    }
+}
+
+void checkKeysMidi (AvaruusradioProcessor& p)
+{
+    p.loadFactoryPreset (0);
+    setReal (p, Param::receiverMode, 1);
+    setReal (p, Param::gateMode, 1);
+    setReal (p, Param::release, 20);
+    const auto xml = p.createStateXml (true);
+    setReal (p, Param::receiverMode, 0);
+    check (p.applyStateXml (*xml) && std::abs (p.getTailLengthSeconds() - 0.020) < 0.001, "KEYS state");
+    p.prepareToPlay (48000, 512);
+
+    juce::AudioBuffer<float> buffer (2, 512);
+    juce::MidiBuffer midi;
+    auto step = [&]
+    {
+        buffer.clear();
+        p.processBlock (buffer, midi);
+        midi.clear();
+    };
+    midi.addEvent (juce::MidiMessage::noteOn (1, 23, 1.0f), 5);
+    for (int i = 0; i < 60; ++i) step();
+    check (buffer.getMagnitude (0, 512) == 0, "KEYS ignores DRONE and reserved notes");
+    midi.addEvent (juce::MidiMessage::noteOn (1, 69, 1.0f), 233);
+    step();
+    check (buffer.getMagnitude (0, 233) == 0 && buffer.getMagnitude (233, 279) > 0, "KEYS MIDI offset");
+    midi.addEvent (juce::MidiMessage::controllerEvent (1, 64, 127), 0);
+    midi.addEvent (juce::MidiMessage::noteOff (1, 69), 1);
+    for (int i = 0; i < 10; ++i) step();
+    check (p.uiMeters.gate.load() > 0.9f, "KEYS CC64 hold");
+    midi.addEvent (juce::MidiMessage::controllerEvent (1, 64, 0), 0);
+    step();
+    check (p.uiMeters.gate.load() > 0 && p.uiMeters.gate.load() < 0.6f, "KEYS release tail");
+    step();
+    check (p.uiMeters.gate.load() == 0, "KEYS release end");
+    if (auto* child = xml->getChildByAttribute ("id", ParamIDs::receiverMode))
+        xml->removeChildElement (child, true);
+    check (p.applyStateXml (*xml) && p.apvts.getRawParameterValue (ParamIDs::receiverMode)->load() == 0
+            && p.apvts.getRawParameterValue (ParamIDs::gateMode)->load() == 1, "KEYS legacy DRONE state");
+    p.loadFactoryPreset (0);
+    p.prepareToPlay (48000, 512);
+}
 }
 
 int main (int argc, char* argv[])
@@ -74,6 +181,9 @@ int main (int argc, char* argv[])
     std::unique_ptr<juce::AudioProcessor> processor (createPluginFilter());
     processor->setPlayConfigDetails (0, 2, 48000.0, 512);
     processor->prepareToPlay (48000.0, 512);
+
+    checkReceivers();
+    checkKeysMidi (dynamic_cast<AvaruusradioProcessor&> (*processor));
 
     // 1. Tehdaspresetit
     for (int i = 0; i < processor->getNumPrograms(); ++i)

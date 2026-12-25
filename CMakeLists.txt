@@ -77,6 +77,7 @@ target_sources(Avaruusradio
         Source/SquareOscillator.h
         Source/AudioEngine.cpp
         Source/AudioEngine.h
+        Source/KeyboardReceivers.h
         Source/Presets.h
         Source/DevTestFocus.h
         Source/Drift.h

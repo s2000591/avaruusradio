@@ -22,7 +22,8 @@ namespace PanelHelp
         "work). RND rolls new frequencies, LO / HI, waveforms and FM depths. Hover an oscillator to see where it goes.";
 
     inline constexpr const char* midi =
-        "GATE: sound only while a note is held. DRONE: always on. Notes in the trigger octave do not play pitches: "
+        "GATE: sound only while a note is held. DRONE: always on. KEYS overrides both. Notes 24-127 play four tuned "
+        "receivers with independent attack and release. CC64 sustains, CC1 adds radio noise. Notes 0-23 are triggers: "
         "C0 / D0 / F#0 / G0 fire ENV 1 / 2 / 3 / 4, E0 steps AUTOMATA, F0 resets the oscillators.";
 
     inline constexpr const char* gate =

@@ -342,6 +342,7 @@ private:
     juce::OwnedArray<LockToggle> lockToggleOwner;
     std::array<Knob*, numOscillators - 1> depthKnobs {};
 
+    ChoiceCycleButton* receiverButton = nullptr;
     ChoiceSwitch* gateMode = nullptr;
     Knob* attack = nullptr;
     Knob* release = nullptr;

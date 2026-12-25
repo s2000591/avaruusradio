@@ -4,7 +4,7 @@ name: Build
 
 on:
   push:
-    branches: [main, v3, v4]
+    branches: [main, v3, v4, kokeilu/keys-vastaanottimet]
   workflow_dispatch:
 
 jobs:

@@ -4,6 +4,30 @@ Uusin merkintä ylimpänä. Kuvakaappaukset ja äänitiedostot ovat kansiossa `m
 
 ---
 
+## 25.12.2026 – KEYS, neljä vastaanotinta samalle asemalle
+
+Kehittäjän kysymys oli, voisiko Avaruusradiota soittaa Suon tapaan. Tätä varten tehtiin v4:n päälle oma haara `kokeilu/keys-vastaanottimet` (I-126, M-65).
+
+**Mitä ja miksi**
+
+- Vanhan TUNE-säätimen kautta myös osa kelloista olisi vaihtanut nopeutta. Nyt kosketin virittää Tunerin jälkeisen vastaanottimen. Radio jatkaa omaa elämäänsä myös taukojen aikana.
+- Kapealla asemalla haluttu taajuus voi puuttua. Vastaanotin yhdistää kolme resonoivaa kaistaa, lähetyksen voimakkuutta ja ylätaajuuksia seuraavan paikallisoskillaattorin sekä pienen määrän suoraa radiota. Pyörällä asema pääsee selvemmin läpi.
+- MIDI-paneelin KEYS ottaa GATE/DRONEn paikan. Vanha asetus säilyy taustalla ja palautuu, kun KEYS sammutetaan. Vanha presetti ladataan aina KEYS pois päältä. Uuteen tallennukseen valinta jää muistiin. Hostin vanhat parametrit ovat samassa järjestyksessä.
+- Jokaisella neljällä äänellä on omat nousu- ja laskuaikansa. Pedaali voi pitää osan äänistä soimassa. RX-efektit ja turvaketju käsittelevät yhteisen tuloksen.
+
+**Miten tarkistettiin**
+
+- [Savutestit](../../Tests/SmokeTests.cpp) läpäisivät paikallisesti Linuxissa JUCE 8.0.15:llä. Prosessori ja käyttöliittymä käännettiin C++20:llä. Testikäännöksessä 53 .avr-tiedostoa upotettiin paikallisella BinaryData-sovittimella 13 sisäänrakennetun presetin rinnalle. Windowsin VST3- ja Standalone-koonti on erillinen Actions-ajo.
+- Kapeasta 997 Hz:n testilähetteestä mitattiin 440 Hz:n perussävel ja molemmat vertailutaajuudet 436 ja 444 Hz. Neljän vastaanottimen, stereoerottelun, velocityn, pedaalin ja äänten vaihdon testit läpäistiin 44,1, 48 ja 96 kHz:llä. Ensimmäisessä testissä viereisen äänen toinen osasävel osui vapautetun äänen kohdalle. Mittaus korjattiin valitsemalla erilliset taajuudet. Prosessorin tasolla tarkistettiin myös MIDI-tapahtuman näytekohta, laukaisualue, häntä ja tilan palautus.
+- Erillisessä paikallisessa vertailussa v4:n ja kokeiluhaaran 66 presetin stereolähdöistä lasketut tarkistussummat täsmäsivät sekä GATE- että DRONE-ajossa. KEYS tuotti ääntä jokaisella presetillä, neljän äänen ajon korkein huippu oli 0,520. Mittaus 48 kHz, 100 × 512 näytettä/presetti, velocity 0,83. Huippu kuvaa vain tätä koetta.
+- Editorin kuvasta tarkistettiin uuden kytkimen paikka. Varsinainen DAW-kuuntelu ja Windows-hostien testaus jäävät erikseen.
+
+**Seuraava kuuntelukoe**
+
+Lataa ensin tuttu asema ja kytke KEYS päälle. Aloita pienellä kaiutinvoimakkuudella. Kokeile, miten tunnistettavana asema säilyy pitkän sävelen alla ja kuinka paljon modulaatiopyörää kannattaa käyttää. Vertaa samalla koetulla äänenvoimakkuudella. Ääniraja on neljä, pedaalin pitämät äänet ja hännät mukaan lukien. I-126:n ehdotus yhteisten osasävelten korostamisesta jäi vielä avoimeksi.
+
+---
+
 ## 23.11.2026 (17:15–19:40) – v2:n viimeistely: skooppi, opasteet, tehdaspresetit
 
 Lyhyt mutta tehokas ilta: v2:n viimeistelylistasta valmistuivat lähes kaikki ominaisuudet. Jäljellä ovat asettelun hionta ja käyttöohjeen viimeistely. Kehittäjä arkkitehtuurista: "äänimaailma on juuri sellainen kuin kuvittelin ja toivoin".

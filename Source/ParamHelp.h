@@ -56,13 +56,16 @@ inline juce::String paramHelp (Param p)
     {
         case Param::volume:
             return "Output volume. The safety limiter always keeps the output below -1 dBFS.";
+        case Param::receiverMode:
+            return "Play the station through four pitched receivers. Velocity controls level and colour. "
+                   "CC64 holds notes, CC1 lets more interference through. Switch off to hear GATE / DRONE.";
         case Param::gateMode:
             return "GATE: sound only while a note is held. DRONE: always sounding. "
                    "The two lowest octaves (MIDI notes 0-23) never open the gate - they are reserved for triggers.";
         case Param::attack:
             return "Gate attack: how long the sound takes to rise when a note starts (or DRONE is switched on).";
         case Param::release:
-            return "Gate release: how long the sound takes to fade after the last note is released.";
+            return "Gate release: how long the sound takes to fade after the last note is released (KEYS: per note).";
         case Param::chaos:
             return "Global FM (Chaos): master amount for all FM depths and feedback amounts. "
                    "100 % = knobs as set, 0 % = no modulation, 200 % = double. The quickest way from calm to wild.";
