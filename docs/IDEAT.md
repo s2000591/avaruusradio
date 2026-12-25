@@ -4,7 +4,7 @@
 
 **Tilat:** *uusi* (kirjattu, ei käsitelty) · *harkinnassa* (keskusteltu, päätös auki) · *siirretty vX* (päätetty versioon) · *toteutettu* · *hylätty* (perustelu aina mukaan) · *linjaus* (voimassa oleva periaatepäätös, joka ohjaa muita ideoita).
 
-**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-126**.
+**Järjestys:** osiot ovat tiloja; kun tila muuttuu, merkintä siirretään oikeaan osioon. Osion sisällä tunnisteen mukaan. Seuraava vapaa tunniste: **I-127**.
 
 **Merkintä:** tunniste (I-nnn), nimi, päivämäärä ja lähde (kehittäjä / selain-Claude / Claude Code / alkuperäinen suunnitelma), kuvaus, liittyy-viittaus, tila.
 
@@ -60,6 +60,18 @@ Ryhmä oskillaattoriosion laajennusideoita (25.11.2026).
 ### Julkaisun viimeistely (I-124)
 
 - **I-124 Global PW -nuppi näkyvämmäksi** (17.12.2026, kehittäjä + selain-Claude) – kehittäjä koki, että global PW:ltä "puuttuu nuppi", vaikka se on MOD-kohde. Nuppi (Width, I-117) on kyllä olemassa, mutta näkyy vain, kun WAVES-paneelin SQR-nappia painaa; muuten paneeli näyttää WAVE 1/2:n säätimet, joten nuppia ei huomaa. Vaihtoehdot (selain-Claude): (1) Width aina näkyviin omana pienenä nuppinaan (WAVES-paneelin reuna tai OSCILLATORS-osio), koska säätö on globaali eikä kuulu yhden aallon välilehteen – selain-Clauden suositus, jos asetteluun mahtuu; (2) SQR-nappi samannäköiseksi kuin WAVE 1 / WAVE 2 -valitsimet, jotta sen tunnistaa välilehdeksi. Kehittäjä katsoo myöhemmin, mitä tehdään. Kuuluu julkaisua edeltävään asettelun hiontaan (kehittäjä 17.12.2026: "käyttöliittymän asetteluun pitää kiinnittää vähän huomiota, se on suurin ongelma"). *Liittyy:* I-117, I-125, I-101. **Tila: uusi.**
+
+### Soitettavuus (I-126)
+
+- **I-126 Yksi lähetys, useita vastaanottimia** (25.12.2026, kehittäjän kysymys Avaruusradion ja Suon soitettavuudesta, Codexin koodikatselmus, `v4` / `1b262d3`). [Gate-nuotit](../Source/PluginProcessor.cpp#L533-L599) avaavat yhteisen gaten ja voivat kellottaa rekisteriä. Nuottinumero ei määrää sävelkorkeutta. [Tune](../Source/PluginProcessor.cpp#L112-L131) siirtää myös lukitsemattomia kello-oskillaattoreita. Siksi pelkkä kokonaisviritys (I-001) voi muuttaa samalla lähetyksen rytmiä. Suosta kiinnostavin havainto on, että soittaja määrää sävelet ja niiden yhteinen tila muovaa sointiväriä.
+
+  **Tutkimisjärjestys**
+
+  1. Kokeiltaisiin ensin yhtä vastaanotinta [Tunerin jälkeen ennen yhteistä gatea](../Source/PluginProcessor.cpp#L464-L509). Radion oma signaali herättäisi soitetulle sävelelle ja muutamalle sen osasävelelle viritetyt resonanssit. Vertailu samalla lähetyksellä ja tasatulla voimakkuudella, MIDI-kellotus pois käytöstä. Erottuuko sävel myös hiljaisissa kohdissa, ja tunnistaako alkuperäisen aseman yhä? Kapeakaistaisesta signaalista voi puuttua heräte juuri halutulta taajuudelta.
+  2. Jos koe toimii, neljä vastaanotinta omine häntineen jakaisi saman stereolähetyksen. Mitattaisiin kuorma ja tarkistettaisiin, että yhden koskettimen vapautus jättää muut soimaan. Kokeiltaisiin velocityä vastaanottokaistan leveyteen ja modulaatiopyörää häiriöiden osuuteen.
+  3. Vasta sitten tutkittaisiin, voisiko sama radiopurske vahvistaa pitkään pidettyjen sävelten yhteisiä osasäveliä hetkeksi. Vertailussa pidetään perusvire, kellot ja palaute ennallaan.
+
+  *Liittyy* I-001, I-077, I-078, I-091. **Tila** on uusi. Koodikatselmus, ei kuuntelukoetta tai toteutuspäätöstä. Nykyiset GATE ja DRONE säilyisivät. Ei muutosta v4:n julkaisurajaukseen (I-125).
 
 ## Harkinnassa
 
