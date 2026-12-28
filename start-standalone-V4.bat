@@ -1,15 +1,15 @@
 @echo off
-rem ===== AVARUUSRADIO VERSION 4 (development, git branch "v4") =====
+rem ===== AVARUUSRADIO VERSION 4 (development, git branch "main") =====
 rem Starts the Avaruusradio standalone (Debug build) for testing VERSION 4.
 rem Version 1 is released from the git branch "release-v1".
 rem The plugin shows its version in the title bar (4.x = version 4).
 
-rem Check that the working copy is on the version 4 branch (v4).
+rem Check that the working copy is on the version 4 branch (main).
 for /f "delims=" %%B in ('git -C "%~dp0." rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANCH=%%B"
-if not "%BRANCH%"=="v4" (
+if not "%BRANCH%"=="main" (
     echo WARNING: this is the VERSION 4 launcher, but the current git branch is "%BRANCH%".
     echo The build folder contains whatever was built last - possibly version 3.
-    echo Switch with:  git checkout v4   and rebuild.
+    echo Switch with:  git checkout main   and rebuild.
     pause
 )
 
