@@ -16,7 +16,10 @@
 // -----------------------------------------------------------------------------
 
 // Tyhjä lista = ei korostuksia (nykyinen testi ei koske säätimiä).
-inline constexpr std::array<Param, 0> testFocusParams {};
+// I-126 (25.12.2026): neljä viritettyä vastaanotinta.
+inline constexpr std::array<Param, 4> testFocusParams {
+    Param::receiverMode, Param::gateMode, Param::attack, Param::release
+};
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)
 

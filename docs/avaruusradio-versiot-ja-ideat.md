@@ -27,10 +27,13 @@ Vain tähän mennessä v1:ksi määritellyt ominaisuudet: 6 kanttioskillaattoria
 - **MIXER-sivu:** oskillaattorikohtaiset tasot 1–6 (ei mod-kohteita), LOGIC/DAC-tasot myös siellä (I-099).
 - Moodikohtaiset parametrit, Mode-valitsin ristiinhäivytyksellä, X/Y-sääntö, laukaisuketjujen silmukkasuoja.
 - **Lisätty 29.11.2026 (M-56):** I-091 oskillaattorin virityslukko, I-100 FM-tyyppi MOD-kohteeksi (porrastettu), I-108 envelopejen mute-painikkeet, I-117 globaali PW-säädin.
-- Kehitys haarassa `v3`; `main` = versio 2 julkaisuun asti.
+- Haarassa `v3`. `main` = versio 4 (28.12.2026, M-66).
+- **Tila 30.11.2026:** build 1 (M-57) ja build 2 (Morph + sweet spot -kirjanmerkit, M-58) toteutettu haarassa `v3`, odottavat kuuntelutestiä. v3:n sisältö on nyt kokonaan koodissa.
 - Paneelien asettelu päätetään toteutuksen yhteydessä.
 
 ## Versio 4 – "jos jaksaa"
+
+**Tila 30.11.2026:** kehitys haarassa `v4` (M-59). **Build 1 (logiikka ja rekisteri) toteutettu** (M-60): Div-nupit, rekisterin SETUP-välilehti (kello- ja datalähteet, LOCK/XOR, DIGITAL/ANALOG, bittilähtö), Logic-nupit takaisinkytkennöille. **Build 2 (modulaattorit) toteutettu** (M-61): PENDULUM, LORENZ, S&H, TRIGGER-moodit COMPARE/LIFE/EUCLID/CHANCE kellolähteineen, Drift-tyypit. **Build 3 (mikseri + efektit) toteutettu** (M-62): Pan ja M / S, RX 1 ja RX 2 (EME, WHISTLER, SSB, AGC, LINK, SFERICS, JAMMER, DFS, DEMUX kirjastosta). **Build 4 (PLL Tunerin tilana) toteutettu** (M-63). Jäljellä v4:ssä: kanavakohtainen käsittely ennen miksausta (I-106) sekä PENDULUM- ja Lorenz-visualisoinnit.
 - **MIXER-sivun loppuosa:** pan, mute/solo, signaaliketju ja efektit ennen/jälkeen miksauksen (I-099, I-106; vaatii linjauksen I-008 tarkistuksen).
 - **Porttien Div-nuppi (Dichotomy Paradox):** ÷1…÷16 toiseen tuloon → aliharmoniset, syvä pulssi.
 - **PENDULUM:** kaksoisheiluri LFO-paikkoihin (X/Y); myöhemmin LORENZ/Rössler.

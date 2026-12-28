@@ -7,6 +7,7 @@
 #include "Parameters.h"
 #include "SquareOscillator.h"
 #include "TunerFilter.h"
+#include "RadioFx.h"   // kirjasto: PLL-radiovirittin (v4 build 4)
 #include "WaveShape.h"
 
 // -----------------------------------------------------------------------------
@@ -29,6 +30,7 @@ struct LogicGateParams
     int input1 = 0;               // oskillaattorin indeksi 0–5
     int input2 = 1;
     GateType type = GateType::Xor;
+    int div = 1;                  // v4: In 2 jaetaan (1, 2, 4, 8, 16)
 };
 
 // Parametrit, jotka prosessori antaa moottorille kerran lohkossa.
@@ -57,6 +59,17 @@ struct EngineParams
     int registerClockDiv = 1;    // siirto joka N:nnellä kellon reunalla (I-081)
     int registerDataDiv = 1;     // data jaetaan N:llä (I-081)
     int registerLength = 8;      // 2–8 bittiä (I-083)
+    // v4 build 1: lähteet, Loopin tila ja analogitila.
+    int registerClockSource = 0; // RegClockSource: OSC / GATE A / GATE B / MIDI / SYNC
+    int registerDataSource = 0;  // 0 = OSC, 1 = GATE A, 2 = GATE B
+    bool registerLoopXor = false;// false = LOCK, true = XOR (I-028)
+    bool registerAnalog = false; // true = vaiheet tallentavat datan todellisen arvon (I-003)
+    // Takaisinkytkentä logiikkaan (I-004): 0..1 polkua kohti.
+    std::array<float, 2> feedbackLogic {};
+    // v4 build 2: Driftin tyyppi, Character ja Spread (0..1).
+    int driftType = 0;
+    float driftCharacter = 0.5f;
+    float driftSpread = 0.5f;
 
     // DAC → viritys (I-084): 0 = pois, 1–6 = oskillaattori, 7 = kaikki.
     int dacPitchTarget = 0;
@@ -95,6 +108,7 @@ struct EngineParams
     float tunerResonance = 0.1f;   // 0..1
     float tunerMode = 0.0f;        // 0 = LP, 0,5 = BP, 1 = HP
     float tunerDrift = 0.0f;       // 0..1 -> Drift vaeltaa taajuutta enintään ±2 oktaavia
+    int tunerType = 0;             // v4 build 4: 0 = SVF, 1 = PLL-radiovirittin
 
     // false = CLEAN (PolyBLEP + FM-hyppyjen pehmennys), true = RAW.
     bool rawMode = false;
@@ -111,6 +125,15 @@ struct EngineParams
     // WAVE 1 / WAVE 2: Shape 0..1 (sini -> kolmio -> kantti), Skew -1..1.
     struct WaveBlock { float shape = 0.5f, skew = 0.0f; };
     std::array<WaveBlock, numWaveBlocks> waves {};
+
+    // v3: pulssinleveys 0,05..0,95 (I-117), mikserin tasot 0..1 (I-099) ja
+    // virityslukko (I-091): lukittu oskillaattori ei seuraa DAC Pitch ALL -kohdetta.
+    float pulseWidth = 0.5f;
+    std::array<float, numOscillators> oscMixLevel { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    std::array<bool, numOscillators> tuneLocked {};
+    // v4 build 3: panorointi -1 (vasen) … +1 (oikea). Toteutus: L-moottori (puoli -1) ja
+    // R-moottori (puoli +1) painottavat oskillaattoria eri tavoin (balanssi: keskellä molemmat 1).
+    std::array<float, numOscillators> oscPan {};
 };
 
 class AudioEngine
@@ -168,6 +191,14 @@ public:
     float getDriftY() const noexcept { return drift.getY(); }
     std::uint8_t getRegisterBits() const noexcept { return registerBits; }
 
+    // v4: rekisterin vaihe (0 = uusin … 7 = vanhin) -1..+1. Digitaalisessa tilassa ±1,
+    // analogisessa vaiheen tallentama todellinen arvo.
+    float getRegisterStage (int stage) const noexcept { return registerStages[static_cast<std::size_t> (juce::jlimit (0, 7, stage))]; }
+
+    // v4: ulkoinen kellopulssi rekisterille (MIDI- ja SYNC-lähteet). Kuluu seuraavalla
+    // näytteellä; vaikuttaa vain, kun kellolähde on MIDI tai SYNC.
+    void tickRegisterClock() noexcept { externalClockPending = true; }
+
     // Rekisterin kellon nousevien reunojen kokonaismäärä (kellomittari, I-039).
     std::uint32_t getRegisterClockEdges() const noexcept { return registerClockEdges; }
 
@@ -193,6 +224,15 @@ public:
     // Skoopin lähteet: porttien raaka lähtö (±1) ja DAC (Slew mukana).
     float getGateOutput (int g) const noexcept { return previousGateOutputs[static_cast<std::size_t> (g)]; }
     float getDacOutput() const noexcept        { return dacOutput; }
+
+private:
+    // v4: oskillaattorin taso tämän moottorin puolella (balanssi-pan; keskellä täsmälleen 1).
+    float panGain (float pan) const noexcept
+    {
+        if (stereoSide < 0) return pan > 0.0f ? 1.0f - pan : 1.0f;
+        if (stereoSide > 0) return pan < 0.0f ? 1.0f + pan : 1.0f;
+        return 1.0f;
+    }
 
 private:
     // Porrastetut ja harvoin muuttuvat asetukset (portit, rekisteri, slew).
@@ -255,6 +295,10 @@ private:
 
     // Tuner: taajuus pehmennetään oktaaveina (log2), jolloin liuku kuulostaa tasaiselta.
     TunerFilter tuner;
+    // v4 build 4: PLL-tila. Paino liukuu 0 <-> 1 (n. 30 ms), jotta tilan vaihto ei naksahda;
+    // painolla 0 PLL:ää ei lasketa lainkaan (SVF bittitarkasti ennallaan).
+    kfx::PllTuner pllTuner;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> pllWeight;
 
     // Modulaation erotukset (v2), lisätään pehmennettyjen arvojen päälle.
     struct ModulationDeltas
@@ -266,6 +310,7 @@ private:
         std::array<float, 2> gateLevels {};
         float tunerOctave = 0.0f, tunerReso = 0.0f, tunerMode = 0.0f, tunerDrift = 0.0f;
         std::array<float, numWaveBlocks> waveShape {}, waveSkew {};
+        float pulseWidth = 0.0f;
 
         ModulationDeltas() { frequencyRatio.fill (1.0); }
     };
@@ -291,6 +336,22 @@ private:
     int registerClock = 0;
     int registerData = 1;
     float registerLoop = 0.0f;
+
+    // v4 build 1.
+    int registerClockSource = 0, registerDataSource = 0;
+    bool registerLoopXor = false, registerAnalog = false;
+    bool externalClockPending = false;
+    // Vaiheiden arvot -1..+1 (analogitila; digitaalisessa ±1 bittien mukaan).
+    std::array<float, 8> registerStages {};
+    // Porttien In 2 -jakajat: nousevien reunojen laskuri ja jaettu signaali.
+    std::array<int, 2> gateDivCounters {};
+    std::array<bool, 2> gateDivPreviousHigh {};
+    std::array<bool, 2> gateDividedHigh {};
+    // Takaisinkytkentä logiikkaan: polkujen määrät ja lähdesignaalit tältä näytteeltä.
+    std::array<float, 2> feedbackLogic {};
+    std::array<float, 2> feedbackRawSignal {};
+    // Edellisen kellolähteen tila (porttien reunat).
+    bool previousSourceClockHigh = false;
 
     // Jakajat (I-081) ja pituus (I-083).
     int registerClockDiv = 1, registerDataDiv = 1, registerLength = 8;
@@ -365,6 +426,11 @@ private:
     // --- Aaltomuodot (v2, I-075) ------------------------------------------------
     // WAVE 1/2 -lohkojen Shape ja Skew pehmennetään kuten muutkin nupit.
     std::array<LinearSmoother, numWaveBlocks> smoothedWaveShape, smoothedWaveSkew;
+
+    // v3: pulssinleveys (I-117) ja mikserin tasot (I-099), pehmennetyt.
+    LinearSmoother smoothedPulseWidth;
+    std::array<LinearSmoother, numOscillators> smoothedMixLevels;
+    std::array<bool, numOscillators> tuneLocked {};
 
     // Oskillaattorin aaltomuodon valinta liukuu (n. 10 ms ristihäivytys
     // SQR / W1 / W2 välillä), jotta vaihto ei napsahda.

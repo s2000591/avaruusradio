@@ -6,26 +6,30 @@
 #include "Parameters.h"
 #include "SafetyChain.h"
 #include "AudioEngine.h"
+#include "KeyboardReceivers.h"
 #include "Presets.h"
 #include "ScopeBuffer.h"
 #include "Envelope.h"
+#include "Lfo.h"
+#include "RadioFx.h"   // kirjasto (s2000591/kirjasto): RX-efektit (v4 build 3)
 
 // -----------------------------------------------------------------------------
 // AvaruusradioProcessor
 //
-// Monofoninen instrumentti. Ääni tulee äänimoottorista (AudioEngine);
+// Yhteinen stereolähetys tulee äänimoottorista (AudioEngine);
 // prosessori lukee parametrit, hoitaa MIDI-gaten ja turvaketjun.
-// MIDI-nuotit vain avaavat gaten (GATE-tila) tai ääni soi jatkuvasti (DRONE).
+// GATE ja DRONE kuuntelevat sitä suoraan. KEYS avaa viritetyt vastaanottimet.
 // Kaksi alinta oktaavia (MIDI 0–23) on varattu laukaisunuoteille, eivätkä ne
 // avaa gatea.
 // Hiljainen suunnitellusti: Volume = 1,0 antaa huipuksi -12 dBFS (M-33).
 // SafetyChain on aina processBlockin viimeinen vaihe.
 // -----------------------------------------------------------------------------
-class AvaruusradioProcessor final : public juce::AudioProcessor
+class AvaruusradioProcessor final : public juce::AudioProcessor,
+                                    private juce::Timer
 {
 public:
     AvaruusradioProcessor();
-    ~AvaruusradioProcessor() override = default;
+    ~AvaruusradioProcessor() override { stopTimer(); }
 
     // --- Ääni -------------------------------------------------------------
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
@@ -43,7 +47,14 @@ public:
     bool acceptsMidi() const override  { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override
+    {
+        // Host voi kysyä tätä toiselta säikeeltä. Luetaan vain atomiset arvot.
+        if (normalisedValues[static_cast<std::size_t> (Param::receiverMode)]->load() < 0.5f)
+            return 0.0;
+        const float release = normalisedValues[static_cast<std::size_t> (Param::release)]->load();
+        return 0.001 * toRealValue (spec (Param::release), release);
+    }
 
     // --- Ohjelmat = tehdaspresetit -------------------------------------------
     // Ensin Presets.h:n kiinteät presetit (indeksit pysyvät), sitten kehittäjän
@@ -59,12 +70,33 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     // Tila XML-muodossa: samaa käyttävät DAW-projekti ja SAVE/LOAD-tiedostot.
-    std::unique_ptr<juce::XmlElement> createStateXml();
+    // v3: Morph-snapshotit kuuluvat soundiin (mukana aina); sweet spot -kirjanmerkit
+    // kuuluvat projektiin, eivät presettikirjastoon (SAVE jättää ne pois, I-020).
+    std::unique_ptr<juce::XmlElement> createStateXml (bool includeBookmarks = true);
     bool applyStateXml (const juce::XmlElement& xml);   // false = ei Avaruusradion tila
 
     // Tehdaspresetin lataus käyttöliittymästä: latautuu aina, myös jos sama
     // presetti on jo valittuna (toisin kuin hostin setCurrentProgram).
     void loadFactoryPreset (int index);
+
+    // --- Morph (v3 build 2, M-49) ----------------------------------------------------
+    // Neljä snapshotia A–D (kulmat). Tallennettu kulma korvaa nuppien arvot siinä kulmassa;
+    // tyhjä kulma = nupit sellaisinaan. Ilman snapshotteja Morph ei vaikuta mitään.
+    // Kutsutaan viestisäikeestä (UI).
+    void storeSnapshot (int corner);                    // nykyiset nupit -> kulma
+    void clearSnapshot (int corner);
+    bool isSnapshotStored (int corner) const noexcept { return morphStored[static_cast<std::size_t> (corner)].load(); }
+    void moveMorphToCorner (int corner);                // X/Y-parametrit kulmaan (Glide liu'uttaa)
+
+    // --- Sweet spot -kirjanmerkit (I-020) ---------------------------------------------
+    // 8 paikkaa koko tilalle (kaikki parametrit). Projektin mukana, ei presettikirjastoon.
+    static constexpr int numBookmarks = 8;
+    int storeBookmark();                                 // palauttaa paikan (vanhin korvataan)
+    void recallBookmark (int slot);                      // fade-in kuten presetissä
+    void clearBookmark (int slot);
+    void bookmarkToCorner (int slot, int corner);        // kirjanmerkki snapshot-kulmaan
+    bool isBookmarkUsed (int slot) const;
+    juce::String getBookmarkLabel (int slot) const;
 
     // Solo (kuuntelutyökalu): ei parametri, ei tallennu, ei automaatiota.
     // Soolattu lähde kuuluu vähintään 50 %:n tasolla, muut mykistetään.
@@ -73,6 +105,8 @@ public:
     // Feedback A/B: solo ja mute (I-088). Kuuntelutyökalu: ei parametri, ei tallennu.
     // Mute = polku pois; Solo = vain soolatut polut päällä. Mute voittaa Solon.
     std::array<std::atomic<bool>, 2> feedbackSolo {}, feedbackMute {};
+    // v4 build 3: MIXER-sivun oskillaattorikohtaiset mute / solo (eivät tallennu, kuten muutkin M/S).
+    std::array<std::atomic<bool>, 6> oscMute {}, oscSolo {};
     bool isFeedbackActive (std::size_t k) const noexcept
     {
         const bool anySolo = feedbackSolo[0].load() || feedbackSolo[1].load();
@@ -94,6 +128,10 @@ public:
             envTriggerRequest[static_cast<std::size_t> (index)].store (true);
     }
     std::array<std::atomic<bool>, numSoloSources> solo {};
+
+    // Envelopejen mute (I-108): hiljentää envelopen vaikutuksen (kohde ja MOD-lähde)
+    // ilman että asetukset katoavat. Kuuntelutyökalu kuten feedbackin M: ei tallennu.
+    std::array<std::atomic<bool>, numEnvelopes> envMute {};
 
     // Mute (kuuntelutyökalu kuten solo, ei tallennu). Indeksit = SoloSource;
     // Tapille ei ole mute-painiketta (Osc Level hoitaa). Mute voittaa solon.
@@ -158,9 +196,20 @@ public:
         // FLEX-automaatti: solut (bitti i = solu i+1) ja triggerien kokonaismäärä (LED).
         std::atomic<int> flexCells { 0 };
         std::atomic<std::uint32_t> flexTriggers { 0 };
+        std::atomic<int> trigStep { -1 };   // v4: EUCLIDin nykyinen askel (UI-korostus), -1 = ei
 
         // Envelopejen taso 0..1 (paneelien LEDit ja moduloitujen nuppien renkaat).
         std::array<std::atomic<float>, numEnvelopes> envValue {};
+
+        // LFO:t (v3): X/Y-lähdöt, STEPS-askel ja kierrosten/askelten laskuri (LED-välähdys).
+        std::array<std::atomic<float>, numLfos> lfoX {}, lfoY {};
+        std::array<std::atomic<int>, numLfos> lfoStep {};
+        std::array<std::atomic<std::uint32_t>, numLfos> lfoTriggers {};
+
+        // Morph (build 2): onko aktiivinen, asento (pehmennetty) ja morphatut perusarvot.
+        std::atomic<bool> morphActive { false };
+        std::atomic<float> morphX { 0.0f }, morphY { 0.0f };
+        std::array<std::atomic<float>, static_cast<std::size_t> (Param::count)> morphed {};
 
         // VU-mittarit (I-038): Osc, Logic, DAC – suurin huippu edellisen UI-luvun jälkeen.
         std::array<std::atomic<float>, 3> sourcePeak {};
@@ -197,8 +246,32 @@ private:
     {
         const auto i = static_cast<std::size_t> (p);
         const float offset = applyModulation ? modOffset[i] : 0.0f;
-        return juce::jlimit (0.0f, 1.0f, normalisedValues[i]->load() + offset);
+        return juce::jlimit (0.0f, 1.0f, baseNormalised (i) + offset);
     }
+
+    // Perusarvo 0–1 Morph-kerroksen jälkeen (kerrokset: perusarvo -> morph -> modulaatio).
+    float baseNormalised (std::size_t i) const noexcept
+    {
+        return morphActive ? morphedBase[i] : normalisedValues[i]->load();
+    }
+
+    // --- Morph (äänisäie) ---
+    void updateMorph (double controlSeconds) noexcept;
+    std::array<std::array<std::atomic<float>, static_cast<std::size_t> (Param::count)>, numMorphSnapshots> morphSnapshots {};
+    std::array<std::atomic<bool>, numMorphSnapshots> morphStored {};
+    std::array<float, static_cast<std::size_t> (Param::count)> morphedBase {};
+    bool morphActive = false, morphPrimed = false;
+    float morphSmoothX = 0.0f, morphSmoothY = 0.0f;
+    std::atomic<int> morphCornerRequest { -1 };   // nuotit F1–B1 -> kulma (viestisäie asettaa X/Y)
+    void timerCallback() override;
+
+    // --- Kirjanmerkit (viestisäie; lukko, koska DAW voi tallentaa muusta säikeestä) ---
+    struct Bookmark { bool used = false; juce::String label; std::vector<float> values; };
+    std::array<Bookmark, numBookmarks> bookmarks;
+    juce::CriticalSection bookmarkLock;
+    std::vector<float> captureParameterValues() const;
+    void writeMorphXml (juce::XmlElement& xml, bool includeBookmarks);
+    void readMorphXml (const juce::XmlElement& xml);
 
     // Lähettää moottorille perusarvot ja moduloidut arvot (ks. AudioEngine::setTargets).
     void pushEngineTargets() noexcept;
@@ -215,8 +288,34 @@ private:
     std::array<float, numModSlots> modSmoothed {};
     float midiVelocity = 0.0f, midiModWheel = 0.0f, midiAftertouch = 0.0f;   // 0..1
 
-    // Envelopet (v2 askel 2): ajetaan ohjausnopeudella updateModulationissa.
+    // Envelopet (v2 askel 2, v3: neljä moodeineen): ajetaan ohjausnopeudella updateModulationissa.
     std::array<Envelope, numEnvelopes> envelopes;
+    float envelopeOutput (std::size_t e) const noexcept { return envMute[e].load() ? 0.0f : envelopes[e].getLevel(); }
+
+    // LFO:t (v3, I-103): ajetaan ohjausnopeudella. Kello- ja tahtitiedot alla.
+    std::array<Lfo, numLfos> lfos { Lfo (20261129), Lfo (20261130) };
+    std::array<Lfo::Output, numLfos> lfoOut {};
+    void updateLfos (double controlSeconds) noexcept;
+    bool automataTicked = false, midiNoteTicked = false;   // ulkoiset STEPS-kellot (nollataan askeleella)
+    std::array<std::uint32_t, 2> lastGateEdgeCounts {};
+    // v4 build 1: rekisterin SYNC-kello, MIDI-kello ja bittilähtö.
+    void updateRegisterClockAndBit (double controlSeconds) noexcept;
+    // v4 build 2: S&H-lähde (envelopet) ja TRIGGER-paneelin moodit.
+    float sampleHoldSourceValue (int source) noexcept;
+    // v4 build 3: kaksi RX-efektipaikkaa (miksauksen, voimakkuuden ja gaten jälkeen, ennen turvaketjua).
+    std::array<kfx::RxSlot, numRxSlots> rxSlots;
+    void updateRxSlots() noexcept;
+    int regClockSourceCached = 0;           // luetaan ohjausnopeudella (MIDI-kello handleMidissa)
+    double regSyncFreePosition = 0.0;       // SYNC ilman toistoa: oma tahti hostBpm:llä
+    long long regSyncLastStep = -1;
+    bool regBitPrevious = false;
+    float regBitValue = 0.0f;               // MOD-lähde REG BIT
+    // Hostin tahti (SYNC): luetaan lohkon alussa; ohjausaskel lisää lohkon sisäisen ajan.
+    double hostBpm = 120.0, hostPpqAtBlockStart = 0.0;
+    bool hostPlaying = false;
+    int sampleInBlock = 0;
+    // Edellisen ohjausaskeleen modulaatiolisäykset: LFO:n Rate/Shape luetaan niistä (ei silmukoita).
+    std::array<float, static_cast<std::size_t> (Param::count)> previousModOffset {};
     std::array<std::atomic<bool>, numEnvelopes> envTriggerRequest {};
     juce::Random envelopeRandom { 20261122 };   // DECAY-envelopen Random (huipun arvonta)
     void triggerEnvelopeNow (std::size_t index) noexcept;
@@ -232,13 +331,14 @@ private:
     static constexpr int firstGateNote = 24;
     static constexpr int resetAllNote = 5;   // F0: kaikkien oskillaattorien reset
     static constexpr int flexStepNote = 4;   // E0: FLEX-automaatti yksi sukupolvi eteenpäin
+    static constexpr std::array<int, numMorphSnapshots> morphCornerNotes { 17, 19, 21, 23 };   // F1 G1 A1 B1 -> A–D
 
     // --- FLEX = AUTOMATA (M-44) ----------------------------------------------
     // 16 solun rivi, reunat yhdessä. Uusi solu = säännön bitti (vasen, itse, oikea).
     static constexpr int flexNumCells = 16;
     static constexpr std::uint16_t flexSeedPattern = 1u << 7;   // yksi solu keskellä
     std::uint16_t flexCells = flexSeedPattern;
-    int flexRuleValue = 30, flexClockOsc = 0, flexDivision = 1, flexTapCell = 7, flexTarget = 0;
+    int flexRuleValue = 30, flexClockOsc = 0, flexDivision = 1, flexTapCell = 7, flexTarget = 0;   // flexTarget = TrigDest
     int flexTap2Cell = -1;   // ENV 2:n oma Tap-solu (I-098); -1 = LINK (sama kuin Tap 1)
     int flexDivCounter = 0;
     bool flexPreviousClockHigh = false;
@@ -247,6 +347,30 @@ private:
     void readFlexParams() noexcept;
     void stepAutomaton() noexcept;
     void seedAutomaton() noexcept;
+
+    // --- v4 build 2: TRIGGER-paneelin moodit -------------------------------------
+    // Kellolähteet (OSC / SYNC / MIDI / GATE A / GATE B) jaetaan Div-nupilla; jokainen
+    // kellopulssi edistää valittua moodia (AUTOMATA, LIFE, EUCLID, CHANCE). COMPARE
+    // ei käytä kelloa: se seuraa lähdettään ohjausnopeudella.
+    void clockTriggerPanel() noexcept;            // kellopulssi Div-jakajan kautta
+    void stepTriggerMode() noexcept;              // yksi askel valitussa moodissa (ilman jakajaa)
+    void updateTriggerPanel (double controlSeconds) noexcept;   // COMPARE ja SYNC-kello
+    void fireTriggers (bool a, bool b, int guardEnvelope = -1) noexcept;
+    void stepLife() noexcept;
+    void seedLife() noexcept;
+    float compareSourceValue (int source) const noexcept;
+    int trigModeValue = 0, trigClockSourceValue = 0;
+    int trigStepsValue = 8, trigHitsValue = 3, trigRotateValue = 0;
+    float trigChanceValue = 0.5f;
+    bool trigGatePreviousHigh = false;
+    double trigSyncFreePosition = 0.0;
+    long long trigSyncLastStep = -1;
+    bool compareHigh = false;
+    std::uint64_t lifeCells = 0, lifePrevious = 0, lifePrevious2 = 0;
+    int lifePopulation = 0;
+    int euclidStep = 0;
+    std::uint16_t chanceHistory = 0;
+    juce::Random trigRandom { 20261130 };
 
     double sampleRate = 44100.0;
     // Äänisäikeen kopio skoopin kanavien lähteistä (luetaan kerran lohkossa;
@@ -262,6 +386,8 @@ private:
 
     // Gate-envelope 0..1. Lineaarinen: Attack nostaa nollasta täyteen
     // Attack-ajassa, Release laskee täydestä nollaan Release-ajassa.
+    KeyboardReceivers receivers;
+    bool keysMode = false;
     float gate = 0.0f;
     float attackStep = 1.0f;     // nousu per näyte (lasketaan joka lohkossa)
     float releaseStep = 1.0f;    // lasku per näyte

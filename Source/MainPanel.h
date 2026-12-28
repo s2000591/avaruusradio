@@ -7,12 +7,14 @@
 class AvaruusradioProcessor;
 
 // -----------------------------------------------------------------------------
-// MAIN-välilehti: paneelit signaalivirran mukaan (v3-mockupin asettelu,
-// ilman vielä toteuttamattomia v2/v3-osioita).
+// MAIN-välilehti: paneelit signaalivirran mukaan.
 //
-//   Ylärivi:     DRIFT · CONTROL · OSCILLATORS · MIDI · OUTPUT
-//   Logiikka:    GATE A · GATE B · REGISTER
-//   Alarivi:     FEEDBACK A · FEEDBACK B
+// Versio 3 (29.11.2026, M-50):
+//   Ylärivi:     DRIFT · CONTROL · OSCILLATORS · OUTPUT
+//   Logiikka:    GATE A · GATE B · REGISTER · TUNER
+//   Rivi 3:      FEEDBACK (A|B) · TRIGGER · WAVES (SQR|1|2) · MIDI
+//   Rivi 4:      MOD (1 + 2) · ENV (1|2) · ENV (3|4)
+//   Rivi 5:      LFO 1 · LFO 2 · MORPH (build 2)
 // -----------------------------------------------------------------------------
 class MainPanel final : public juce::Component,
                         private juce::Timer
@@ -46,6 +48,7 @@ private:
     // kohteet, joihin sen signaali menee, saavat kehyksen.
     void mouseEnter (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
+    void mouseDown (const juce::MouseEvent&) override;   // v3: oikea klikkaus Morph-kulmiin ja kirjanmerkkeihin
     void paintOverChildren (juce::Graphics&) override;
 
     // Roolimerkit ja korostuksen kohteet parametreista (I-037).
@@ -64,7 +67,7 @@ private:
     void layoutOscillators();
     void layoutMidi();
     void layoutOutput();
-    void layoutGate (Panel& panel, std::array<Knob*, 3>& gateKnobs);
+    void layoutGate (Panel& panel, std::array<Knob*, 4>& gateKnobs);
     void layoutRegister();
     void layoutFeedback (int index);
 
@@ -110,10 +113,16 @@ private:
     Panel gateB      { "GATE B" };
     Panel shiftRegister { "REGISTER  8 BIT" };
     Panel tunerPanel { "TUNER" };
-    Panel feedbackA  { "FEEDBACK A" };
+    // v3 (I-097): Feedback A ja B yhdessä paneelissa, A | B -valitsin otsikossa.
+    // feedbackB jää vain nimeksi (ei näkyvissä); molemmat polut ovat feedbackA-paneelissa.
+    Panel feedbackA  { "FEEDBACK" };
     Panel feedbackB  { "FEEDBACK B" };
+    std::array<juce::TextButton, 2> feedbackSelectButtons;
+    std::size_t shownFeedback = 0;
+    void showFeedback (std::size_t k);
 
-    // --- Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36) ---------------------------------
+    // --- Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36; v3: yhteinen MOD-paneeli, I-103) ----
+    Panel modPanel   { "" };
     Panel mod1Panel  { "MOD 1" };
     Panel mod2Panel  { "MOD 2" };
 
@@ -123,7 +132,10 @@ private:
     Panel wavesPanel { "WAVES" };
     std::array<juce::TextButton, numWaveBlocks> waveSelectButtons;
     std::size_t shownWave = 0;
-    void showWave (std::size_t w);
+    void showWave (std::size_t w);   // v3: numWaveBlocks = SQR-välilehti (Pulse Width, I-117)
+    juce::TextButton sqrSelectButton { "SQR" };
+    Knob* pulseWidthKnob = nullptr;
+    WaveDisplay pulseDisplay;
     struct WaveUi
     {
         Panel* panel = nullptr;
@@ -148,15 +160,73 @@ private:
     };
     std::array<ModUi, numModSlots> modUi;
 
-    // --- Envelopet ENV 1 DECAY / ENV 2 AHD (v2 askel 2) ---------------------------
-    Panel env1Panel { "ENV 1 DECAY" };
-    Panel env2Panel { "ENV 2 AHD" };
+    // --- Envelopet (v3, I-102): kaksi paneelia, kummassakin kaksi välilehteä ------------
+    // envContainers[0] = ENV 1 | 2, [1] = ENV 3 | 4. Envelopejen omat (kehyksettömät)
+    // alipaneelit ovat konttien päällä; vain valittu näkyy.
+    std::array<Panel, 2> envContainers { Panel ("ENV"), Panel ("ENV") };
+    std::array<Panel, numEnvelopes> envPanels { Panel (""), Panel (""), Panel (""), Panel ("") };
+    std::array<juce::TextButton, numEnvelopes> envTabButtons;
+    std::array<Led, numEnvelopes> envTabLeds;       // piilossa olevan välilehden aktiivisuus
+    std::array<std::size_t, 2> shownEnv { 0, 2 };
+    void showEnvelope (std::size_t e);
+    juce::Component* visibleTarget (juce::Component* c);   // piilossa oleva envelope -> sen kontti
 
-    // FLEX-paikka (M-40, M-42): varattu v2:een, sisältö päätetään myöhemmin (nuotti E0).
-    // 23.11.2026: näkyvä nimi FLEX -> AUTOMATA (väliaikainen ratkaisu v2:een, M-46).
-    Panel flexPanel { "AUTOMATA" };
+    // TRIGGER-paneeli (v3, I-104): AUTOMATA siirtyi FLEX-paikasta omaan paneeliinsa.
+    Panel flexPanel { "TRIGGER  /  AUTOMATA" };
+
+    // --- LFO 1 / LFO 2 (v3, I-103, I-105) ----------------------------------------------
+    struct LfoUi
+    {
+        Panel* panel = nullptr;
+        ChoiceCycleButton* mode = nullptr;
+        ChoiceCycleButton* sync = nullptr;
+        ChoiceCycleButton* clock = nullptr;
+        ChoiceCycleButton* trig = nullptr;
+        juce::Label toLabel;
+        juce::ComboBox to;
+        std::unique_ptr<StepButtons> toStep;
+        Knob* rate = nullptr;
+        Knob* div = nullptr;
+        Knob* shape = nullptr;
+        Knob* morph = nullptr;
+        Knob* length = nullptr;
+        Knob* amount = nullptr;
+        std::unique_ptr<StepSliders> steps;
+        Led ledX, ledY;
+        juce::Label xLabel, yLabel;
+        int lastMode = -1, lastSync = -1;
+    };
+    std::array<Panel, numLfos> lfoPanels { Panel ("LFO 1"), Panel ("LFO 2") };
+    std::array<LfoUi, numLfos> lfoUi;
+    void setupLfo (std::size_t l);
+    void layoutLfo (std::size_t l);
+    void updateLfoPanel (std::size_t l);
+
+    // --- MORPH (v3 build 2, M-49) ja sweet spot -kirjanmerkit (I-020) --------------------
+    Panel morphPanel { "MORPH" };
+    std::unique_ptr<MorphPad> morphPad;
+    std::array<juce::TextButton, numMorphSnapshots> cornerButtons;
+    std::array<juce::TextButton, 8> bookmarkButtons;   // = AvaruusradioProcessor::numBookmarks
+    juce::TextButton markButton { "MARK" };
+    Knob* morphXKnob = nullptr;
+    Knob* morphYKnob = nullptr;
+    Knob* morphGlideKnob = nullptr;
+    void setupMorph();
+    void layoutMorph();
+    void updateMorphPanel();
+    void showCornerMenu (int corner);
+    void showBookmarkMenu (int slot);
     CellRow flexCells;
     std::array<Knob*, 4> flexKnobs {};                 // Rule, Clock, Div, Trig
+    // v4 build 2: moodi ja moodikohtaiset nupit.
+    ChoiceCycleButton* trigModeButton = nullptr;
+    Knob* trigClockSrcKnob = nullptr;
+    Knob* trigSyncKnob = nullptr;
+    std::array<Knob*, 4> compareKnobs {};               // Source, Thresh, Hyst, Window
+    std::array<Knob*, 3> euclidKnobs {};                // Steps, Hits, Rotate
+    Knob* chanceKnob = nullptr;
+    int lastTrigMode = -1, lastTrigClockSrc = -1;
+    void updateTriggerModeUi (int mode, int clockSource);
     juce::TextButton flexStepButton { "STEP" }, flexSeedButton { "SEED" };
     Led flexLed;                                        // välähtää triggerissä
     std::uint32_t lastFlexTriggers = 0;
@@ -169,9 +239,14 @@ private:
         juce::Label toLabel;
         juce::ComboBox to;                         // kohde (sama lista kuin MOD To)
         std::unique_ptr<StepButtons> toStep;       // < > -selaus (I-094)
-        std::vector<Knob*> knobs;                  // aikanupit (+ Random) ja Amount
+        std::array<Knob*, 4> timeKnobs {};         // Attack, Hold, Decay, Random (moodin mukaan)
+        Knob* amount = nullptr;
+        Knob* shSource = nullptr;                  // v4: S&H-lähde (vain S&H-moodissa)
+        ChoiceCycleButton* mode = nullptr;         // DECAY / AHD / LOOP / BOUNCE / S&H
         juce::TextButton trig { "TRIG" };          // käsilaukaisu (I-076)
+        juce::TextButton mute { "M" };             // I-108
         Led led;                                   // envelopen taso
+        int lastMode = -1;
     };
     std::array<EnvUi, numEnvelopes> envUi;
     void setupEnvelope (std::size_t e);
@@ -195,6 +270,9 @@ private:
     // --- Ylärivin palikat (osoittimet yllä olevien listojen sisältöön) -----
     Knob* driftAmount = nullptr;
     Knob* driftCycle = nullptr;
+    Knob* driftCharacter = nullptr;              // v4
+    Knob* driftSpread = nullptr;                 // v4
+    ChoiceCycleButton* driftTypeButton = nullptr; // v4: SLOTH / TRIPLE / HYPER / JERK / WELL
     XyScope driftScope;   // Driftin kiertorata (I-031)
 
     Knob* tune = nullptr;
@@ -215,12 +293,13 @@ private:
     // Kohteen korostus valintanuppia käännettäessä (I-093): nämä parametrit ja
     // viimeksi nähdyt arvot. activeScanGlow >= choiceGlowBase = choiceGlowParams[i].
     static constexpr int choiceGlowBase = 100;
-    static constexpr std::array<Param, 12> choiceGlowParams {
+    static constexpr std::array<Param, 16> choiceGlowParams {
         Param::dacPitchTarget, Param::regClock, Param::regData, Param::flexClock,
         Param::gateAIn1, Param::gateAIn2, Param::gateBIn1, Param::gateBIn2,
-        Param::mod1To, Param::mod2To, Param::env1Target, Param::env2Target };
-    std::array<float, 12> choiceLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
-                                             -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+        Param::mod1To, Param::mod2To, Param::env1Target, Param::env2Target,
+        Param::env3Target, Param::env4Target, Param::lfo1Target, Param::lfo2Target };
+    std::array<float, 16> choiceLastValues { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
+                                             -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
     int activeScanGlow = -1;
     // I-074: hiiri skannausnupin päällä (0 = Tap, 1 = FB A Src, 2 = FB A Dst,
     // 3 = FB B Src, 4 = FB B Dst, -1 = ei) -> hehku jo ennen kääntämistä.
@@ -230,11 +309,12 @@ private:
     std::vector<std::pair<juce::Component*, float>> scanGlowTargets;
 
     // Reitityksen korostus (v2 viimeistely): hiiri modulaattoripaneelin päällä
-    // (0 = MOD 1, 1 = MOD 2, 2 = ENV 1, 3 = ENV 2, 4 = AUTOMATA) -> sen lähde ja
+    // (0 = MOD 1, 1 = MOD 2, 2–5 = ENV 1–4, 6 = TRIGGER, 7–8 = LFO 1–2) -> sen lähde ja
     // kohde hehkuvat vihreinä; hiiri moduloidun nupin päällä -> sitä moduloivat
     // paneelit hehkuvat. activeScanGlow = routeGlowBase + paneeli / routeKnobGlow.
     static constexpr int routeGlowBase = 200;
     static constexpr int routeKnobGlow = 300;
+    static constexpr int numRoutePanels = 9;
     int hoveredRoutePanel = -1;
     Param hoveredKnobParam = Param::count;
     Panel* routePanelAt (int index);
@@ -258,8 +338,11 @@ private:
     void paintChain (juce::Graphics&);
     std::array<ChoiceSwitch*, numOscillators> rangeSwitches {};
     std::array<ChoiceCycleButton*, numOscillators> waveButtons {};   // SQR / W1 / W2
+    std::array<LockToggle*, numOscillators> lockToggles {};          // v3: virityslukko (I-091)
+    juce::OwnedArray<LockToggle> lockToggleOwner;
     std::array<Knob*, numOscillators - 1> depthKnobs {};
 
+    ChoiceCycleButton* receiverButton = nullptr;
     ChoiceSwitch* gateMode = nullptr;
     Knob* attack = nullptr;
     Knob* release = nullptr;
@@ -276,6 +359,8 @@ private:
     Knob* tunerReso = nullptr;
     Knob* tunerMode = nullptr;
     Knob* tunerDrift = nullptr;
+    ChoiceCycleButton* tunerTypeButton = nullptr;   // v4 build 4: SVF / PLL
+    int lastTunerType = -1;
     std::array<LevelMeter, 3> sourceMeters;   // Osc, Logic, DAC (I-038)
 
     // Solo-painikkeet (järjestys = AvaruusradioProcessor::SoloSource: Tap, Gate A, Gate B, DAC).
@@ -284,14 +369,21 @@ private:
     void layoutSoloButton (int index, Panel& panel, int rightInset);
 
     // --- Logiikkarivi ------------------------------------------------------
-    std::array<Knob*, 3> gateAKnobs {};   // In 1, In 2, Type
-    std::array<Knob*, 3> gateBKnobs {};
+    std::array<Knob*, 4> gateAKnobs {};   // In 1, In 2, Type, Div (v4)
+    std::array<Knob*, 4> gateBKnobs {};
     std::array<Knob*, 4> registerKnobs {}; // Clock, Data, Loop, Slew
     Knob* clockDivKnob = nullptr;           // I-081
     Knob* dataDivKnob = nullptr;
     Knob* lengthKnob = nullptr;             // I-083
     std::array<Knob*, 3> dacPitchKnobs {};  // Pitch, Range, Scale (I-084)
     std::array<Led, 8> registerBitLeds;
+
+    // v4 build 1: rekisterin välilehdet MAIN / SETUP. SETUP: kello- ja datalähde,
+    // SYNC-jako, Loopin tila, analogitila, bittilähtö ja sen laukaisu.
+    std::array<juce::TextButton, 2> registerTabs;
+    std::array<Knob*, 7> registerSetupKnobs {};
+    bool registerSetupTab = false;
+    void showRegisterTab (bool setup);
 
     // Kellomittari (I-039): todellinen kellotaajuus, keskiarvo n. 2 s.
     juce::Label clockRateLabel;
@@ -328,6 +420,7 @@ private:
         Knob* source = nullptr;
         Knob* dest = nullptr;
         Knob* amount = nullptr;
+        Knob* logic = nullptr;   // v4 (I-004): takaisinkytkentä logiikkaan
     };
     std::array<FeedbackUi, 2> feedbackUi;
 
@@ -342,8 +435,9 @@ private:
     static constexpr int topRowHeight = 180;
     static constexpr int logicRowHeight = 110;
     static constexpr int feedbackRowHeight = 100;
+    static constexpr int modulationRowHeight = 109;   // v3: rivit 4 ja 5
     static constexpr int rowGap = 8;   // rivien väli (vaakasuunnassa UiTheme::gap)
-    juce::Rectangle<int> modulationRow;   // v2: MOD/ENV-paneelien paikka
+    juce::Rectangle<int> modulationRow;   // v2: MOD/ENV-paneelien paikka (v3: rivit 4–5)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainPanel)
 };

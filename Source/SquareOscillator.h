@@ -34,9 +34,14 @@ public:
     // true = PolyBLEP-pyöristys (CLEAN), false = naiivi kantti (RAW: laskostuu).
     void setBandLimited (bool shouldBeBandLimited) noexcept { bandLimited = shouldBeBandLimited; }
 
+    // Pulssinleveys 0..1 (rajattu 0,05–0,95). Epäsymmetrinen pulssi sisältää tasakomponentin,
+    // joka FM-ketjussa myös virittää (hyväksytty sivuvaikutus, I-117).
+    void setPulseWidth (double width) noexcept { pulseWidth = std::clamp (width, 0.05, 0.95); }
+
     float nextSample() noexcept
     {
-        double value = phase < 0.5 ? 1.0 : -1.0;
+        // Pulssinleveys (v3, I-117): ylhäällä vaiheessa 0..pulseWidth. 0,5 = alkuperäinen kantti.
+        double value = phase < pulseWidth ? 1.0 : -1.0;
 
         if (bandLimited)
         {
@@ -44,7 +49,7 @@ public:
             // myös taaksepäin kulkiessa (askeleen pituus itseisarvona).
             const double dt = std::abs (increment);
             value += polyBlep (phase, dt);                          // reuna vaiheessa 0
-            value -= polyBlep (std::fmod (phase + 0.5, 1.0), dt);   // reuna vaiheessa 0,5
+            value -= polyBlep (std::fmod (phase + 1.0 - pulseWidth, 1.0), dt);   // reuna vaiheessa pulseWidth
         }
 
         phase += increment;
@@ -76,4 +81,5 @@ private:
     double phase = 0.0;      // 0..1, yksi kokonainen jakso
     double increment = 0.0;  // jaksoja per näyte
     bool bandLimited = true;
+    double pulseWidth = 0.5;
 };

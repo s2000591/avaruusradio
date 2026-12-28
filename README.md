@@ -56,6 +56,13 @@ and fixes, and **FLOW** shows the signal flow. The full manual is `Avaruusradio 
 
 ## MIDI
 
+**Experimental KEYS mode** is available on this branch. Load a patch first, then turn on
+**KEYS** in the MIDI panel. It takes over from GATE or DRONE until switched off. Up to four
+notes (MIDI 24–127) listen to the same evolving station. Each has its own Attack and Release.
+Play harder for a louder, brighter response. The sustain pedal holds notes and the mod wheel
+lets more of the original broadcast through. Existing MIDI modulation routes still work.
+A silent transmitter gives no sustained tone. Older presets open with KEYS off.
+
 **GATE:** sound only while a note is held. **DRONE:** always on. Note pitch does not tune the
 oscillators. The two lowest octaves (MIDI notes 0–23) are reserved for triggers:
 

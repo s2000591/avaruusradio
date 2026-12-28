@@ -284,7 +284,7 @@ private:
     static constexpr std::array<int, 9> timeChoicesMs { 1, 2, 5, 10, 20, 50, 100, 200, 500 };
 
     // Lähdevalikko: nimi + lähde; nullptr = erotinviiva.
-    static constexpr std::array<std::pair<const char*, int>, 22> sourceMenu {{
+    static constexpr std::array<std::pair<const char*, int>, 28> sourceMenu {{
         { nullptr, 0 },
         { "OUT L", ScopeBuffer::out }, { "OUT R", ScopeBuffer::outRight }, { nullptr, 0 },
         { "OSC 1", ScopeBuffer::osc1 }, { "OSC 2", ScopeBuffer::osc2 }, { "OSC 3", ScopeBuffer::osc3 },
@@ -292,6 +292,9 @@ private:
         { "GATE A", ScopeBuffer::gateA }, { "GATE B", ScopeBuffer::gateB }, { "DAC", ScopeBuffer::dac }, { nullptr, 0 },
         { "DRIFT X", ScopeBuffer::driftX }, { "DRIFT Y", ScopeBuffer::driftY },
         { "ENV 1", ScopeBuffer::env1 }, { "ENV 2", ScopeBuffer::env2 },
+        { "ENV 3", ScopeBuffer::env3 }, { "ENV 4", ScopeBuffer::env4 },
+        { "LFO 1 X", ScopeBuffer::lfo1X }, { "LFO 1 Y", ScopeBuffer::lfo1Y },
+        { "LFO 2 X", ScopeBuffer::lfo2X }, { "LFO 2 Y", ScopeBuffer::lfo2Y },
         { "MOD 1", ScopeBuffer::mod1 }, { "MOD 2", ScopeBuffer::mod2 }, { "AUTOMATA", ScopeBuffer::automata },
     }};
 

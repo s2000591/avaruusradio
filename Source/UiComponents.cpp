@@ -144,9 +144,26 @@ Panel::Panel (juce::String titleText, juce::String subtitleText)
 {
 }
 
+void Panel::setFrameless (bool shouldBeFrameless)
+{
+    frameless = shouldBeFrameless;
+    setInterceptsMouseClicks (! frameless, true);
+    repaint();
+}
+
 void Panel::paint (juce::Graphics& g)
 {
     using namespace UiTheme;
+
+    if (frameless)
+    {
+        // Vain otsikko (alipaneeli isomman paneelin sisällä).
+        auto titleArea = getLocalBounds().reduced (innerPadding, 0).withTrimmedTop (10).withHeight (titleHeight);
+        g.setColour (UiTheme::title);
+        g.setFont (juce::FontOptions (11.0f, juce::Font::bold).withKerningFactor (0.16f));
+        g.drawText (title, titleArea, juce::Justification::centredLeft, false);
+        return;
+    }
 
     const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
     g.setColour (panel);
@@ -300,8 +317,170 @@ ChoiceSwitch::ChoiceSwitch (APVTS& state, Param param, juce::StringArray optionN
 void ChoiceSwitch::update (float normalisedValue)
 {
     const int selected = juce::roundToInt (normalisedValue * static_cast<float> (numOptions - 1));
+    selectedIndex = selected;
     for (int i = 0; i < buttons.size(); ++i)
         buttons[i]->setToggleState (i == selected, juce::dontSendNotification);
+}
+
+void ChoiceSwitch::setLiveIndex (int index)
+{
+    if (index != liveIndex)
+    {
+        liveIndex = index;
+        repaint();
+    }
+}
+
+void ChoiceSwitch::paintOverChildren (juce::Graphics& g)
+{
+    // Modulaation hetkellinen valinta vihreällä kehyksellä (kuten nuppien modulaatiorengas).
+    if (liveIndex < 0 || liveIndex >= buttons.size() || liveIndex == selectedIndex)
+        return;
+    g.setColour (UiTheme::modulation);
+    g.drawRoundedRectangle (buttons[liveIndex]->getBounds().toFloat().reduced (1.0f), 3.0f, 2.0f);
+}
+
+// =============================================================================
+// LockToggle (v3, I-091)
+// =============================================================================
+
+LockToggle::LockToggle (APVTS& state, Param param)
+    : juce::Button ("Lock")
+{
+    setClickingTogglesState (true);
+    attachment = std::make_unique<APVTS::ButtonAttachment> (state, spec (param).id, *this);
+    setTooltip (paramHelp (param));
+}
+
+void LockToggle::paintButton (juce::Graphics& g, bool isMouseOver, bool)
+{
+    const bool locked = getToggleState();
+    auto area = getLocalBounds().toFloat().withSizeKeepingCentre (9.0f, 11.0f);
+    const auto colour = locked ? UiTheme::value : UiTheme::ledOffBorder.withAlpha (isMouseOver ? 1.0f : 0.7f);
+
+    // Sanka: suljettuna molemmat jalat rungossa, auki oikea jalka irti.
+    auto body = area.removeFromBottom (6.0f);
+    juce::Path shackle;
+    const float left = body.getX() + 1.5f, right = body.getRight() - 1.5f;
+    const float top = area.getY() + 0.5f, bottom = body.getY();
+    shackle.startNewSubPath (left, bottom);
+    shackle.lineTo (left, top + 2.5f);
+    shackle.quadraticTo (left, top, (left + right) * 0.5f, top);
+    shackle.quadraticTo (right, top, right, top + 2.5f);
+    shackle.lineTo (right, locked ? bottom : top + 3.5f);
+    g.setColour (colour);
+    g.strokePath (shackle, juce::PathStrokeType (1.3f));
+    if (locked)
+        g.fillRoundedRectangle (body, 1.0f);
+    else
+        g.drawRoundedRectangle (body.reduced (0.5f), 1.0f, 1.0f);
+}
+
+// =============================================================================
+// StepSliders (v3, I-105)
+// =============================================================================
+
+StepSliders::StepSliders (APVTS& state, std::array<Param, 8> stepParams)
+    : apvts (state)
+{
+    for (std::size_t i = 0; i < params.size(); ++i)
+        params[i] = apvts.getParameter (spec (stepParams[i]).id);
+    setTooltip ("STEPS: drag a bar to set the step value (up = +, down = -). Double-click = 0. "
+                "The lit bar is the current step; Length dims the steps that are skipped.");
+    setRepaintsOnMouseActivity (false);
+}
+
+StepSliders::~StepSliders() = default;
+
+void StepSliders::setState (int currentStep, int newLength)
+{
+    bool changed = currentStep != current || newLength != length;
+    current = currentStep;
+    length = newLength;
+    for (std::size_t i = 0; i < params.size(); ++i)
+    {
+        const float v = params[i]->getValue();
+        changed = changed || std::abs (v - lastValues[i]) > 1.0e-4f;
+        lastValues[i] = v;
+    }
+    if (changed)
+        repaint();
+}
+
+int StepSliders::stepAt (float x) const
+{
+    return juce::jlimit (0, 7, static_cast<int> (x / (static_cast<float> (getWidth()) / 8.0f)));
+}
+
+void StepSliders::paint (juce::Graphics& g)
+{
+    const float w = static_cast<float> (getWidth()) / 8.0f;
+    const float h = static_cast<float> (getHeight());
+    const float mid = h * 0.5f;
+    for (int i = 0; i < 8; ++i)
+    {
+        const auto cell = juce::Rectangle<float> (w * static_cast<float> (i), 0.0f, w, h).reduced (1.5f, 0.0f);
+        const bool active = i < length;
+        const float alpha = active ? 1.0f : 0.3f;
+
+        g.setColour (UiTheme::panelBorder.withAlpha (alpha));
+        g.drawRoundedRectangle (cell, 2.0f, 1.0f);
+        g.drawHorizontalLine (juce::roundToInt (mid), cell.getX(), cell.getRight());
+
+        // Arvo -1..1 -> palkki keskiviivasta ylös tai alas.
+        const float value = params[static_cast<std::size_t> (i)]->getValue() * 2.0f - 1.0f;
+        const float y = mid - value * (mid - 2.0f);
+        auto bar = juce::Rectangle<float>::leftTopRightBottom (cell.getX() + 1.5f, juce::jmin (y, mid),
+                                                               cell.getRight() - 1.5f, juce::jmax (y, mid));
+        const bool isCurrent = active && i == current;
+        g.setColour ((isCurrent ? UiTheme::led : UiTheme::value).withAlpha (alpha * (isCurrent ? 1.0f : 0.8f)));
+        g.fillRect (bar.withHeight (juce::jmax (bar.getHeight(), 1.5f)));
+    }
+}
+
+void StepSliders::setFromMouse (const juce::MouseEvent& e)
+{
+    if (dragging < 0)
+        return;
+    const float normalised = juce::jlimit (0.0f, 1.0f, 1.0f - static_cast<float> (e.y) / static_cast<float> (juce::jmax (1, getHeight())));
+    params[static_cast<std::size_t> (dragging)]->setValueNotifyingHost (normalised);
+    repaint();
+}
+
+void StepSliders::mouseDown (const juce::MouseEvent& e)
+{
+    dragging = stepAt (static_cast<float> (e.x));
+    params[static_cast<std::size_t> (dragging)]->beginChangeGesture();
+    setFromMouse (e);
+}
+
+void StepSliders::mouseDrag (const juce::MouseEvent& e)
+{
+    // Vaakasuunnassa vetäminen siirtyy viereisiin palkkeihin (piirretään käyrä).
+    const int step = stepAt (static_cast<float> (e.x));
+    if (step != dragging)
+    {
+        params[static_cast<std::size_t> (dragging)]->endChangeGesture();
+        dragging = step;
+        params[static_cast<std::size_t> (dragging)]->beginChangeGesture();
+    }
+    setFromMouse (e);
+}
+
+void StepSliders::mouseUp (const juce::MouseEvent&)
+{
+    if (dragging >= 0)
+        params[static_cast<std::size_t> (dragging)]->endChangeGesture();
+    dragging = -1;
+}
+
+void StepSliders::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    auto* p = params[static_cast<std::size_t> (stepAt (static_cast<float> (e.x)))];
+    p->beginChangeGesture();
+    p->setValueNotifyingHost (0.5f);
+    p->endChangeGesture();
+    repaint();
 }
 
 void ChoiceSwitch::resized()
@@ -501,6 +680,12 @@ void Panel::setInactive (bool shouldBeInactive, const juce::String& reason)
 {
     setAlpha (shouldBeInactive ? Hints::dimAlpha (inactiveAlpha) : 1.0f);
     setTooltip (shouldBeInactive ? reason : juce::String());
+}
+
+void Knob::setDisplayName (const juce::String& name)
+{
+    if (nameLabel.getText() != name.toUpperCase())
+        nameLabel.setText (name.toUpperCase(), juce::dontSendNotification);
 }
 
 void Knob::setInactive (bool shouldBeInactive, const juce::String& reason)
@@ -771,4 +956,103 @@ void Knob::setModulation (float modulatedNormalised)
         slider.getProperties().set ("modPos", next);
         slider.repaint();
     }
+}
+
+// =============================================================================
+// MorphPad (v3 build 2)
+// =============================================================================
+
+MorphPad::MorphPad (APVTS& state)
+{
+    paramX = state.getParameter (spec (Param::morphX).id);
+    paramY = state.getParameter (spec (Param::morphY).id);
+    setTooltip ("Drag to morph between the four snapshots. A stored corner replaces the knobs there; "
+                "an empty corner follows the knobs. Ring = position set, dot = where the sound is now "
+                "(Glide and modulation).");
+}
+
+void MorphPad::setLive (bool active, float x, float y)
+{
+    bool changed = active != liveActive || std::abs (x - liveX) > 0.002f || std::abs (y - liveY) > 0.002f
+                   || std::abs (paramX->getValue() - lastX) > 0.001f || std::abs (paramY->getValue() - lastY) > 0.001f;
+    for (int c = 0; c < 4; ++c)
+    {
+        const bool s = isStored != nullptr && isStored (c);
+        changed = changed || s != lastStored[static_cast<std::size_t> (c)];
+        lastStored[static_cast<std::size_t> (c)] = s;
+    }
+    liveActive = active;
+    liveX = x;
+    liveY = y;
+    lastX = paramX->getValue();
+    lastY = paramY->getValue();
+    if (changed)
+        repaint();
+}
+
+void MorphPad::paint (juce::Graphics& g)
+{
+    auto area = getLocalBounds().toFloat().reduced (1.0f);
+    g.setColour (UiTheme::displayBackground);
+    g.fillRoundedRectangle (area, 3.0f);
+    g.setColour (UiTheme::panelBorder);
+    g.drawRoundedRectangle (area, 3.0f, 1.0f);
+
+    // Ruudukko keskelle.
+    g.setColour (UiTheme::displayGrid);
+    g.drawHorizontalLine (juce::roundToInt (area.getCentreY()), area.getX(), area.getRight());
+    g.drawVerticalLine (juce::roundToInt (area.getCentreX()), area.getY(), area.getBottom());
+
+    auto pointAt = [&area] (float x, float y)
+    {
+        return juce::Point<float> (area.getX() + 4.0f + x * (area.getWidth() - 8.0f),
+                                   area.getBottom() - 4.0f - y * (area.getHeight() - 8.0f));
+    };
+
+    // Kulmat: tallennettu = täytetty neliö.
+    for (int c = 0; c < 4; ++c)
+    {
+        const auto p = pointAt ((c == 1 || c == 3) ? 1.0f : 0.0f, c >= 2 ? 1.0f : 0.0f);
+        const auto r = juce::Rectangle<float> (6.0f, 6.0f).withCentre (p);
+        g.setColour (UiTheme::led);
+        if (lastStored[static_cast<std::size_t> (c)])
+            g.fillRect (r);
+        else
+            g.drawRect (r, 1.0f);
+    }
+
+    // Asetettu asento (rengas) ja todellinen (piste).
+    const auto set = pointAt (paramX->getValue(), paramY->getValue());
+    g.setColour (UiTheme::displayTrace.withAlpha (0.8f));
+    g.drawEllipse (juce::Rectangle<float> (9.0f, 9.0f).withCentre (set), 1.2f);
+    if (liveActive)
+    {
+        g.setColour (UiTheme::displayTrace);
+        g.fillEllipse (juce::Rectangle<float> (5.0f, 5.0f).withCentre (pointAt (liveX, liveY)));
+    }
+}
+
+void MorphPad::setFromMouse (const juce::MouseEvent& e)
+{
+    const auto area = getLocalBounds().toFloat().reduced (5.0f);
+    const float x = juce::jlimit (0.0f, 1.0f, (static_cast<float> (e.x) - area.getX()) / area.getWidth());
+    const float y = juce::jlimit (0.0f, 1.0f, (area.getBottom() - static_cast<float> (e.y)) / area.getHeight());
+    paramX->setValueNotifyingHost (x);
+    paramY->setValueNotifyingHost (y);
+    repaint();
+}
+
+void MorphPad::mouseDown (const juce::MouseEvent& e)
+{
+    paramX->beginChangeGesture();
+    paramY->beginChangeGesture();
+    setFromMouse (e);
+}
+
+void MorphPad::mouseDrag (const juce::MouseEvent& e) { setFromMouse (e); }
+
+void MorphPad::mouseUp (const juce::MouseEvent&)
+{
+    paramX->endChangeGesture();
+    paramY->endChangeGesture();
 }

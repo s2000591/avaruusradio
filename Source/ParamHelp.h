@@ -56,13 +56,16 @@ inline juce::String paramHelp (Param p)
     {
         case Param::volume:
             return "Output volume. The safety limiter always keeps the output below -1 dBFS.";
+        case Param::receiverMode:
+            return "Play the station through four pitched receivers. Velocity controls level and colour. "
+                   "CC64 holds notes, CC1 lets more interference through. Switch off to hear GATE / DRONE.";
         case Param::gateMode:
             return "GATE: sound only while a note is held. DRONE: always sounding. "
                    "The two lowest octaves (MIDI notes 0-23) never open the gate - they are reserved for triggers.";
         case Param::attack:
             return "Gate attack: how long the sound takes to rise when a note starts (or DRONE is switched on).";
         case Param::release:
-            return "Gate release: how long the sound takes to fade after the last note is released.";
+            return "Gate release: how long the sound takes to fade after the last note is released (KEYS: per note).";
         case Param::chaos:
             return "Global FM (Chaos): master amount for all FM depths and feedback amounts. "
                    "100 % = knobs as set, 0 % = no modulation, 200 % = double. The quickest way from calm to wild.";
@@ -202,6 +205,93 @@ inline juce::String paramHelp (Param p)
                    "The hit is added after the knob smoothing, so fast envelopes stay sharp.";
         case Param::mod1To: case Param::mod2To:
             return "Modulation target.";
+
+        // --- v4 build 1: logiikka ja rekisteri
+        case Param::gateADiv: case Param::gateBDiv:
+            return "Divider for the gate's In 2 (1:1, /2, /4, /8, /16): the gate compares In 1 with a sub-octave of In 2. "
+                   "Same oscillator in both inputs + /4 = the oscillator against itself two octaves down: deep, rhythmic pulses.";
+        case Param::regClockSrc:
+            return "Register clock source. OSC: the Clock oscillator (MAIN tab). GATE A / GATE B: rising edges of a gate. "
+                   "MIDI: every played note steps the register (like the STEPS MIDI clock). "
+                   "SYNC: DAW tempo with the Sync division (free-running at the host tempo when stopped).";
+        case Param::regSyncDiv:
+            return "Note division for the SYNC clock source (8 bars ... 1/16 triplets).";
+        case Param::regDataSrc:
+            return "Register data source. OSC: the Data oscillator (MAIN tab). GATE A / GATE B: the gate output becomes the new bit.";
+        case Param::regLoopMode:
+            return "Loop mode. LOCK: a bit that is not recycled comes from Data. "
+                   "XOR: it is Data XOR the last bit, so the pattern evolves from its own history.";
+        case Param::regMode:
+            return "DIGITAL: the register stores bits. ANALOG: every stage stores the real value of the data "
+                   "(W1 / W2 waveforms give smooth values; square waves behave like DIGITAL) - an analog shift register "
+                   "whose DAC plays stepped, voltage-like melodies.";
+        case Param::regBitOut:
+            return "Bit output: which register stage (1 = newest, 8 = oldest) feeds the REG BIT mod source and Bit Trig.";
+        case Param::regBitTrig:
+            return "When the chosen bit rises 0 -> 1: trigger an envelope, RESET all oscillators, or step the AUTOMATA "
+                   "(the register then clocks the Trigger panel and through it LFO STEPS).";
+        case Param::fbALogic: case Param::fbBLogic:
+            return "Feedback into logic: the path's Source signal is added to what the gates and the register see before "
+                   "the 0/1 decision. Low = no effect, high = the feedback flips bits and breaks the logic patterns. "
+                   "Works even with Amount at 0.";
+
+        // --- v4 build 2: modulaattorit
+        case Param::lfo1ModeV4: case Param::lfo2ModeV4:
+            return "LFO mode. PENDULUM: a double pendulum - Energy from gentle swinging to wild chaos with flips, "
+                   "Ratio = mass ratio, X / Y = the two arms. LORENZ: the Lorenz attractor - Chaos sets how wild, "
+                   "View turns Y from the side view to the top view.";
+        case Param::env1ModeV4: case Param::env2ModeV4: case Param::env3ModeV4: case Param::env4ModeV4:
+            return "Envelope mode. S&H: every trigger samples the Source and holds it; Slew glides to the new value, "
+                   "Keep = chance to keep the old value (slow mutation).";
+        case Param::env1ShSource: case Param::env2ShSource: case Param::env3ShSource: case Param::env4ShSource:
+            return "S&H source: what is sampled on each trigger. NOISE = random values; sampling chaos (DRIFT, LFO, OSC) "
+                   "gives chaotic but stepped melodies.";
+        case Param::trigMode:
+            return "Trigger mode: AUTOMATA, COMPARE (threshold), LIFE (Game of Life), EUCLID (even rhythms), CHANCE (coin flip).";
+        case Param::trigClockSrc:
+            return "Clock for AUTOMATA, LIFE, EUCLID and CHANCE. OSC: the Clock oscillator. SYNC: DAW tempo (Sync division). "
+                   "MIDI: every played note. GATE A / GATE B: gate rising edges. Div divides every source.";
+        case Param::trigSyncDiv:
+            return "Note division for the SYNC clock.";
+        case Param::trigCmpSource:
+            return "COMPARE source: any continuous signal. Slow chaos (DRIFT) gives rare, organically irregular hits.";
+        case Param::trigThreshold:
+            return "COMPARE threshold (-100 ... +100 %). SINGLE: A when the source rises above it, B when it falls below. "
+                   "WINDOW: the centre of the window.";
+        case Param::trigHyst:
+            return "COMPARE hysteresis: a dead band around the threshold, so a trembling signal does not chatter.";
+        case Param::trigWindow:
+            return "COMPARE window width. 0 = SINGLE threshold. Above 0 = WINDOW: A when the source enters the window, "
+                   "B when it leaves.";
+        case Param::trigSteps:
+            return "EUCLID steps in the pattern (1-16).";
+        case Param::trigHits:
+            return "EUCLID hits spread as evenly as possible over the steps.";
+        case Param::trigRotate:
+            return "EUCLID rotation: shifts where the pattern starts.";
+        case Param::trigChance:
+            return "CHANCE: probability that a clock pulse goes to A (otherwise to B).";
+        case Param::driftType:
+            return "Drift chaos type: SLOTH (original), TRIPLE (fast + medium + glacial), HYPER (two coupled orbits), "
+                   "JERK (sharper turns), WELL (calm stretches and sudden jumps).";
+        case Param::driftCharacter:
+            return "Drift character: how wild the chosen chaos system is. 50 % = the classic setting.";
+        case Param::osc1Pan: case Param::osc2Pan: case Param::osc3Pan:
+        case Param::osc4Pan: case Param::osc5Pan: case Param::osc6Pan:
+            return "Pan of this oscillator in the mix (after Tap). Centre = the sound as before. "
+                   "Works with Spread: the left and right engines weight the oscillator differently.";
+        case Param::tunerType:
+            return "Tuner type. SVF: LP / BP / HP filter. PLL: radio tuner - Freq (Tune) picks the station, a PLL locks onto it; "
+                   "Reso (Capture) = narrow and stable -> wide and slipping; Mode (Output) = station -> heterodyne -> locked oscillator.";
+        case Param::rx1Type: case Param::rx2Type:
+            return "Effect type for this RX slot (after the MIDI gate, before the safety chain). OFF = untouched.";
+        case Param::rx1Mix: case Param::rx2Mix:
+            return "Dry / effect balance of the RX slot.";
+        case Param::rx1A: case Param::rx2A: case Param::rx1B: case Param::rx2B:
+            return "Effect control; its name and meaning depend on the effect type (see the knob label).";
+        case Param::driftSpread:
+            return "Drift spread: 0 % = X and Y follow the same path, 50 % = the system's own X / Y (classic), "
+                   "100 % = Y from a third, more independent variable.";
         default:
             return {};
     }

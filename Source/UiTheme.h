@@ -23,6 +23,10 @@ namespace UiTheme
     inline const juce::Colour lfo          { 0xff3a7ca5 };
     inline const juce::Colour modulation   { 0xff2f8f5b };   // v2: modulaation rengas (MOD 1/2)   // LO-alueen (LFO) oskillaattorin rengas (I-034)
     inline const juce::Colour led          { 0xffd9480f };   // LEDit
+    // v3 build 2: Morph-alustan näyttö (kuten Driftin X/Y-näyttö).
+    inline const juce::Colour displayBackground { 0xff1d2321 };
+    inline const juce::Colour displayGrid       { 0xff36403c };
+    inline const juce::Colour displayTrace      { 0xff6fd39a };
     inline const juce::Colour ledOffBorder { 0xffa8a196 };
     inline const juce::Colour knob         { 0xff262626 };
     inline const juce::Colour knobEdge     { 0xff111111 };
@@ -31,7 +35,7 @@ namespace UiTheme
 
     // Perusmitat (pikseleinä 100 %:n skaalauksella).
     inline constexpr int baseWidth  = 1280;
-    inline constexpr int baseHeight = 600;
+    inline constexpr int baseHeight = 720;   // v3: +1 modulaatiorivi (600 -> 720, kehittäjä: "saa kasvaa vähän")
     inline constexpr int padding    = 20;
     inline constexpr int gap        = 10;
     inline constexpr int headerHeight = 30;

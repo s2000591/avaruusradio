@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 3.22)
 
-project(Avaruusradio VERSION 2.0.0 LANGUAGES C CXX)   # main = versio 2 (kehitys); v1 julkaistaan haarasta release-v1
+project(Avaruusradio VERSION 4.0.0 LANGUAGES C CXX)   # haara v4 = versio 4 (kehitys); v3 = versio 3; main = versio 2
 
 # JUCE 8 requires C++17; we use C++20 for nicer language features.
 set(CMAKE_CXX_STANDARD 20)
@@ -77,6 +77,7 @@ target_sources(Avaruusradio
         Source/SquareOscillator.h
         Source/AudioEngine.cpp
         Source/AudioEngine.h
+        Source/KeyboardReceivers.h
         Source/Presets.h
         Source/DevTestFocus.h
         Source/Drift.h
@@ -87,7 +88,18 @@ target_sources(Avaruusradio
         Source/ParamHelp.h
         Source/PanelHelp.h
         Source/TunerFilter.h
+        Source/Envelope.h
+        Source/Lfo.h
+        Source/MixerPage.h
 )
+
+# v4 build 3: yhteinen kirjasto (git submodule, s2000591/kirjasto): radioefektit RadioFx.h.
+# Vain header-tiedostoja. Huom: omat Source/-tiedostot löytyvät ensin (lainausmerkki-include).
+set(KIRJASTO_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/lib/kirjasto/include)
+if(NOT EXISTS ${KIRJASTO_INCLUDE}/RadioFx.h)
+    message(FATAL_ERROR "Kirjasto puuttuu: aja  git submodule update --init")
+endif()
+target_include_directories(Avaruusradio PUBLIC ${KIRJASTO_INCLUDE})
 
 target_compile_definitions(Avaruusradio
     PUBLIC
@@ -126,4 +138,18 @@ if(AVARUUSRADIO_BUILD_PLUGINHOST)
         ${juce_SOURCE_DIR}/extras/AudioPluginHost
         ${CMAKE_BINARY_DIR}/AudioPluginHost
     )
+endif()
+
+# -----------------------------------------------------------------------------
+# Savutestit (v3): ajaa pluginia ilman DAW:ia ja tarkistaa, että ääni pysyy
+# rajoissa, presetit latautuvat ja vanha tila muunnetaan. Oletuksena pois päältä.
+#   cmake -B build -DAVARUUSRADIO_BUILD_TESTS=ON && cmake --build build --target AvaruusradioTests
+# -----------------------------------------------------------------------------
+option(AVARUUSRADIO_BUILD_TESTS "Build the headless smoke tests" OFF)
+if(AVARUUSRADIO_BUILD_TESTS)
+    juce_add_console_app(AvaruusradioTests PRODUCT_NAME "AvaruusradioTests")
+    target_sources(AvaruusradioTests PRIVATE Tests/SmokeTests.cpp)
+    target_compile_definitions(AvaruusradioTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+    target_link_libraries(AvaruusradioTests PRIVATE Avaruusradio juce::juce_audio_utils juce::juce_dsp
+                          juce::juce_recommended_config_flags)
 endif()

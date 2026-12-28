@@ -30,6 +30,7 @@ struct ScopeBuffer
         off = -1,
         out = 0, osc1, osc2, osc3, osc4, osc5, osc6, gateA, gateB, dac,
         outRight, driftX, driftY, env1, env2, mod1, mod2, automata,
+        env3, env4, lfo1X, lfo1Y, lfo2X, lfo2Y,   // v3
         numSources
     };
 

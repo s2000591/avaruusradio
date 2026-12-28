@@ -4,7 +4,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, v3, v4, kokeilu/keys-vastaanottimet]
   workflow_dispatch:
 
 jobs:
@@ -13,6 +13,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Konfiguroi
         run: cmake -B build -A x64 -DAVARUUSRADIO_BUILD_PLUGINHOST=OFF
