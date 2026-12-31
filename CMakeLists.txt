@@ -37,7 +37,7 @@ FetchContent_MakeAvailable(JUCE)
 # The plugin
 # -----------------------------------------------------------------------------
 juce_add_plugin(Avaruusradio
-    COMPANY_NAME              "Avaruusradio"
+    COMPANY_NAME              "Attic Workshop"
     PRODUCT_NAME              "Avaruusradio"
 
     # Four-character IDs. Hosts identify the plugin by these:
