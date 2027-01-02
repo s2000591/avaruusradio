@@ -4,6 +4,26 @@ Uusin merkintä ylimpänä. Kuvakaappaukset ja äänitiedostot ovat kansiossa `m
 
 ---
 
+## 2.1.2027 – v4.2.0: sata uutta presettiä ja elävä FLOW
+
+Kehittäjä pyysi noin sata presettiä, jotka käyttävät ominaisuuksia laajasti, DELETE-napin karsintaan ja visuaaliset parannukset. Oskilloskooppi poistettiin (M-69).
+
+![Elävä FLOW](media/2027-01-02-flow-v4.2.png)
+
+**Mitä ja miksi**
+
+- Presetit kirjoitetaan oikeina arvoina tiedostoon `tools/make_presets.py`, ja testiohjelman `--make` tekee niistä `.avr`-tiedostot. Näin sata soundia on helppo muuttaa yhdellä kertaa.
+- Kaikki MOD-kohteet, LFO-, ENV-, TRIGGER- ja DRIFT-moodit sekä RX-efektit ovat jossain presetissä käytössä.
+- Ensimmäinen kierros oli liian tumma ja iskut jäivät pohjan alle. Suodinta avattiin, ylempiä oskillaattoreita nostettiin ja iskuille tehtiin tilaa.
+- FLOW on nyt piirretty soittimen tilasta eikä kiinteä kuva.
+
+**Miten tarkistettiin**
+
+- Jokaisesta presetistä renderöitiin 16 s. Mitattiin A-painotettu taso, huippu, hiljaiset kohdat, liike ja samankaltaisuus (`--render`). Liian kovat vaimennettiin (`tools/preset_levels.json`).
+- Vanhat 66 presettiä ovat edelleen bitilleen samat.
+
+**Avoinna:** kukaan ei ole vielä kuunnellut uusia presettejä. Kehittäjä karsii ne DELETE-napilla.
+
 ## 2.1.2027 – v4.1.0: käyttöliittymän uusi asettelu
 
 Kehittäjä halusi siivota käyttöliittymän ja järjestää paneelit uudelleen ("nyt se ei oikein ole kovin kaunis"). Työ on haarassa `kehitys/ui-v4.1` (M-68).

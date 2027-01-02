@@ -16,9 +16,8 @@
 // -----------------------------------------------------------------------------
 
 // Tyhjä lista = ei korostuksia (nykyinen testi ei koske säätimiä).
-// v4.1 (2.1.2027): Width CONTROL-paneelissa ja porttien omat tasot.
-inline constexpr std::array<Param, 3> testFocusParams {
-    Param::pulseWidth, Param::gateALevel, Param::gateBLevel
+// v4.2 (2.1.2027): testataan presettejä, ei yksittäisiä säätimiä.
+inline constexpr std::array<Param, 0> testFocusParams {
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

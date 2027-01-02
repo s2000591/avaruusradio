@@ -404,6 +404,12 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
                               "Raise Freq, move Mode towards LP, or lower Drift.");
     tunerPanel.addAndMakeVisible (tunerCutLabel);
 
+    for (std::size_t g = 0; g < gateTables.size(); ++g)
+    {
+        gateTables[g].setTooltip ("Live truth table. The four boxes are the input pairs 00, 01, 10, 11: filled = the gate outputs 1, "
+                                  "outline = 0. The bar below shows how much of the time each pair occurs.");
+        (g == 0 ? gateA : gateB).addAndMakeVisible (gateTables[g]);
+    }
     for (std::size_t g = 0; g < gateRateLabels.size(); ++g)
     {
         auto& label = gateRateLabels[g];
@@ -555,6 +561,36 @@ void MainPanel::openModPicker (ModBox& box)
                     others.add (other->title);
         return others.joinIntoString (", ");
     });
+}
+
+// I-024 ja I-047: oskillaattorien taajuuskaistat ja porttien totuustaulut.
+void MainPanel::updateLiveDisplays()
+{
+    auto& meters = processorRef.uiMeters;
+    gateTables[0].update (juce::roundToInt (toRealValue (spec (Param::gateAType), state.getRawParameterValue (spec (Param::gateAType).id)->load())), meters.gateCombos[0]);
+    gateTables[1].update (juce::roundToInt (toRealValue (spec (Param::gateBType), state.getRawParameterValue (spec (Param::gateBType).id)->load())), meters.gateCombos[1]);
+
+    for (std::size_t i = 0; i < bandLow.size(); ++i)
+    {
+        const float low = meters.oscBandLow[i].exchange (AvaruusradioProcessor::UiMeters::noLow);
+        const float high = meters.oscBandHigh[i].exchange (0.0f);
+        auto* knob = oscKnobs[i];
+        if (high <= 0.0f || low > high)
+            continue;
+        const float l = std::log2 (juce::jmax (0.01f, low)), h = std::log2 (juce::jmax (0.01f, high));
+        // Kaista leviää heti ja kapenee pehmeästi.
+        bandLow[i]  = (l < bandLow[i] || bandHigh[i] == 0.0f)  ? l : bandLow[i]  + 0.12f * (l - bandLow[i]);
+        bandHigh[i] = (h > bandHigh[i] || bandHigh[i] == 0.0f) ? h : bandHigh[i] + 0.12f * (h - bandHigh[i]);
+
+        const bool lowRange = oscHasRangeSwitch (i) && state.getRawParameterValue (spec (oscRangeParams[i]).id)->load() < 0.5f;
+        const auto& active = activeSpec (spec (oscFreqParams[i]), lowRange);
+        auto position = [&active] (float log2Hz) { return toNormalised (active, juce::jlimit (active.minValue, active.maxValue, std::exp2 (log2Hz))); };
+        // Alle puolisävelaskeleen (1) liike ei ole kaista vaan piste: ei piirretä.
+        if (bandHigh[i] - bandLow[i] < 1.0f / 12.0f || Hints::level == Hints::off)
+            knob->setBand (-1.0f, -1.0f);
+        else
+            knob->setBand (position (bandLow[i]), position (bandHigh[i]));
+    }
 }
 
 void MainPanel::visibilityChanged()
@@ -799,7 +835,9 @@ void MainPanel::resized()
         auto titleRow = gatePanel.getLocalBounds().reduced (Panel::innerPadding, 0)
                              .withTrimmedTop (10).withHeight (Panel::titleHeight);
         titleRow.removeFromRight (22 + 4 + 22 + 8);
-        gateRateLabels[g].setBounds (titleRow.removeFromRight (90));
+        gateTables[g].setBounds (titleRow.removeFromRight (56));
+        titleRow.removeFromRight (4);
+        gateRateLabels[g].setBounds (titleRow.removeFromRight (56));
     }
     layoutSoloButton (3, shiftRegister, 8 * 15 + 10 + 86 + 6);   // bittien ja kellomittarin vasemmalle puolelle
 }
@@ -1246,6 +1284,7 @@ void MainPanel::timerCallback()
     }
     noteLed.setBrightness (meters.gate.load());
     driftScope.push (meters.driftX.load(), meters.driftY.load());
+    updateLiveDisplays();
 
     updateClockMeter();
     updateRoles();
@@ -2004,7 +2043,7 @@ void MainPanel::updateClockMeter()
         gateChanging[g] = hz != 0.0;   // < 0 = ei vielä dataa -> oletetaan vaihtuvaksi
         const juce::String gateText = hz < 0.0 ? juce::String()
                                     : hz == 0.0 ? juce::String ("STATIC")
-                                                : "OUT " + formatFrequency (static_cast<float> (hz));
+                                                : formatFrequency (static_cast<float> (hz));
         if (gateRateLabels[g].getText() != gateText)
             gateRateLabels[g].setText (gateText, juce::dontSendNotification);
     }
@@ -2450,7 +2489,8 @@ void MainPanel::paintChain (juce::Graphics& g)
         const auto to   = getLocalArea (&oscLeds[i + 1], oscLeds[i + 1].getLocalBounds()).toFloat();
 
         const float thickness = juce::jlimit (1.0f, 5.0f, 1.0f + octaves);   // 0–4 okt -> 1–5 px
-        const float startX = from.getRight() + 4.0f;
+        // Viiva alkaa virityslukon jälkeen, jotta kuvake ei jää sen alle.
+        const float startX = getLocalArea (lockToggles[i], lockToggles[i]->getLocalBounds()).toFloat().getRight() + 3.0f;
         const float endX = to.getX() - 4.0f;
         const float y = from.getCentreY();
 

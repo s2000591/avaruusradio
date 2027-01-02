@@ -147,21 +147,13 @@ Velocity, mod wheel and aftertouch are available as MOD sources.
 
 ## The top bar
 
-- **Preset menu, < >** – factory sounds; the arrows step through them.
+- **Preset menu, < >** – factory sounds in groups; the arrows step through them. *Keys* presets need notes: play the keyboard.
 - **SAVE / LOAD** – your own sounds as `.avr` files.
 - **HINTS FULL / SUBTLE / OFF** – how much the plugin guides you. FULL = tooltips, dimmed parts and highlights; SUBTLE = no tooltips; OFF = a plain panel.
 - **THEME** – colour theme. Remembered for you, not saved with the sound.
 - **?** – help: a short explanation on top of every panel. Click anywhere to close.
-- **SCOPE** – a floating oscilloscope (see below).
+- **FLOW** – the live signal path: lines with moving dots are in use right now, faint ones are off.
 - **MAIN / FLOW / GUIDE / ALL** – the main panel, the signal-flow picture, quick tips, and a plain list of every parameter.
-
-## The scope
-
-- Up to **four traces** (amber, green, blue, white), each with its own source or OFF: OUT L / OUT R (final output), OSC 1–6, GATE A / B, DAC, DRIFT X / Y, ENV 1 / 2, MOD 1 / 2, AUTOMATA.
-- **Time** sets the window, **TRIG** locks the picture to the first trace, **AUTO** zooms each trace to its own peak.
-- **X/Y**: trace 1 moves the dot sideways, trace 2 up and down. Try two oscillators (Lissajous figures), DRIFT X / DRIFT Y (the chaotic attractor) or OUT L / OUT R (stereo image: a diagonal line = mono).
-- **GLOW** (OFF / S / L): afterglow like a phosphor screen.
-- Drag the title bar to move it, the lower-right corner to resize. Position, size and settings are remembered.
 
 ## When something sounds wrong
 

@@ -8,7 +8,6 @@
 #include "AudioEngine.h"
 #include "KeyboardReceivers.h"
 #include "Presets.h"
-#include "ScopeBuffer.h"
 #include "Envelope.h"
 #include "Lfo.h"
 #include "RadioFx.h"   // kirjasto (s2000591/kirjasto): RX-efektit (v4 build 3)
@@ -63,6 +62,7 @@ public:
     int getCurrentProgram() override { return currentProgram; }
     void setCurrentProgram (int index) override;
     const juce::String getProgramName (int index) override;
+    juce::String getProgramCategory (int index) const;
     void changeProgramName (int, const juce::String&) override {}
 
     // --- Tila (parametrit tallentuvat DAW-projektiin) -----------------------
@@ -159,6 +159,7 @@ public:
         juce::String name;
         const char* data = nullptr;
         int size = 0;
+        juce::String category;   // ryhmä presettivalikossa (v4.1)
     };
     std::vector<EmbeddedPreset> embeddedPresets;   // täytetään konstruktorissa (ei äänisäikeessä)
 
@@ -181,6 +182,13 @@ public:
         // Oskillaattorit: todellinen taajuus (FM:n jälkeen) ja kantin tila (bitti i = osc i+1 ylhäällä).
         std::array<std::atomic<float>, numOscillators> oscFrequency {};
         std::atomic<int> oscHighBits { 0 };
+
+        // v4.1: taajuuden vaihteluväli edellisen UI-luvun jälkeen (I-024) ja porttien
+        // tuloyhdistelmien laskurit 00, 01, 10, 11 (I-047).
+        static constexpr float noLow = 1.0e9f;
+        std::array<std::atomic<float>, numOscillators> oscBandLow { noLow, noLow, noLow, noLow, noLow, noLow };
+        std::array<std::atomic<float>, numOscillators> oscBandHigh {};
+        std::array<std::array<std::atomic<std::uint32_t>, 4>, 2> gateCombos {};
 
         // Rekisterin kellon reunojen kokonaismäärä (UI laskee taajuuden, I-039).
         std::atomic<std::uint32_t> registerClockEdges { 0 };
@@ -224,9 +232,6 @@ public:
         float takeLimiterMinGain() noexcept { return limiterMinGain.exchange (1.0f); }
     };
     UiMeters uiMeters;
-
-    // Skoopin data (äänisäie -> UI, lukitukseton).
-    ScopeBuffer scope;
 
 private:
     // Piirtää oskillaattorin puskurin näytteisiin [startSample, endSample).
@@ -378,13 +383,8 @@ private:
     juce::Random trigRandom { 20261130 };
 
     double sampleRate = 44100.0;
-    // Äänisäikeen kopio skoopin kanavien lähteistä (luetaan kerran lohkossa;
-    // ScopeBuffer::off = kanava ei kirjoiteta) ja lohkon alkupaikka puskurissa.
-    std::array<int, ScopeBuffer::numChannels> scopeSources { ScopeBuffer::off, ScopeBuffer::off,
-                                                             ScopeBuffer::off, ScopeBuffer::off };
-    bool scopeActive = false;
-    std::uint32_t scopeBase = 0;
-    float scopeInternalValue (int source) const noexcept;   // moottorin sisäinen lähde (ei OUT)
+    std::array<int, 4> gateInputs {};   // A In 1, A In 2, B In 1, B In 2 (näyttöä varten)
+    void updateUiStatistics() noexcept;
 
     AudioEngine engine;        // L (ja mono); mittarit ja modulaatiolähteet luetaan tästä
     AudioEngine engineRight;   // R (stereo, v2): samat parametrit, Spread + Coupling

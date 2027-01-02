@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "FactoryPresetData.h"
+#include "FactoryPresetDataV4.h"
 
 #include <algorithm>
 #include <cmath>
@@ -21,18 +22,34 @@ AvaruusradioProcessor::AvaruusradioProcessor()
         jassert (normalisedValues[i] != nullptr);
     }
 
-    // Upotetut tehdaspresetit (factory-presets/*.avr) aakkosjärjestykseen.
-    for (int i = 0; i < FactoryPresetData::namedResourceListSize; ++i)
+    // Upotetut tehdaspresetit. Ensin vanhat (factory-presets/*.avr), sitten v4-sarja
+    // (factory-presets/v4/), jotta vanhojen numerot eivät muutu. v4-sarjan tiedostonimi on
+    // "Ryhmä - Nimi.avr"; ryhmä näkyy presettivalikossa.
+    const auto addPresets = [this] (int count, const char* const* list, auto getData, auto getName, bool grouped)
     {
-        const char* resource = FactoryPresetData::namedResourceList[i];
-        int size = 0;
-        const char* data = FactoryPresetData::getNamedResource (resource, size);
-        const juce::String fileName = FactoryPresetData::getNamedResourceOriginalFilename (resource);
-        if (data != nullptr && size > 0 && fileName.endsWithIgnoreCase (".avr"))
-            embeddedPresets.push_back ({ fileName.upToLastOccurrenceOf (".", false, false), data, size });
-    }
-    std::sort (embeddedPresets.begin(), embeddedPresets.end(),
-               [] (const EmbeddedPreset& a, const EmbeddedPreset& b) { return a.name.compareNatural (b.name) < 0; });
+        const auto first = static_cast<std::ptrdiff_t> (embeddedPresets.size());
+        for (int i = 0; i < count; ++i)
+        {
+            int size = 0;
+            const char* data = getData (list[i], size);
+            const juce::String fileName = getName (list[i]);
+            if (data == nullptr || size <= 0 || ! fileName.endsWithIgnoreCase (".avr"))
+                continue;
+            const auto stem = fileName.upToLastOccurrenceOf (".", false, false);
+            embeddedPresets.push_back ({ grouped ? stem.fromFirstOccurrenceOf (" - ", false, false) : stem, data, size,
+                                         grouped ? stem.upToFirstOccurrenceOf (" - ", false, false) : juce::String ("Originals") });
+        }
+        std::sort (embeddedPresets.begin() + first, embeddedPresets.end(),
+                   [] (const EmbeddedPreset& a, const EmbeddedPreset& b)
+                   {
+                       const int group = a.category.compareNatural (b.category);
+                       return group != 0 ? group < 0 : a.name.compareNatural (b.name) < 0;
+                   });
+    };
+    addPresets (FactoryPresetData::namedResourceListSize, FactoryPresetData::namedResourceList,
+                FactoryPresetData::getNamedResource, FactoryPresetData::getNamedResourceOriginalFilename, false);
+    addPresets (FactoryPresetDataV4::namedResourceListSize, FactoryPresetDataV4::namedResourceList,
+                FactoryPresetDataV4::getNamedResource, FactoryPresetDataV4::getNamedResourceOriginalFilename, true);
 
     // Morphin kulmanuotit (F1–B1) asettavat X/Y:n viestisäikeessä (v3 build 2).
     startTimerHz (30);
@@ -339,15 +356,9 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             }
         }
 
-    // Skoopin kanavien lähteet luetaan kerran lohkossa (skooppi kiinni -> ei kirjoiteta).
-    scopeActive = scope.enabled.load();
-    scopeBase = scope.writeCount.load (std::memory_order_relaxed);
-    for (int ch = 0; ch < ScopeBuffer::numChannels; ++ch)
-    {
-        const int src = scope.source[static_cast<std::size_t> (ch)].load();
-        scopeSources[static_cast<std::size_t> (ch)] = (scopeActive && src >= 0 && src < ScopeBuffer::numSources)
-                                                          ? src : ScopeBuffer::off;
-    }
+    // Porttien tulot kerran lohkossa (totuustaulun näyttöä varten, I-047).
+    gateInputs = { juce::roundToInt (paramValue (Param::gateAIn1)), juce::roundToInt (paramValue (Param::gateAIn2)),
+                   juce::roundToInt (paramValue (Param::gateBIn1)), juce::roundToInt (paramValue (Param::gateBIn2)) };
 
     // Gaten asetukset luetaan kerran lohkossa. Ajat ovat millisekunteja:
     // askel per näyte = 1 / (aika sekunteina * näytetaajuus).
@@ -376,22 +387,6 @@ void AvaruusradioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // NaN-vahti -> fade -> DC-esto -> limitteri -1 dBFS -> kova leikkuri ±1,0
     if (safetyChain.process (buffer))
         resetVoiceState(); // NaN/Inf löytyi: myös oma tilamme voi olla rikki
-
-    // Skooppi: OUT L/R lopullisesta lähdöstä (turvaketjun jälkeen); sisäiset lähteet
-    // kirjoitettiin jo renderVoicessa samoihin paikkoihin. Lopuksi lohko julkaistaan.
-    if (scopeActive)
-    {
-        for (int ch = 0; ch < ScopeBuffer::numChannels; ++ch)
-        {
-            const int src = scopeSources[static_cast<std::size_t> (ch)];
-            if (src != ScopeBuffer::out && src != ScopeBuffer::outRight)
-                continue;
-            const int bufferChannel = (src == ScopeBuffer::outRight && buffer.getNumChannels() > 1) ? 1 : 0;
-            for (int i = 0; i < numSamples; ++i)
-                scope.write (ch, scopeBase + static_cast<std::uint32_t> (i), buffer.getSample (bufferChannel, i));
-        }
-        scope.commit (static_cast<std::uint32_t> (numSamples));
-    }
 
     // --- Tila käyttöliittymän LEDeille (lukitukseton, ks. UiMeters) -----------
     uiMeters.gate.store (keysMode ? receivers.level() : gate);
@@ -502,20 +497,6 @@ void AvaruusradioProcessor::renderVoice (juce::AudioBuffer<float>& buffer,
         // Stereo: L ensin, R sen jälkeen (Coupling lukee L:n tämän näytteen lähdöt).
         const float engineSample = engine.renderSample();
         const float engineSampleRight = engineRight.renderSample();
-
-        // Skooppi: moottorin sisäiset lähteet näyte kerrallaan (OUT kirjoitetaan
-        // vasta turvaketjun jälkeen processBlockissa).
-        // (-1 = skooppi kiinni: ei mitään. Aiemmin ehto "!= out" päästi -1:n läpi
-        // ja luki oskillaattoria -2 -> kaatuminen käynnistyksessä, 21.11.2026.)
-        if (scopeActive)
-        {
-            for (int ch = 0; ch < ScopeBuffer::numChannels; ++ch)
-            {
-                const int src = scopeSources[static_cast<std::size_t> (ch)];
-                if (src > ScopeBuffer::out && src != ScopeBuffer::outRight)
-                    scope.write (ch, scopeBase + static_cast<std::uint32_t> (i), scopeInternalValue (src));
-            }
-        }
 
         const float gain = gate * volume * maxAmplitude;
         float sample = engineSample * gain;
@@ -639,6 +620,13 @@ const juce::String AvaruusradioProcessor::getProgramName (int index)
     if (index < static_cast<int> (factoryPresets.size()))
         return factoryPresets[static_cast<std::size_t> (index)].name;
     return embeddedPresets[static_cast<std::size_t> (index) - factoryPresets.size()].name;
+}
+
+juce::String AvaruusradioProcessor::getProgramCategory (int index) const
+{
+    const int embedded = index - static_cast<int> (factoryPresets.size());
+    return embedded < 0 || embedded >= static_cast<int> (embeddedPresets.size())
+               ? juce::String ("Originals") : embeddedPresets[static_cast<std::size_t> (embedded)].category;
 }
 
 void AvaruusradioProcessor::setCurrentProgram (int index)
@@ -1214,35 +1202,6 @@ void AvaruusradioProcessor::updateTriggerPanel (double controlSeconds) noexcept
     }
 }
 
-float AvaruusradioProcessor::scopeInternalValue (int source) const noexcept
-{
-    // Skoopin sisäiset lähteet (L-kanavan moottori). Drift, envelopet, MOD ja
-    // AUTOMATA päivittyvät ohjausnopeudella; skooppi näyttää ne portaina.
-    switch (source)
-    {
-        case ScopeBuffer::gateA:    return engine.getGateOutput (0);
-        case ScopeBuffer::gateB:    return engine.getGateOutput (1);
-        case ScopeBuffer::dac:      return engine.getDacOutput();
-        case ScopeBuffer::driftX:   return engine.getDriftX();
-        case ScopeBuffer::driftY:   return engine.getDriftY();
-        case ScopeBuffer::env1:     return envelopeOutput (0);
-        case ScopeBuffer::env2:     return envelopeOutput (1);
-        case ScopeBuffer::env3:     return envelopeOutput (2);
-        case ScopeBuffer::env4:     return envelopeOutput (3);
-        case ScopeBuffer::lfo1X:    return lfoOut[0].x;
-        case ScopeBuffer::lfo1Y:    return lfoOut[0].y;
-        case ScopeBuffer::lfo2X:    return lfoOut[1].x;
-        case ScopeBuffer::lfo2Y:    return lfoOut[1].y;
-        case ScopeBuffer::mod1:     return modSmoothed[0];
-        case ScopeBuffer::mod2:     return modSmoothed[1];
-        case ScopeBuffer::automata: return flexDensity;
-        default: break;
-    }
-    if (source >= ScopeBuffer::osc1 && source <= ScopeBuffer::osc6)
-        return engine.getOscillatorOutput (source - ScopeBuffer::osc1);
-    return 0.0f;
-}
-
 float AvaruusradioProcessor::sampleHoldSourceValue (int source) noexcept
 {
     switch (source)
@@ -1415,8 +1374,30 @@ void AvaruusradioProcessor::updateRegisterClockAndBit (double controlSeconds) no
     regBitPrevious = bitHigh;
 }
 
+// Näyttöjen tilastot ohjausnopeudella (v4.1): eivät vaikuta ääneen.
+void AvaruusradioProcessor::updateUiStatistics() noexcept
+{
+    // I-024: kuinka laajalla alueella FM, takaisinkytkentä ja Drift heittelevät taajuuksia.
+    for (std::size_t i = 0; i < uiMeters.oscBandLow.size(); ++i)
+    {
+        const float hz = std::abs (engine.getOscillatorFrequency (static_cast<int> (i)));
+        if (hz < uiMeters.oscBandLow[i].load (std::memory_order_relaxed))
+            uiMeters.oscBandLow[i].store (hz, std::memory_order_relaxed);
+        if (hz > uiMeters.oscBandHigh[i].load (std::memory_order_relaxed))
+            uiMeters.oscBandHigh[i].store (hz, std::memory_order_relaxed);
+    }
+    // I-047: kuinka usein kukin tulojen yhdistelmä (00, 01, 10, 11) esiintyy.
+    for (std::size_t g = 0; g < 2; ++g)
+    {
+        const int in1 = engine.getOscillatorOutput (juce::jlimit (0, 5, gateInputs[2 * g])) > 0.0f ? 1 : 0;
+        const int in2 = engine.getOscillatorOutput (juce::jlimit (0, 5, gateInputs[2 * g + 1])) > 0.0f ? 1 : 0;
+        uiMeters.gateCombos[g][static_cast<std::size_t> (2 * in1 + in2)].fetch_add (1, std::memory_order_relaxed);
+    }
+}
+
 void AvaruusradioProcessor::updateModulation() noexcept
 {
+    updateUiStatistics();
     previousModOffset = modOffset;
     modOffset.fill (0.0f);
 

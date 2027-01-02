@@ -5,7 +5,6 @@
 #include "MainPanel.h"
 #include "MixerPage.h"
 #include "UiComponents.h"
-#include "ScopeView.h"
 #include "FlowDiagram.h"
 #include "GuidePage.h"
 
@@ -31,6 +30,10 @@ public:
 
     void paint (juce::Graphics& g) override;
     void resized() override;
+
+   #if AVARUUSRADIO_DEV_TOOLS
+    void restorePreset (const juce::String& name);   // palauttaa poistetun presetin valikkoon
+   #endif
 
 private:
     void timerCallback() override;
@@ -76,7 +79,7 @@ private:
     juce::TextButton mixerTabButton { "MIXER" };   // v3 (I-099)
     juce::TextButton allTabButton { "ALL" };
     juce::TextButton flowTabButton { "FLOW" };
-    FlowDiagram flowDiagram;   // signaalikaavio (M-34)
+    FlowDiagram flowDiagram { processorRef };   // signaalikaavio (M-34)
     juce::TextButton guideTabButton { "GUIDE" };
     GuidePage guidePage;       // vinkit (M-34)
 
@@ -91,11 +94,15 @@ private:
     juce::TextButton tipsButton { "HINTS FULL" };
     juce::TextButton helpButton { "?" };   // help-tila: selitysruudut paneelien päälle
 
-    // Yksinkertainen skooppi (M-34): leijuu pääsivun päällä, SCOPE avaa/sulkee.
-    juce::TextButton scopeButton { "SCOPE" };
-    std::unique_ptr<ScopeView> scopeView;
-    void setScopeVisible (bool visible);
-    void saveScopeSettings();
+    void fillPresetMenu();
+    juce::StringArray deletedPresets;   // kehitysversio: valikosta poistetut tehdaspresetit
+   #if AVARUUSRADIO_DEV_TOOLS
+    juce::TextButton deleteButton { "DELETE" };
+    juce::TextButton deleteMenuButton { juce::CharPointer_UTF8 ("\xe2\x96\xbe") };
+    void deleteCurrentPreset();
+    void showDeleteMenu();
+    void storeDeletedPresets();
+   #endif
 
     // Käyttäjäkohtaiset asetukset (ei tallennu presettiin/projektiin):
     // %APPDATA%\Avaruusradio\Avaruusradio.settings

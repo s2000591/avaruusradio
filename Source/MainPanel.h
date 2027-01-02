@@ -414,6 +414,9 @@ private:
     };
     std::array<EdgeRate, 2> gateRates;
     std::array<juce::Label, 2> gateRateLabels;
+    std::array<GateTable, 2> gateTables;                    // I-047
+    std::array<float, 6> bandLow {}, bandHigh {};           // I-024: pehmennetyt kaistat (log2 Hz)
+    void updateLiveDisplays();
     std::array<bool, 2> gateChanging { true, true };
 
     // Tuner-mittari: näkyy, kun filtteri leikkaa suurimman osan äänestä.

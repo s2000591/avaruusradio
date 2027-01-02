@@ -34,10 +34,15 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     content.addAndMakeVisible (titleLabel);
 
     // Versio otsikon perään (CMakeLists.txt:n project VERSION). Debug = "dev".
+   #if AVARUUSRADIO_DEV_TOOLS
+    #define AVARUUSRADIO_VERSION_TAIL " dev"
+   #else
+    #define AVARUUSRADIO_VERSION_TAIL ""
+   #endif
    #if JUCE_DEBUG
     versionLabel.setText ("v" JucePlugin_VersionString " dev", juce::dontSendNotification);
    #else
-    versionLabel.setText ("v" JucePlugin_VersionString, juce::dontSendNotification);
+    versionLabel.setText ("v" JucePlugin_VersionString AVARUUSRADIO_VERSION_TAIL, juce::dontSendNotification);
    #endif
     versionLabel.setFont (juce::FontOptions (11.0f));
     versionLabel.setColour (juce::Label::textColourId, UiTheme::muted);
@@ -45,10 +50,6 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     versionLabel.setTooltip ("Version. 2.x = version 2 (development), 1.x = version 1");
     content.addAndMakeVisible (versionLabel);
 
-    // ComboBoxin id:t alkavat 1:stä (0 = "ei valintaa"), presettien indeksit 0:sta.
-    for (int i = 0; i < processorRef.getNumPrograms(); ++i)
-        presetBox.addItem (processorRef.getProgramName (i), i + 1);
-    presetBox.setSelectedId (processorRef.getCurrentProgram() + 1, juce::dontSendNotification);
     presetBox.onChange = [this]
     {
         const int index = presetBox.getSelectedId() - 1;
@@ -57,6 +58,16 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     };
     content.addAndMakeVisible (presetBox);
     content.addAndMakeVisible (presetStep);
+
+   #if AVARUUSRADIO_DEV_TOOLS
+    deleteButton.setTooltip ("Development build: drops this factory preset from the menu and loads the next one. "
+                             "Nothing is lost: the small arrow undoes it, restores all or copies the list.");
+    deleteButton.onClick = [this] { deleteCurrentPreset(); };
+    deleteMenuButton.setTooltip ("Deleted presets: undo, restore all, copy the list");
+    deleteMenuButton.onClick = [this] { showDeleteMenu(); };
+    content.addAndMakeVisible (deleteButton);
+    content.addAndMakeVisible (deleteMenuButton);
+   #endif
 
     // Presetin tallennus ja lataus tiedostoon (I-032).
     saveButton.onClick = [this] { savePresetFile(); };
@@ -73,6 +84,9 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     options.folderName          = "Avaruusradio";
     options.osxLibrarySubFolder = "Application Support";
     settings.setStorageParameters (options);
+    deletedPresets.addLines (settings.getUserSettings()->getValue ("deletedPresets"));
+    deletedPresets.removeEmptyStrings();
+    fillPresetMenu();
 
     tipsButton.setTooltip ("How much the plugin guides you. FULL = tips like this one, dimmed parts and highlights. "
                            "SUBTLE = dimmed parts and highlights, no tips. OFF = a plain panel. Click to change.");
@@ -98,33 +112,6 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
         setHintsLevel (user->getIntValue ("hintsLevel", fallback));
     }
 
-    // Skooppi: asetukset käyttäjän asetuksista (ei presettiin).
-    scopeView = std::make_unique<ScopeView> (processorRef.scope, [this] { return processorRef.getSampleRate(); });
-    auto* user = settings.getUserSettings();
-    // Käyrä 1 käyttää v1:n avainta "scopeSource"; käyrät 2–4 oletuksena OFF.
-    scopeView->setSettings ({ user->getIntValue ("scopeSource", ScopeBuffer::out),
-                              user->getIntValue ("scopeSource2", ScopeBuffer::off),
-                              user->getIntValue ("scopeSource3", ScopeBuffer::off),
-                              user->getIntValue ("scopeSource4", ScopeBuffer::off) },
-                            user->getIntValue ("scopeTimeMs", 20),
-                            user->getBoolValue ("scopeTrigger", true),
-                            user->getBoolValue ("scopeAuto", true));
-    scopeView->setDisplay (user->getBoolValue ("scopeXY", false), user->getIntValue ("scopeGlow", 0));
-    scopeView->onSettingsChanged = [this] { saveScopeSettings(); };
-    scopeView->onClose = [this] { setScopeVisible (false); };
-    scopeView->onBoundsChanged = [this]
-    {
-        // Paikka ja koko muistetaan (vain kun ikkuna on auki: ei alkuasettelun nollakokoa).
-        if (scopeView->isVisible() && scopeView->getWidth() > 0)
-            if (auto* u = settings.getUserSettings())
-                u->setValue ("scopeBounds", scopeView->getBounds().toString());
-    };
-    content.addChildComponent (*scopeView);
-
-    scopeButton.setClickingTogglesState (true);
-    scopeButton.setTooltip ("Open or close the scope");
-    scopeButton.onClick = [this] { setScopeVisible (scopeButton.getToggleState()); };
-    content.addAndMakeVisible (scopeButton);
 
     limitLabel.setText ("LIMIT", juce::dontSendNotification);
     limitLabel.setFont (juce::FontOptions (11.0f).withKerningFactor (0.12f));
@@ -172,10 +159,6 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
                                    UiTheme::baseWidth * 2, UiTheme::baseHeight * 2);
     }
     setSize (UiTheme::baseWidth, UiTheme::baseHeight);
-
-    // Skooppi auki, jos se jäi auki edellisellä kerralla.
-    if (settings.getUserSettings()->getBoolValue ("scopeOpen", false))
-        setScopeVisible (true);
 
     // Käyttäjän teema (asetus, ei presetti).
     UiTheme::setTheme (settings.getUserSettings()->getValue ("theme", "RADIO"));
@@ -242,19 +225,26 @@ void AvaruusradioEditor::layoutContent()
     titleLabel.setBounds (name.removeFromLeft (168));
     versionLabel.setBounds (name.removeFromLeft (60).withTrimmedBottom (1));
     header.removeFromLeft (8);
+   #if AVARUUSRADIO_DEV_TOOLS
     presetBox.setBounds (header.removeFromLeft (200).reduced (0, 3));
+   #else
+    presetBox.setBounds (header.removeFromLeft (270).reduced (0, 3));
+   #endif
     header.removeFromLeft (4);
     presetStep.setBounds (header.removeFromLeft (40).reduced (0, 4));
+   #if AVARUUSRADIO_DEV_TOOLS
+    header.removeFromLeft (4);
+    deleteButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    deleteMenuButton.setBounds (header.removeFromLeft (20).reduced (0, 4));
+   #endif
     header.removeFromLeft (8);
     saveButton.setBounds (header.removeFromLeft (48).reduced (0, 4));
     header.removeFromLeft (4);
     loadButton.setBounds (header.removeFromLeft (48).reduced (0, 4));
     header.removeFromLeft (4);
-    tipsButton.setBounds (header.removeFromLeft (90).reduced (0, 4));
+    tipsButton.setBounds (header.removeFromLeft (88).reduced (0, 4));
     header.removeFromLeft (4);
     helpButton.setBounds (header.removeFromLeft (26).reduced (0, 4));
-    header.removeFromLeft (4);
-    scopeButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
     header.removeFromLeft (4);
     themeButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
 
@@ -339,8 +329,6 @@ void AvaruusradioEditor::showTab (Tab tab)
     flowDiagram.setVisible (tab == Tab::flow);
     guidePage.setVisible (tab == Tab::guide);
     genericEditor.setVisible (tab == Tab::all);
-    if (scopeView != nullptr && scopeView->isVisible())
-        scopeView->toFront (false);   // skooppi pysyy päällimmäisenä
 }
 
 void AvaruusradioEditor::timerCallback()
@@ -368,10 +356,112 @@ void AvaruusradioEditor::timerCallback()
     else
     {
         const int id = processorRef.getCurrentProgram() + 1;
-        if (presetBox.getSelectedId() != id)
-            presetBox.setSelectedId (id, juce::dontSendNotification);
+        if (presetBox.indexOfItemId (id) >= 0)
+        {
+            if (presetBox.getSelectedId() != id)
+                presetBox.setSelectedId (id, juce::dontSendNotification);
+        }
+        else if (const auto name = processorRef.getProgramName (id - 1); presetBox.getText() != name)
+            presetBox.setText (name, juce::dontSendNotification);   // poistettu valikosta, mutta soi vielä
     }
 }
+
+// Presettivalikko ryhmittäin (v4.1): INIT ylimpänä, sitten alavalikko jokaiselle ryhmälle.
+// Kehitysversiossa poistetuiksi merkityt jäävät pois. ComboBoxin id = presetin numero + 1.
+void AvaruusradioEditor::fillPresetMenu()
+{
+    const int selected = processorRef.getCurrentProgram() + 1;
+    presetBox.clear (juce::dontSendNotification);
+    auto* menu = presetBox.getRootMenu();
+    menu->addItem (1, processorRef.getProgramName (0));
+    menu->addSeparator();
+
+    juce::StringArray categories;
+    for (int i = 1; i < processorRef.getNumPrograms(); ++i)
+        categories.addIfNotAlreadyThere (processorRef.getProgramCategory (i));
+    for (const auto& category : categories)
+    {
+        juce::PopupMenu group;
+        int count = 0;
+        for (int i = 1; i < processorRef.getNumPrograms(); ++i)
+        {
+            if (processorRef.getProgramCategory (i) != category || deletedPresets.contains (processorRef.getProgramName (i)))
+                continue;
+            group.addItem (i + 1, processorRef.getProgramName (i));
+            if (++count % 30 == 0)
+                group.addColumnBreak();
+        }
+        if (count > 0)
+            menu->addSubMenu (category + "  (" + juce::String (count) + ")", group);
+    }
+    presetBox.setSelectedId (selected, juce::dontSendNotification);
+}
+
+#if AVARUUSRADIO_DEV_TOOLS
+// Kehitysversion karsinta: poistettu preset katoaa valikosta ja seuraava latautuu.
+// Lista on käyttäjän asetuksissa ja tekstitiedostona, josta se viedään julkaisuun.
+void AvaruusradioEditor::deleteCurrentPreset()
+{
+    const int index = processorRef.getCurrentProgram();
+    if (index <= 0 || processorRef.userPresetName.isNotEmpty())
+        return;   // INIT ja käyttäjän omat tiedostot eivät ole tehdaspresettejä
+
+    const auto name = processorRef.getProgramName (index);
+    const int position = presetBox.indexOfItemId (index + 1);
+    if (position < 0 || deletedPresets.contains (name))
+        return;
+    deletedPresets.add (name);
+    fillPresetMenu();
+    storeDeletedPresets();
+    // Samalla paikalla on nyt seuraava preset (viimeisen jälkeen edellinen).
+    presetBox.setSelectedItemIndex (juce::jmin (position, presetBox.getNumItems() - 1), juce::sendNotificationSync);
+}
+
+void AvaruusradioEditor::restorePreset (const juce::String& name)
+{
+    deletedPresets.removeString (name);
+    fillPresetMenu();
+    storeDeletedPresets();
+    for (int i = 0; i < processorRef.getNumPrograms(); ++i)
+        if (processorRef.getProgramName (i) == name)
+            presetBox.setSelectedId (i + 1, juce::sendNotificationSync);
+}
+
+void AvaruusradioEditor::showDeleteMenu()
+{
+    juce::PopupMenu menu;
+    const bool any = ! deletedPresets.isEmpty();
+    menu.addSectionHeader (juce::String (presetBox.getNumItems() - 1) + " kept, " + juce::String (deletedPresets.size()) + " deleted");
+    menu.addItem (any ? "Undo: " + deletedPresets[deletedPresets.size() - 1] : juce::String ("Undo"), any, false,
+                  [this] { restorePreset (deletedPresets[deletedPresets.size() - 1]); });
+    juce::PopupMenu all;
+    for (const auto& name : deletedPresets)
+        all.addItem (name, [this, name] { restorePreset (name); });
+    menu.addSubMenu ("Restore one", all, any);
+    menu.addItem ("Restore all", any, false, [this]
+    {
+        deletedPresets.clear();
+        fillPresetMenu();
+        storeDeletedPresets();
+    });
+    menu.addSeparator();
+    menu.addItem ("Copy the list of deleted presets", any, false,
+                  [this] { juce::SystemClipboard::copyTextToClipboard (deletedPresets.joinIntoString ("\n")); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&deleteMenuButton));
+}
+
+void AvaruusradioEditor::storeDeletedPresets()
+{
+    if (auto* user = settings.getUserSettings())
+    {
+        user->setValue ("deletedPresets", deletedPresets.joinIntoString ("\n"));
+        settings.saveIfNeeded();
+    }
+    const auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Avaruusradio");
+    if (folder.createDirectory().wasOk())
+        folder.getChildFile ("deleted-presets.txt").replaceWithText (deletedPresets.joinIntoString ("\n") + "\n");
+}
+#endif
 
 void AvaruusradioEditor::setHintsLevel (int level)
 {
@@ -387,44 +477,4 @@ void AvaruusradioEditor::setHintsLevel (int level)
 
     if (auto* user = settings.getUserSettings())
         user->setValue ("hintsLevel", Hints::level);
-}
-
-void AvaruusradioEditor::setScopeVisible (bool visible)
-{
-    // Ensimmäisellä avauksella tallennettu paikka ja koko; jos sitä ei ole (tai se ei
-    // mahdu pääsivulle), oletuspaikka pääsivun oikeaan alakulmaan (Feedback B:n päälle).
-    if (visible && scopeView->getWidth() == 0)
-    {
-        auto bounds = juce::Rectangle<int>::fromString (settings.getUserSettings()->getValue ("scopeBounds"));
-        const auto page = content.getLocalBounds();
-        if (bounds.getWidth() < ScopeView::minWidth || bounds.getHeight() < ScopeView::minHeight
-            || ! page.contains (bounds))
-            bounds = { UiTheme::baseWidth - UiTheme::padding - 140 - 12 - ScopeView::defaultWidth,
-                       UiTheme::baseHeight - UiTheme::padding - ScopeView::defaultHeight,
-                       ScopeView::defaultWidth, ScopeView::defaultHeight };
-        scopeView->setBounds (bounds);
-    }
-
-    scopeView->setVisible (visible);
-    if (visible)
-        scopeView->toFront (false);
-    scopeButton.setToggleState (visible, juce::dontSendNotification);
-
-    if (auto* user = settings.getUserSettings())
-        user->setValue ("scopeOpen", visible);
-}
-
-void AvaruusradioEditor::saveScopeSettings()
-{
-    if (auto* user = settings.getUserSettings())
-    {
-        user->setValue ("scopeSource", scopeView->getSource (0));
-        for (int t = 1; t < ScopeView::numTraces; ++t)
-            user->setValue ("scopeSource" + juce::String (t + 1), scopeView->getSource (t));
-        user->setValue ("scopeTimeMs", scopeView->getTimeMs());
-        user->setValue ("scopeTrigger", scopeView->getTrigger());
-        user->setValue ("scopeAuto", scopeView->getAutoScale());
-        user->setValue ("scopeXY", scopeView->getXyMode());
-        user->setValue ("scopeGlow", scopeView->getGlow());
-    }
 }

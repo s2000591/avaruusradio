@@ -339,13 +339,15 @@ inline const std::vector<GuideSection>& guideSections()
             "S (solo) and M (mute) are listening tools and are not saved." } },
         { "READING THE PANEL", {
             "A dimmed panel or knob is not heard right now. Hover it to see why.",
-            "Gate title: OUT ... Hz shows how fast the gate output changes. STATIC means it never "
+            "Gate title: ... Hz shows how fast the gate output changes. STATIC means it never "
             "changes, so it makes no sound.",
             "Register title: CLOCK ... Hz and the 8 bit LEDs. Bits that don't move = no sound from the DAC.",
             "Tuner title: CUT -nn dB means the filter removes most of the sound.",
             "LIMIT lights when the safety limiter is working.",
-            "S (solo) and M (mute) pulse while on.",
-            "SCOPE shows the output or any internal signal." } },
+            "The wide band around an oscillator knob shows how far FM, feedback and Drift are throwing its pitch right now.",
+            "The four boxes on a gate are its live truth table: filled = output 1, and the bar shows how often that input pair occurs.",
+            "FLOW shows which routes are in use right now, and what each modulator moves.",
+            "S (solo) and M (mute) pulse while on." } },
         { "WHEN SOMETHING SOUNDS WRONG", {
             "Clicks or snapping -> switch to CLEAN. In RAW, slow gates and DAC steps click. "
             "On the register, Slew also helps.",

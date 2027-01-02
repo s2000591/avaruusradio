@@ -216,6 +216,18 @@ private:
 // Tuplaklikkaus palauttaa oletusarvon. Testikorostettu nuppi (DevTestFocus.h)
 // saa meripihkaisen kehyksen.
 // -----------------------------------------------------------------------------
+// I-047: portin elävä totuustaulu. Toimii myös äänitaajuuksilla, joilla LEDit vain palaisivat.
+class GateTable final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    void update (int newType, const std::array<std::atomic<std::uint32_t>, 4>& counters);
+    void paint (juce::Graphics&) override;
+private:
+    std::array<std::uint32_t, 4> previous {};
+    std::array<float, 4> share {};
+    int type = 0;
+};
+
 class Knob final : public juce::Component
 {
 public:
@@ -241,6 +253,9 @@ public:
     // Modulaatio (v2): moduloitu asento 0–1 (vihreä kaari nupin asennosta
     // tähän + piste). Negatiivinen = ei modulaatiota.
     void setModulation (float modulatedNormalised);
+
+    // I-024: taajuuskaista asentoina 0–1 (negatiivinen = ei kaistaa).
+    void setBand (float low, float high);
 
     int getDialSize() const        { return knobSize; }
     bool hasInfoRow() const        { return hasInfo; }

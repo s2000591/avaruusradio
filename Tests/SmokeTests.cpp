@@ -15,6 +15,7 @@
 #include "../Source/UiTheme.h"
 #include "../Source/MixerPage.h"
 #include "../Source/ModPicker.h"
+#include "../Source/PluginEditor.h"
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
 
@@ -183,6 +184,109 @@ int main (int argc, char* argv[])
     std::unique_ptr<juce::AudioProcessor> processor (createPluginFilter());
     processor->setPlayConfigDetails (0, 2, 48000.0, 512);
     processor->prepareToPlay (48000.0, 512);
+
+    // "--make spec.txt kansio": tekee .avr-presetit tools/make_presets.py:n kirjoittamasta
+    // tekstistä (todelliset arvot, valinnat nimillä). "--render kansio sekunnit [alku]": raaka stereo-float 48 kHz jokaisesta.
+    if (argc > 3 && juce::String (argv[1]) == "--make")
+    {
+        juce::File folder { juce::String (argv[3]) };
+        folder.createDirectory();
+        std::unique_ptr<juce::AudioProcessor> plugin;
+        juce::String presetName;
+        auto proc = [&]() -> AvaruusradioProcessor& { return dynamic_cast<AvaruusradioProcessor&> (*plugin); };
+        int line = 0, made = 0;
+        auto findParam = [] (const juce::String& id)
+        {
+            for (std::size_t i = 0; i < paramTable.size(); ++i)
+                if (id == paramTable[i].id)
+                    return static_cast<Param> (i);
+            return Param::count;
+        };
+        for (const auto& raw : juce::StringArray::fromLines (juce::File (juce::String (argv[2])).loadFileAsString()))
+        {
+            ++line;
+            const auto text = raw.trim();
+            if (text.isEmpty())
+                continue;
+            if (text.startsWith ("@"))
+            {
+                plugin.reset (createPluginFilter());
+                presetName = text.substring (1);
+            }
+            else if (text.startsWith ("corner "))
+                proc().storeSnapshot (text.getTrailingIntValue());
+            else if (text == "end")
+            {
+                proc().userPresetName = presetName.fromFirstOccurrenceOf (" - ", false, false);
+                auto xml = proc().createStateXml (false);
+                const auto file = folder.getChildFile (presetName + ".avr");
+                check (xml != nullptr && xml->writeTo (file), "write " + presetName);
+                ++made;
+            }
+            else
+            {
+                const Param param = findParam (text.upToFirstOccurrenceOf ("=", false, false).trim());
+                const auto value = text.fromFirstOccurrenceOf ("=", false, false).trim();
+                if (param == Param::count)
+                {
+                    check (false, "line " + juce::String (line) + " unknown " + text);
+                    continue;
+                }
+                const auto& s = spec (param);
+                float number = value.getFloatValue();
+                if (s.choices != nullptr)   // valinta aina nimellä ("8" = pituus 8, ei järjestysnumero)
+                {
+                    const int index = juce::StringArray::fromTokens (s.choices, "|", "").indexOf (value);
+                    check (index >= 0, "line " + juce::String (line) + " unknown choice " + text);
+                    number = static_cast<float> (index);
+                }
+                const Param range = rangeParamFor (param);
+                const bool low = range != Param::count && proc().apvts.getParameter (spec (range).id)->getValue() < 0.5f;
+                const auto& active = activeSpec (s, low);
+                check (number >= active.minValue - 0.001f && number <= active.maxValue + 0.001f, "line " + juce::String (line) + " range " + presetName + " " + text);
+                proc().apvts.getParameter (s.id)->setValueNotifyingHost (toNormalised (active, number));
+            }
+        }
+        std::cout << made << " presets" << std::endl;
+        return failures == 0 ? 0 : 1;
+    }
+    if (argc > 3 && juce::String (argv[1]) == "--render")
+    {
+        juce::File folder { juce::String (argv[2]) };
+        folder.createDirectory();
+        const int blocks = static_cast<int> (juce::String (argv[3]).getDoubleValue() * 48000.0 / 512.0);
+        for (int i = argc > 4 ? juce::String (argv[4]).getIntValue() : 0; i < processor->getNumPrograms(); ++i)
+        {
+            std::unique_ptr<juce::AudioProcessor> fresh (createPluginFilter());
+            fresh->setPlayConfigDetails (0, 2, 48000.0, 512);
+            fresh->prepareToPlay (48000.0, 512);
+            fresh->setCurrentProgram (i);
+            const auto name = fresh->getProgramName (i);
+            auto file = folder.getChildFile (juce::String (i).paddedLeft ('0', 3) + " " + name.replaceCharacters ("/:?*", "----") + ".f32");
+            file.deleteFile();
+            std::unique_ptr<juce::OutputStream> stream = file.createOutputStream();
+            juce::AudioBuffer<float> buffer (2, 512);
+            static constexpr int notes[] { 45, 52, 57, 60, 64, 48, 55, 59 };
+            for (int b = 0; b < blocks; ++b)
+            {
+                // Hidas sointukulku, jotta KEYS- ja GATE-presetit soivat.
+                juce::MidiBuffer midi;
+                const int phrase = b / 180, inPhrase = b % 180;
+                for (int n = 0; n < 3; ++n)
+                {
+                    const int note = notes[(phrase * 3 + n) % 8];
+                    if (inPhrase == 4 + 10 * n) midi.addEvent (juce::MidiMessage::noteOn (1, note, 0.8f), 0);
+                    if (inPhrase == 150)        midi.addEvent (juce::MidiMessage::noteOff (1, note), 0);
+                }
+                buffer.clear();
+                fresh->processBlock (buffer, midi);
+                for (int n = 0; n < 512; ++n)
+                    for (int c = 0; c < 2; ++c)
+                        stream->writeFloat (buffer.getSample (c, n));
+            }
+        }
+        return 0;
+    }
 
     // Vertailu versioiden välillä: "--hash" tulostaa jokaisen tehdaspresetin äänen
     // tarkistussumman. Sama luku kahdessa versiossa = ääni bitilleen sama.
@@ -828,6 +932,60 @@ int main (int argc, char* argv[])
             }
             UiTheme::setTheme ("RADIO");
             juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        }
+        // v4.1: elävät näytöt. Ääni ja ajastimet käyvät vuorotellen kuten DAWissa.
+        // argv[6] = pilkuilla erotetut presettien numerot, joista otetaan MAIN- ja FLOW-kuvat.
+        if (argc > 6)
+        {
+            auto press = [&] (const juce::String& name)
+            {
+                std::function<bool (juce::Component&)> find = [&] (juce::Component& c)
+                {
+                    if (auto* b = dynamic_cast<juce::TextButton*> (&c); b != nullptr && b->getButtonText() == name && b->onClick)
+                    {
+                        b->setToggleState (true, juce::dontSendNotification);
+                        b->onClick();
+                        return true;
+                    }
+                    for (auto* child : c.getChildren())
+                        if (find (*child))
+                            return true;
+                    return false;
+                };
+                check (find (*editor), "button " + name);
+            };
+            for (const auto& number : juce::StringArray::fromTokens (juce::String (argv[6]), ",", ""))
+            {
+                processor->setCurrentProgram (number.getIntValue());
+                for (const juce::String tab : { "MAIN", "FLOW" })
+                {
+                    press (tab);
+                    for (int i = 0; i < 25; ++i)
+                    {
+                        run (*processor, 0.04);
+                        juce::MessageManager::getInstance()->runDispatchLoopUntil (35);
+                    }
+                    const auto file3 = juce::File (juce::String (argv[4])).getChildFile (tab + "_" + number + ".png");
+                    file3.deleteFile();
+                    juce::FileOutputStream out3 (file3);
+                    juce::PNGImageFormat().writeImageToStream (editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.5f), out3);
+                }
+            }
+           #if AVARUUSRADIO_DEV_TOOLS
+            // DELETE: preset katoaa valikosta, seuraava latautuu, ohjelmien määrä ei muutu.
+            press ("MAIN");
+            processor->setCurrentProgram (20);
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+            const int programs = processor->getNumPrograms();
+            press ("DELETE");
+            check (processor->getNumPrograms() == programs && processor->getCurrentProgram() != 20, "DELETE moves on, now "
+                   + processor->getProgramName (processor->getCurrentProgram()));
+            // Palautus: testi ei jätä jälkeä käyttäjän asetuksiin.
+            if (auto* window = dynamic_cast<AvaruusradioEditor*> (editor))
+                window->restorePreset (processor->getProgramName (20));
+            check (processor->getCurrentProgram() == 20, "UNDO restores the deleted preset");
+           #endif
+            press ("MAIN");
         }
         if (argc > 2)
         {

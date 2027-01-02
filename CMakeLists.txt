@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 3.22)
 
-project(Avaruusradio VERSION 4.1.0 LANGUAGES C CXX)   # haara v4 = versio 4 (kehitys); v3 = versio 3; main = versio 2
+project(Avaruusradio VERSION 4.2.0 LANGUAGES C CXX)   # haara v4 = versio 4 (kehitys); v3 = versio 3; main = versio 2
 
 # JUCE 8 requires C++17; we use C++20 for nicer language features.
 set(CMAKE_CXX_STANDARD 20)
@@ -81,8 +81,6 @@ target_sources(Avaruusradio
         Source/Presets.h
         Source/DevTestFocus.h
         Source/Drift.h
-        Source/ScopeBuffer.h
-        Source/ScopeView.h
         Source/FlowDiagram.h
         Source/GuidePage.h
         Source/ParamHelp.h
@@ -117,8 +115,24 @@ juce_add_binary_data(AvaruusradioFactoryPresets
     NAMESPACE FactoryPresetData
     SOURCES ${AVARUUSRADIO_FACTORY_PRESETS})
 
+# v4-sarja omana pakettinaan: lisätään vanhojen perään (numerot säilyvät).
+file(GLOB AVARUUSRADIO_V4_PRESETS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/factory-presets/v4/*.avr")
+juce_add_binary_data(AvaruusradioFactoryPresetsV4
+    HEADER_NAME FactoryPresetDataV4.h
+    NAMESPACE FactoryPresetDataV4
+    SOURCES ${AVARUUSRADIO_V4_PRESETS})
+
+# Kehitysversion työkalut (presettien DELETE-nappi). Julkaisuun: -DAVARUUSRADIO_DEV_TOOLS=OFF
+option(AVARUUSRADIO_DEV_TOOLS "Preset clean-up tools in the top bar" ON)
+if(AVARUUSRADIO_DEV_TOOLS)
+    target_compile_definitions(Avaruusradio PUBLIC AVARUUSRADIO_DEV_TOOLS=1)
+else()
+    target_compile_definitions(Avaruusradio PUBLIC AVARUUSRADIO_DEV_TOOLS=0)
+endif()
+
 target_link_libraries(Avaruusradio
     PRIVATE
+        AvaruusradioFactoryPresetsV4
         AvaruusradioFactoryPresets
         juce::juce_audio_utils
         juce::juce_dsp

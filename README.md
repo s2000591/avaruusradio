@@ -51,7 +51,7 @@ and fixes, and **FLOW** shows the signal flow. The full manual is `Avaruusradio 
 - Drift: a slow chaotic orbit that keeps static sounds breathing
 - Two modulation slots, two envelopes and a cellular automaton (AUTOMATA) for rhythms
 - Resonant Tuner filter (LP > BP > HP), stereo with two engines, SUM / DIFF mix
-- Oscillator randomiser (RND), oscilloscope with X/Y mode, factory presets
+- Oscillator randomiser (RND), live signal flow view, 166 factory presets
 - Every playable parameter can be automated in your DAW
 
 ## MIDI

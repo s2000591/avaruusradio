@@ -61,6 +61,7 @@ void AvaruusLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int 
     const float ringRadius = diameter * 0.5f - 1.5f;
     const float angle = startAngle + sliderPos * (endAngle - startAngle);
 
+
     juce::Path ringBack;
     ringBack.addCentredArc (centre.x, centre.y, ringRadius, ringRadius, 0.0f, startAngle, endAngle, true);
     g.setColour (innerBorder);
@@ -97,6 +98,20 @@ void AvaruusLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int 
     g.fillEllipse (centre.x - knobRadius, centre.y - knobRadius, knobRadius * 2.0f, knobRadius * 2.0f);
     g.setColour (knobEdge);
     g.drawEllipse (centre.x - knobRadius, centre.y - knobRadius, knobRadius * 2.0f, knobRadius * 2.0f, 1.0f);
+
+    // I-024: taajuuskaista sektorina kiekon pinnalla. Näyttää, kuinka laajalla alueella
+    // oskillaattorin taajuus parhaillaan liikkuu (FM, takaisinkytkentä, Drift).
+    const float bandLow = static_cast<float> (static_cast<double> (slider.getProperties().getWithDefault ("bandLow", -1.0)));
+    const float bandHigh = static_cast<float> (static_cast<double> (slider.getProperties().getWithDefault ("bandHigh", -1.0)));
+    if (bandHigh > bandLow && bandLow >= 0.0f)
+    {
+        const float from = startAngle + bandLow * (endAngle - startAngle), to = startAngle + bandHigh * (endAngle - startAngle);
+        juce::Path band;
+        band.addPieSegment (centre.x - knobRadius + 1.5f, centre.y - knobRadius + 1.5f, 2.0f * knobRadius - 3.0f, 2.0f * knobRadius - 3.0f,
+                            from, to, 0.5f);
+        g.setColour (accent.withAlpha (slider.isEnabled() ? 0.55f : 0.25f));
+        g.fillPath (band);
+    }
 
     // Osoitin: vaalea viiva keskeltä kohti reunaa.
     juce::Path pointerPath;
@@ -433,7 +448,7 @@ void Knob::resized()
         label->setBorderSize ({});
         label->setMinimumHorizontalScale (0.7f);
     }
-    valueLabel.setBounds (area.removeFromTop (12));
+    valueLabel.setBounds (area.removeFromTop (12).reduced (getWidth() < 50 ? 2 : 0, 0));
     nameLabel.setBounds (valueLabel.isVisible() ? area.removeFromTop (12) : valueLabel.getBounds());
     infoLabel.setBounds (area.removeFromTop (12));
 }
@@ -861,6 +876,59 @@ void Knob::setInactive (bool shouldBeInactive, const juce::String& reason)
 }
 
 // =============================================================================
+// GateTable (I-047)
+// =============================================================================
+
+void GateTable::update (int newType, const std::array<std::atomic<std::uint32_t>, 4>& counters)
+{
+    std::array<std::uint32_t, 4> delta {};
+    std::uint32_t total = 0;
+    for (std::size_t i = 0; i < 4; ++i)
+    {
+        const auto now = counters[i].load();
+        delta[i] = now - previous[i];
+        previous[i] = now;
+        total += delta[i];
+    }
+    bool changed = newType != type;
+    type = newType;
+    for (std::size_t i = 0; i < 4; ++i)
+    {
+        const float target = total > 0 ? static_cast<float> (delta[i]) / static_cast<float> (total) : 0.0f;
+        const float next = share[i] + 0.35f * (target - share[i]);
+        changed = changed || std::abs (next - share[i]) > 0.004f;
+        share[i] = next;
+    }
+    if (changed)
+        repaint();
+}
+
+void GateTable::paint (juce::Graphics& g)
+{
+    // Neljä ruutua = tulojen yhdistelmät 00, 01, 10, 11. Täysi väri = lähtö 1, kehys = lähtö 0.
+    // Alla oleva palkki = kuinka suuren osan ajasta yhdistelmä on voimassa.
+    static constexpr int truth[6] { 0b0110, 0b1001, 0b1000, 0b0111, 0b1110, 0b0001 };   // XOR XNOR AND NAND OR NOR
+    const int bits = truth[static_cast<std::size_t> (juce::jlimit (0, 5, type))];
+    const float cell = static_cast<float> (getWidth()) / 4.0f;
+    for (int i = 0; i < 4; ++i)
+    {
+        const bool high = ((bits >> i) & 1) != 0;
+        const float amount = share[static_cast<std::size_t> (i)];
+        const auto box = juce::Rectangle<float> (cell * static_cast<float> (i) + 1.0f, 0.0f, cell - 2.0f, 11.0f);
+        const float alpha = 0.18f + 0.82f * juce::jmin (1.0f, amount * 2.2f);
+        g.setColour (UiTheme::led.withAlpha (alpha));
+        if (high)
+            g.fillRoundedRectangle (box, 2.0f);
+        else
+            g.drawRoundedRectangle (box.reduced (0.5f), 2.0f, 1.0f);
+        g.setColour (UiTheme::innerBorder);
+        g.fillRect (box.getX(), 13.5f, box.getWidth(), 2.0f);
+        g.setColour (UiTheme::value);
+        g.fillRect (box.getX(), 13.5f, box.getWidth() * juce::jlimit (0.0f, 1.0f, amount), 2.0f);
+    }
+}
+
+// =============================================================================
 // XyScope (I-031)
 // =============================================================================
 
@@ -1111,6 +1179,18 @@ void Knob::setInfoText (const juce::String& text)
     }
     if (infoLabel.getText() != text)
         infoLabel.setText (text, juce::dontSendNotification);
+}
+
+void Knob::setBand (float low, float high)
+{
+    // Vain näkyvä muutos piirretään (n. asteen tarkkuus).
+    auto& props = slider.getProperties();
+    const auto old = [&props] (const char* id) { return static_cast<double> (props.getWithDefault (id, -1.0)); };
+    if (std::abs (old ("bandLow") - static_cast<double> (low)) < 0.003 && std::abs (old ("bandHigh") - static_cast<double> (high)) < 0.003)
+        return;
+    props.set ("bandLow", static_cast<double> (low));
+    props.set ("bandHigh", static_cast<double> (high));
+    slider.repaint();
 }
 
 void Knob::setModulation (float modulatedNormalised)
