@@ -189,7 +189,6 @@ void AvaruusradioEditor::refreshTheme()
     shownThemeGeneration = UiTheme::generation;
     lookAndFeel.applyTheme();
     recolourTree (content);
-    mainPanel.themeChanged();
     guidePage.fill();
     sendLookAndFeelChange();
     repaint();

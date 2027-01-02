@@ -99,7 +99,7 @@ Close the loop: a source (an oscillator, a gate or the DAC) bends the oscillator
 - **LIVE / SET** – the LEDs show the live scan position or only the set one. **S** solos and **M** mutes the path (not saved).
 
 ### MOD 1 / MOD 2
-Pick a source (**FROM**) and a knob to move (**TO**); the menus are grouped by module, and **<** **>** step through the choices one by one so you can try them while listening.
+Pick a source (**FROM**) and a knob to move (**TO**); a click opens all choices as a grid, one row per module, where a dot marks a knob that another modulator already moves. **<** **>** step through the choices one by one so you can try them while listening.
 - **Amount** is a share of the target knob's full range (±100 %).
 - **Smooth** rounds square or stepped sources (oscillators in LO are ready-made square LFOs).
 - A **green ring** on the target knob shows the movement. Hover a MOD panel to see its source and target glow green; hover a modulated knob to see which panel moves it.

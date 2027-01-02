@@ -40,6 +40,13 @@ public:
 
     // Ryhmitellyt valikot (I-090): kohteen väri (PopupMenu::Item::colour) tulkitaan
     // ryhmän taustasävyksi, teksti piirretään tavallisella värillä.
+    // v4.1: matalissa laatikoissa (MOD FROM / TO) pienempi teksti ja nuoli, jotta pitkätkin
+    // nimet ("DRIFT CHARACTER") mahtuvat.
+    juce::Font getComboBoxFont (juce::ComboBox&) override;
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+    void drawComboBox (juce::Graphics&, int width, int height, bool isButtonDown,
+                       int buttonX, int buttonY, int buttonW, int buttonH, juce::ComboBox&) override;
+
     void drawPopupMenuItem (juce::Graphics&, const juce::Rectangle<int>& area,
                             bool isSeparator, bool isActive, bool isHighlighted, bool isTicked,
                             bool hasSubMenu, const juce::String& text, const juce::String& shortcutKeyText,

@@ -106,6 +106,46 @@ void AvaruusLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int 
     g.fillPath (pointerPath, juce::AffineTransform::rotation (angle).translated (centre.x, centre.y));
 }
 
+static bool isSmallBox (const juce::ComboBox& box) { return box.getHeight() <= 22; }
+
+juce::Font AvaruusLookAndFeel::getComboBoxFont (juce::ComboBox& box)
+{
+    return isSmallBox (box) ? juce::Font (juce::FontOptions (11.5f)) : LookAndFeel_V4::getComboBoxFont (box);
+}
+
+void AvaruusLookAndFeel::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
+{
+    LookAndFeel_V4::positionComboBoxText (box, label);
+    if (! isSmallBox (box))
+        return;
+    label.setBorderSize ({ 0, 5, 0, 0 });
+    label.setMinimumHorizontalScale (0.65f);
+    label.setBounds (1, 1, box.getWidth() - 15, box.getHeight() - 2);
+}
+
+void AvaruusLookAndFeel::drawComboBox (juce::Graphics& g, int width, int height, bool isButtonDown,
+                                       int buttonX, int buttonY, int buttonW, int buttonH, juce::ComboBox& box)
+{
+    if (! isSmallBox (box))
+    {
+        LookAndFeel_V4::drawComboBox (g, width, height, isButtonDown, buttonX, buttonY, buttonW, buttonH, box);
+        return;
+    }
+    const auto bounds = juce::Rectangle<int> (width, height).toFloat().reduced (0.5f);
+    g.setColour (UiTheme::panel);
+    g.fillRoundedRectangle (bounds, 3.0f);
+    g.setColour (UiTheme::headerLine);
+    g.drawRoundedRectangle (bounds, 3.0f, 1.0f);
+
+    const float x = static_cast<float> (width) - 9.0f, y = static_cast<float> (height) * 0.5f;
+    juce::Path arrow;
+    arrow.startNewSubPath (x - 3.5f, y - 1.75f);
+    arrow.lineTo (x, y + 1.75f);
+    arrow.lineTo (x + 3.5f, y - 1.75f);
+    g.setColour (UiTheme::muted.withAlpha (box.isEnabled() ? 1.0f : 0.4f));
+    g.strokePath (arrow, juce::PathStrokeType (1.5f));
+}
+
 void AvaruusLookAndFeel::drawPopupMenuItem (juce::Graphics& g, const juce::Rectangle<int>& area,
                                             bool isSeparator, bool isActive, bool isHighlighted, bool isTicked,
                                             bool hasSubMenu, const juce::String& text, const juce::String& shortcutKeyText,
@@ -181,6 +221,11 @@ void AvaruusLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& 
 
     g.setColour (isDown ? accent : headerLine);
     g.strokePath (shape, juce::PathStrokeType (1.0f));
+    if (button.getProperties().getWithDefault ("dot", false))
+    {
+        g.setColour (on ? buttonOnText : led);
+        g.fillEllipse (juce::Rectangle<float> (5.0f, 5.0f).withPosition (bounds.getRight() - 7.5f, bounds.getY() + 2.5f));
+    }
 }
 
 void AvaruusLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool)

@@ -14,6 +14,7 @@
 #include "../Source/PluginProcessor.h"
 #include "../Source/UiTheme.h"
 #include "../Source/MixerPage.h"
+#include "../Source/ModPicker.h"
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
 
@@ -726,6 +727,56 @@ int main (int argc, char* argv[])
                        && ! changed (Param::fmDepth34), "NUDGE is small and keeps zero depths at zero");
         }
         setReal (*processor, Param::osc3Lock, 0.0f);
+
+        // I-101: ruudukko avautuu, sisältää kaikki vaihtoehdot, mahtuu sivulle ja valinta menee perille.
+        {
+            std::vector<ModBox*> boxes;
+            ModPicker* picker = nullptr;
+            std::function<void (juce::Component&)> find = [&] (juce::Component& c)
+            {
+                if (auto* b = dynamic_cast<ModBox*> (&c)) boxes.push_back (b);
+                if (auto* m = dynamic_cast<ModPicker*> (&c)) picker = m;
+                for (auto* child : c.getChildren()) find (*child);
+            };
+            find (*editor);
+            check (picker != nullptr && boxes.size() == static_cast<std::size_t> (2 * numModSlots + numEnvelopes + numLfos), "mod picker found");
+            setReal (*processor, Param::lfo1Amount, 25.0f);
+            int shot = 0;
+            for (auto* box : boxes)
+            {
+                box->showPopup();
+                check (picker->isVisible() && picker->getNumChildComponents() == (box->isTarget() ? numModTargets : numModSources),
+                       "picker cells " + box->title);
+                for (int i = 0; i < picker->getNumChildComponents(); ++i)
+                {
+                    const auto r = picker->getChildComponent (i)->getBounds();
+                    check (picker->getLocalBounds().contains (r), "picker bounds " + r.toString());
+                    for (int j = 0; j < i; ++j)
+                        check (! r.intersects (picker->getChildComponent (j)->getBounds()), "picker overlap");
+                }
+                if (argc > 4 && (box->title == "MOD 1" || box->title == "LFO 1"))
+                {
+                    const auto pickerFile = juce::File (juce::String (argv[4])).getChildFile ("picker" + juce::String (++shot) + ".png");
+                    pickerFile.deleteFile();
+                    juce::FileOutputStream pickerOut (pickerFile);
+                    juce::PNGImageFormat().writeImageToStream (editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.5f), pickerOut);
+                }
+                // Jokainen nappi valitsee juuri sen vaihtoehdon, jonka nimi on tooltipissä.
+                const int count = picker->getNumChildComponents();
+                std::set<int> ids;
+                for (int i = 0; i < count; ++i)
+                {
+                    box->showPopup();
+                    auto* cell = dynamic_cast<juce::TextButton*> (picker->getChildComponent (i));
+                    const auto expected = cell->getTooltip().upToFirstOccurrenceOf ("\n", false, false);
+                    cell->onClick();
+                    ids.insert (box->getSelectedId());
+                    check (! picker->isVisible() && (box->getText() == expected || box->getSelectedId() == 1), "picker selects " + expected);
+                }
+                check (static_cast<int> (ids.size()) == count, "picker reaches every choice " + box->title);
+                box->setSelectedId (box->title == "MOD 2" && box->isTarget() ? 56 : 1, juce::sendNotificationSync);
+            }
+        }
 
         // Kaikki moottorin MOD-kohteet ja -lähteet löytyvät valikoista (puuttuivat v4.0:ssa).
         int fullMenus = 0;

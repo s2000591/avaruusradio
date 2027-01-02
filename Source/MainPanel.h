@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "ModPicker.h"
 #include "UiComponents.h"
 
 class AvaruusradioProcessor;
@@ -28,7 +29,7 @@ public:
     void setHelpVisible (bool shouldBeVisible);
     std::function<void()> onHelpClosed;
 
-    void themeChanged();   // v4.1: editori kutsuu teeman vaihduttua
+    void visibilityChanged() override;
 
 private:
     // Help-kerros: päällimmäinen läpinäkyvä komponentti, joka piirtää jokaisen
@@ -43,6 +44,12 @@ private:
         MainPanel& panel;
     };
     HelpOverlay helpOverlay { *this };
+
+    // v4.1 (I-101): lähteiden ja kohteiden ruudukkovalitsin.
+    ModPicker modPicker;
+    std::vector<ModBox*> modTargetBoxes;
+    void setupModBox (ModBox& box, bool isTarget, const juce::String& title);
+    void openModPicker (ModBox& box);
     std::vector<std::pair<Panel*, const char*>> helpTexts();
     void timerCallback() override;
 
@@ -154,7 +161,7 @@ private:
     {
         Panel* panel = nullptr;
         juce::Label fromLabel, toLabel;
-        juce::ComboBox from, to;   // vain käytössä olevat vaihtoehdot (ei varattuja "-")
+        ModBox from, to;   // vain käytössä olevat vaihtoehdot (ei varattuja "-")
         std::unique_ptr<StepButtons> fromStep, toStep;   // < > -selaus (I-094)
         Knob* amount = nullptr;
         Knob* smooth = nullptr;
@@ -185,7 +192,7 @@ private:
         ChoiceCycleButton* clock = nullptr;
         ChoiceCycleButton* trig = nullptr;
         juce::Label toLabel;
-        juce::ComboBox to;
+        ModBox to;
         std::unique_ptr<StepButtons> toStep;
         Knob* rate = nullptr;
         Knob* div = nullptr;
@@ -239,7 +246,7 @@ private:
     {
         Panel* panel = nullptr;
         juce::Label toLabel;
-        juce::ComboBox to;                         // kohde (sama lista kuin MOD To)
+        ModBox to;                         // kohde (sama lista kuin MOD To)
         std::unique_ptr<StepButtons> toStep;       // < > -selaus (I-094)
         std::array<Knob*, 4> timeKnobs {};         // Attack, Hold, Decay, Random (moodin mukaan)
         Knob* amount = nullptr;

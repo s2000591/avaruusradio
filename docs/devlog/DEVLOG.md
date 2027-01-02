@@ -14,6 +14,7 @@ Kehittäjä halusi siivota käyttöliittymän ja järjestää paneelit uudelleen
 
 - Jokaisella rivillä oli eri paneelileveydet. Nyt kaikki asettuu viiteen sarakkeeseen. MORPH sai ison alustan, LFO- ja ENV-paneelien aukot poistuivat.
 - Width piilotteli WAVES-paneelin SQR-välilehdellä. Se on nyt CONTROL-paneelissa.
+- MOD-kohteita on 63, joten lista oli tekstiseinä. Ensin ryhmittely uusittiin, mutta auki katsottuna se ei riittänyt. Tilalle tuli ruudukko, jossa rivi on paneeli ja napit sen säätimet.
 - Uutta: porttien Level, NUDGE, lukot RND:hen, THEME ja arvotut alaotsikot.
 - Löytö: v4:n 14 uutta MOD-kohdetta ja REG BIT -lähde puuttuivat valikoista kokonaan (I-127).
 
