@@ -4,6 +4,26 @@ Uusin merkintä ylimpänä. Kuvakaappaukset ja äänitiedostot ovat kansiossa `m
 
 ---
 
+## 2.1.2027 – v4.1.0: käyttöliittymän uusi asettelu
+
+Kehittäjä halusi siivota käyttöliittymän ja järjestää paneelit uudelleen ("nyt se ei oikein ole kovin kaunis"). Työ on haarassa `kehitys/ui-v4.1` (M-68).
+
+![Uusi asettelu](media/2027-01-02-ui-v4.1.png)
+
+**Mitä ja miksi**
+
+- Jokaisella rivillä oli eri paneelileveydet. Nyt kaikki asettuu viiteen sarakkeeseen. MORPH sai ison alustan, LFO- ja ENV-paneelien aukot poistuivat.
+- Width piilotteli WAVES-paneelin SQR-välilehdellä. Se on nyt CONTROL-paneelissa.
+- Uutta: porttien Level, NUDGE, lukot RND:hen, THEME ja arvotut alaotsikot.
+- Löytö: v4:n 14 uutta MOD-kohdetta ja REG BIT -lähde puuttuivat valikoista kokonaan (I-127).
+
+**Miten tarkistettiin**
+
+- Savutestin uusi valinta `--hash` laskee jokaisen tehdaspresetin äänestä tarkistussumman: 66/66 samat kuin v4.0.1:ssä (Linux, 48 kHz, GATE-nuotit).
+- Uudet testit: säätimet pysyvät paneeleissaan eivätkä mene päällekkäin, valikoissa on kaikki kohteet, lukot pitävät, porttien tasot toimivat, teemojen tekstit erottuvat. Kuvat katsottiin läpi.
+
+**Avoinna:** kokeilu Windowsissa ja DAWissa, julkaisun presettien karsinta (I-096).
+
 ## 25.12.2026 – KEYS, neljä vastaanotinta samalle asemalle
 
 Kehittäjän kysymys oli, voisiko Avaruusradiota soittaa Suon tapaan. Tätä varten tehtiin v4:n päälle oma haara `kokeilu/keys-vastaanottimet` (I-126, M-65).

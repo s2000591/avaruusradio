@@ -9,6 +9,7 @@
 // -----------------------------------------------------------------------------
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <cstring>
 #include <set>
 #include "../Source/PluginProcessor.h"
 #include "../Source/UiTheme.h"
@@ -182,6 +183,41 @@ int main (int argc, char* argv[])
     processor->setPlayConfigDetails (0, 2, 48000.0, 512);
     processor->prepareToPlay (48000.0, 512);
 
+    // Vertailu versioiden välillä: "--hash" tulostaa jokaisen tehdaspresetin äänen
+    // tarkistussumman. Sama luku kahdessa versiossa = ääni bitilleen sama.
+    if (argc > 1 && juce::String (argv[1]) == "--hash")
+    {
+        for (int i = 0; i < processor->getNumPrograms(); ++i)
+        {
+            std::unique_ptr<juce::AudioProcessor> fresh (createPluginFilter());
+            fresh->setPlayConfigDetails (0, 2, 48000.0, 512);
+            fresh->prepareToPlay (48000.0, 512);
+            fresh->setCurrentProgram (i);
+            juce::AudioBuffer<float> buffer (2, 512);
+            std::uint64_t hash = 1469598103934665603ull;
+            double energy = 0.0;
+            for (int b = 0; b < 300; ++b)
+            {
+                juce::MidiBuffer midi;
+                if (b % 100 == 5)  midi.addEvent (juce::MidiMessage::noteOn (1, 48, 0.8f), 17);
+                if (b % 100 == 80) midi.addEvent (juce::MidiMessage::noteOff (1, 48), 3);
+                buffer.clear();
+                fresh->processBlock (buffer, midi);
+                for (int c = 0; c < 2; ++c)
+                    for (int n = 0; n < 512; ++n)
+                    {
+                        const float v = buffer.getSample (c, n);
+                        std::uint32_t bits;
+                        std::memcpy (&bits, &v, 4);
+                        hash = (hash ^ bits) * 1099511628211ull;
+                        energy += std::abs (v);
+                    }
+            }
+            std::cout << fresh->getProgramName (i) << " | " << hash << " | " << energy << std::endl;
+        }
+        return 0;
+    }
+
     checkReceivers();
     checkKeysMidi (dynamic_cast<AvaruusradioProcessor&> (*processor));
 
@@ -346,6 +382,29 @@ int main (int argc, char* argv[])
         const auto divEdges = gateEdges() - e0;
         check (divided > 0.0 && divEdges != baseEdges, "v4 gate div changes gates: edges " + juce::String (baseEdges) + " -> " + juce::String (divEdges));
         std::cout << "v4 base " << base << " gate div " << divided << " gate edges " << baseEdges << " -> " << divEdges << std::endl;
+
+        // v4.1 (I-107): porttien tasot nollassa = sama kuin Logic 0; yksi portti puolittuu erikseen.
+        {
+            auto logicOnly = [&] (float logic, float a, float b)
+            {
+                fresh();
+                setReal (*processor, Param::oscLevel, 0.0f);
+                setReal (*processor, Param::dacLevel, 0.0f);
+                setReal (*processor, Param::logicLevel, logic);
+                setReal (*processor, Param::gateALevel, a);
+                setReal (*processor, Param::gateBLevel, b);
+                processor->reset();
+                processor->prepareToPlay (48000.0, 512);
+                return energy (2.0);
+            };
+            const double both = logicOnly (60.0f, 100.0f, 100.0f), none = logicOnly (60.0f, 0.0f, 0.0f);
+            const double onlyA = logicOnly (60.0f, 100.0f, 0.0f), onlyB = logicOnly (60.0f, 0.0f, 100.0f);
+            check (both > 10.0 && none < 0.01 * both && onlyA > 0.05 * both && onlyB > 0.05 * both && std::abs (onlyA - onlyB) > 1.0,
+                   "v4.1 gate levels " + juce::String (both) + " " + juce::String (none) + " " + juce::String (onlyA) + " " + juce::String (onlyB));
+            std::cout << "v4.1 gate levels both " << both << " none " << none << " A " << onlyA << " B " << onlyB << std::endl;
+            setReal (*processor, Param::gateALevel, 100.0f);
+            setReal (*processor, Param::gateBLevel, 100.0f);
+        }
 
         // Kellolähteet: jokainen tuottaa siirtoja (MIDI-kello run()-funktion nuoteista).
         for (int src = 0; src < 5; ++src)
@@ -602,6 +661,87 @@ int main (int argc, char* argv[])
         juce::PNGImageFormat().writeImageToStream (image, out);
         std::cout << "snapshot " << file.getFullPathName() << std::endl;
 
+        // v4.1: mikään näkyvä säädin ei saa mennä paneelinsa ulkopuolelle eikä toisen nupin päälle.
+        std::function<void (juce::Component&)> audit = [&] (juce::Component& c)
+        {
+            for (int i = 0; i < c.getNumChildComponents(); ++i)
+            {
+                auto* child = c.getChildComponent (i);
+                if (! child->isVisible())
+                    continue;
+                if (dynamic_cast<Panel*> (&c) != nullptr)
+                {
+                    const auto name = dynamic_cast<Panel&> (c).getTitle() + " #" + juce::String (i) + " " + child->getBounds().toString();
+                    check (! child->getBounds().isEmpty() && c.getLocalBounds().contains (child->getBounds()), "UI bounds " + name);
+                    for (int j = 0; j < i; ++j)
+                        if (auto* other = c.getChildComponent (j); other->isVisible())
+                        {
+                            const auto overlap = child->getBounds().getIntersection (other->getBounds());
+                            check (overlap.getWidth() <= 2 || overlap.getHeight() <= 2,
+                                   "UI overlap " + name + " with #" + juce::String (j) + " " + other->getBounds().toString());
+                        }
+                }
+                if (dynamic_cast<juce::GenericAudioProcessorEditor*> (child) == nullptr)
+                    audit (*child);
+            }
+        };
+        audit (*editor);
+
+        // I-120: RND ja NUDGE jättävät lukitun oskillaattorin ja siihen tulevan FM:n rauhaan.
+        for (const juce::String name : { "RND", "NUDGE" })
+        {
+            juce::TextButton* button = nullptr;
+            std::function<void (juce::Component&)> find = [&] (juce::Component& c)
+            {
+                if (auto* b = dynamic_cast<juce::TextButton*> (&c); b != nullptr && b->getButtonText() == name)
+                    button = b;
+                for (auto* child : c.getChildren())
+                    find (*child);
+            };
+            find (*editor);
+            check (button != nullptr, name + " button found");
+            if (button == nullptr)
+                continue;
+            setReal (*processor, Param::osc3Lock, 1.0f);
+            setReal (*processor, Param::fmDepth23, 1.5f);
+            setReal (*processor, Param::fmDepth45, 1.5f);
+            setReal (*processor, Param::fmDepth34, 0.0f);
+            auto& apvts = dynamic_cast<AvaruusradioProcessor&> (*processor).apvts;
+            auto values = [&apvts]
+            {
+                std::vector<float> v;
+                for (const auto& p : paramTable)
+                    v.push_back (apvts.getParameter (p.id)->getValue());
+                return v;
+            };
+            const auto before = values();
+            button->onClick();
+            const auto after = values();
+            auto changed = [&] (Param p) { return std::abs (before[static_cast<std::size_t> (p)] - after[static_cast<std::size_t> (p)]) > 1.0e-6f; };
+            check (! changed (Param::osc3Freq) && ! changed (Param::osc3Wave) && ! changed (Param::osc3Range) && ! changed (Param::fmDepth23),
+                   name + " keeps the locked oscillator");
+            check (changed (Param::osc2Freq) && changed (Param::osc5Freq) && changed (Param::fmDepth45), name + " moves the others");
+            if (name == "NUDGE")
+                check (std::abs (before[static_cast<std::size_t> (Param::osc2Freq)] - after[static_cast<std::size_t> (Param::osc2Freq)]) <= 0.051f
+                       && ! changed (Param::fmDepth34), "NUDGE is small and keeps zero depths at zero");
+        }
+        setReal (*processor, Param::osc3Lock, 0.0f);
+
+        // Kaikki moottorin MOD-kohteet ja -lähteet löytyvät valikoista (puuttuivat v4.0:ssa).
+        int fullMenus = 0;
+        std::function<void (juce::Component&)> countMenus = [&] (juce::Component& c)
+        {
+            if (auto* box = dynamic_cast<juce::ComboBox*> (&c))
+                if (dynamic_cast<Panel*> (box->getParentComponent()) != nullptr
+                    && (box->getNumItems() == numModTargets || box->getNumItems() == numModSources))
+                    ++fullMenus;
+            for (auto* child : c.getChildren())
+                if (dynamic_cast<juce::GenericAudioProcessorEditor*> (child) == nullptr)
+                    countMenus (*child);
+        };
+        countMenus (*editor);
+        check (fullMenus == 2 * numModSlots + numEnvelopes + numLfos, "MOD menus complete: " + juce::String (fullMenus));
+
         if (argc > 3)
         {
             // MIXER-sivu (v4 build 3) omana kuvanaan.
@@ -619,8 +759,30 @@ int main (int argc, char* argv[])
             setReal (*processor, Param::rx1Type, 0.0f);
             setReal (*processor, Param::rx2Type, 0.0f);
         }
+        if (argc > 4)
+        {
+            // v4.1: pääsivu jokaisella teemalla (argv[4] = kansio).
+            for (const auto& theme : UiTheme::themeNames())
+            {
+                UiTheme::setTheme (theme);
+                for (int i = 0; i < 4; ++i)
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+                check (UiTheme::contrast (UiTheme::text, UiTheme::panel) >= 4.5f && UiTheme::contrast (UiTheme::value, UiTheme::panel) >= 4.4f
+                       && UiTheme::contrast (UiTheme::muted, UiTheme::panel) >= 4.4f && UiTheme::contrast (UiTheme::buttonOnText, UiTheme::buttonOn) >= 4.5f,
+                       "theme contrast " + theme);
+                const auto themeFile = juce::File (juce::String (argv[4])).getChildFile (theme.replaceCharacter (' ', '_') + ".png");
+                themeFile.deleteFile();
+                juce::FileOutputStream themeOut (themeFile);
+                juce::PNGImageFormat().writeImageToStream (editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f), themeOut);
+            }
+            UiTheme::setTheme ("RADIO");
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        }
         if (argc > 2)
         {
+            // Soiva preset, jossa modulaatio on käytössä, jotta paneelit eivät ole himmeinä.
+            processor->setCurrentProgram (argc > 5 ? juce::String (argv[5]).getIntValue() : 0);
+            run (*processor, 1.0);
             // Toinen kuva: STEPS + ENV-välilehdet 2/4 + MIXER ei (pääsivu riittää).
             setReal (*processor, Param::lfo1ModeV4, 3.0f);
             setReal (*processor, Param::lfo2ModeV4, 2.0f);

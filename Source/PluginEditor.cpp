@@ -13,6 +13,20 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
 
     addAndMakeVisible (content);
 
+    // --- Alaotsikko (I-109): arvottu kerran pluginin latauksessa (prosessori muistaa). ------
+    taglineLabel.setText (processorRef.tagline, juce::dontSendNotification);
+    taglineLabel.setFont (juce::FontOptions (10.0f).withKerningFactor (0.04f));
+    taglineLabel.setColour (juce::Label::textColourId, UiTheme::muted);
+    taglineLabel.setBorderSize ({ 0, 5, 0, 0 });
+    taglineLabel.setMinimumHorizontalScale (0.75f);
+    taglineLabel.setInterceptsMouseClicks (false, false);
+    content.addAndMakeVisible (taglineLabel);
+
+    themeButton.setTooltip ("Colour theme. RADIO is the original; the others are the Attic Workshop terminal themes. "
+                            "Your choice is remembered, and is not part of the sound.");
+    themeButton.onClick = [this] { showThemeMenu(); };
+    content.addAndMakeVisible (themeButton);
+
     // --- Yläpalkki ----------------------------------------------------------------
     titleLabel.setText ("AVARUUSRADIO", juce::dontSendNotification);
     titleLabel.setFont (juce::FontOptions (18.0f).withKerningFactor (0.22f));
@@ -131,6 +145,7 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     {
         tab->setClickingTogglesState (true);
         tab->setRadioGroupId (1);
+        setButtonKind (*tab, "tab");
         content.addAndMakeVisible (tab);
     }
     mainTabButton.onClick = [this] { showTab (Tab::main); };
@@ -162,7 +177,36 @@ AvaruusradioEditor::AvaruusradioEditor (AvaruusradioProcessor& p)
     if (settings.getUserSettings()->getBoolValue ("scopeOpen", false))
         setScopeVisible (true);
 
+    // Käyttäjän teema (asetus, ei presetti).
+    UiTheme::setTheme (settings.getUserSettings()->getValue ("theme", "RADIO"));
+    refreshTheme();
+
     startTimerHz (15);
+}
+
+void AvaruusradioEditor::refreshTheme()
+{
+    shownThemeGeneration = UiTheme::generation;
+    lookAndFeel.applyTheme();
+    recolourTree (content);
+    mainPanel.themeChanged();
+    guidePage.fill();
+    sendLookAndFeelChange();
+    repaint();
+}
+
+void AvaruusradioEditor::showThemeMenu()
+{
+    juce::PopupMenu menu;
+    for (const auto& name : UiTheme::themeNames())
+        menu.addItem (name, true, name == UiTheme::themeName, [this, name]
+        {
+            UiTheme::setTheme (name);
+            if (auto* user = settings.getUserSettings())
+                user->setValue ("theme", name);
+            refreshTheme();
+        });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&themeButton));
 }
 
 AvaruusradioEditor::~AvaruusradioEditor()
@@ -193,29 +237,34 @@ void AvaruusradioEditor::layoutContent()
 
     // Yläpalkki
     auto header = area.removeFromTop (headerHeight);
-    titleLabel.setBounds (header.removeFromLeft (165));
-    versionLabel.setBounds (header.removeFromLeft (55).withTrimmedBottom (6));
-    header.removeFromLeft (gap);
-    presetBox.setBounds (header.removeFromLeft (220).reduced (0, 3));
+    // Nimi ja versio ylhäällä, satunnainen alaotsikko niiden alla (I-109).
+    auto name = header.removeFromLeft (252);
+    taglineLabel.setBounds (name.removeFromBottom (11));
+    titleLabel.setBounds (name.removeFromLeft (168));
+    versionLabel.setBounds (name.removeFromLeft (60).withTrimmedBottom (1));
+    header.removeFromLeft (8);
+    presetBox.setBounds (header.removeFromLeft (200).reduced (0, 3));
     header.removeFromLeft (4);
     presetStep.setBounds (header.removeFromLeft (40).reduced (0, 4));
     header.removeFromLeft (8);
-    saveButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    saveButton.setBounds (header.removeFromLeft (48).reduced (0, 4));
     header.removeFromLeft (4);
-    loadButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    loadButton.setBounds (header.removeFromLeft (48).reduced (0, 4));
     header.removeFromLeft (4);
-    tipsButton.setBounds (header.removeFromLeft (92).reduced (0, 4));
+    tipsButton.setBounds (header.removeFromLeft (90).reduced (0, 4));
     header.removeFromLeft (4);
-    helpButton.setBounds (header.removeFromLeft (28).reduced (0, 4));
+    helpButton.setBounds (header.removeFromLeft (26).reduced (0, 4));
     header.removeFromLeft (4);
-    scopeButton.setBounds (header.removeFromLeft (60).reduced (0, 4));
+    scopeButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
+    header.removeFromLeft (4);
+    themeButton.setBounds (header.removeFromLeft (52).reduced (0, 4));
 
     allTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     guideTabButton.setBounds (header.removeFromRight (60).reduced (0, 4));
     flowTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
     mixerTabButton.setBounds (header.removeFromRight (60).reduced (0, 4));
     mainTabButton.setBounds (header.removeFromRight (56).reduced (0, 4));
-    header.removeFromRight (24);
+    header.removeFromRight (12);
     limitLed.setBounds (header.removeFromRight (12).withSizeKeepingCentre (10, 10));
     header.removeFromRight (6);
     limitLabel.setBounds (header.removeFromRight (50));
@@ -297,6 +346,10 @@ void AvaruusradioEditor::showTab (Tab tab)
 
 void AvaruusradioEditor::timerCallback()
 {
+    // Teema vaihdettu toisessa ikkunassa (värit ovat yhteiset): tämä mukaan.
+    if (shownThemeGeneration != UiTheme::generation)
+        refreshTheme();
+
     // LIMIT-LED: syttyy, kun limitteri on rajoittanut edellisen luvun jälkeen.
     // Kirkkaus kasvaa rajoituksen määrän mukaan (6 dB = täysi), ja LED
     // himmenee hitaasti, jotta lyhytkin rajoitus ehtii näkyä.

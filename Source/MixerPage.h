@@ -25,6 +25,8 @@ public:
         auto& state = p.apvts;
         addAndMakeVisible (oscPanel);
         addAndMakeVisible (mixPanel);
+        oscPanel.setZone (&UiTheme::zoneSound);
+        mixPanel.setZone (&UiTheme::zoneOutput);
 
         for (std::size_t i = 0; i < oscLevels.size(); ++i)
         {
@@ -43,6 +45,8 @@ public:
             oscPanel.addAndMakeVisible (oscPans[i]);
             auto& m = muteButtons[i];
             auto& so = soloButtons[i];
+            setButtonKind (m, "mute");
+            setButtonKind (so, "solo");
             m.setButtonText ("M");
             so.setButtonText ("S");
             for (auto* b : { &m, &so })
@@ -62,6 +66,7 @@ public:
             auto& ui = rxUi[k];
             const auto& p = rxSlotParams[k];
             addAndMakeVisible (ui.panel);
+            ui.panel.setZone (&UiTheme::zoneOutput);
             ui.panel.setTitleText ("RX " + juce::String (static_cast<int> (k) + 1));
             ui.type = cycleButtons.add (new ChoiceCycleButton (state, p.type,
                 { "OFF", "EME", "WHISTLER", "SSB", "AGC", "LINK", "SFERICS", "JAMMER", "DFS", "DEMUX" }));
@@ -81,14 +86,17 @@ public:
         logic  = knobs.add (new Knob (state, Param::logicLevel, "Logic", 40));
         dac    = knobs.add (new Knob (state, Param::dacLevel, "DAC", 40));
         volume = knobs.add (new Knob (state, Param::volume, "Volume", 48));
-        for (auto* k : { logic, dac, volume })
+        // v4.1 (I-107): porttien omat tasot, samat nupit kuin GATE-paneeleissa.
+        gateA = knobs.add (new Knob (state, Param::gateALevel, "Gate A", 32));
+        gateB = knobs.add (new Knob (state, Param::gateBLevel, "Gate B", 32));
+        for (auto* k : { gateA, gateB, logic, dac, volume })
             mixPanel.addAndMakeVisible (k);
 
         note.setText ("Signal chain: oscillators (Tap) -> level, pan, M / S -> + logic + DAC -> SUM / DIFF -> Tuner -> "
                       "Volume -> MIDI gate -> RX 1 -> RX 2 -> safety chain. Levels and pan weight each oscillator after Tap "
                       "(also in ALL); 100 % and centre = the sound as before. They do not change FM, feedback, gates or "
                       "the register. The effects come after the gate, so echoes ring out after the note. "
-                      "Logic, DAC and Volume are the same knobs as on the MAIN page.",
+                      "Gate A, Gate B, Logic, DAC and Volume are the same knobs as on the MAIN page.",
                       juce::dontSendNotification);
         note.setColour (juce::Label::textColourId, UiTheme::muted);
         note.setFont (juce::FontOptions (12.0f));
@@ -127,9 +135,18 @@ public:
         }
 
         auto mix = mixPanel.getContentArea().withTrimmedTop (26);
-        const int third = mix.getWidth() / 3;
+        // Ylhäällä Logic, DAC ja Volume, alhaalla porttien osuudet Logicista.
+        auto levels = mix.removeFromTop (volume->getPreferredHeight() + 16);
+        const int third = levels.getWidth() / 3;
         for (auto* k : { logic, dac, volume })
-            k->setBounds (mix.removeFromLeft (third).withSizeKeepingCentre (k->getPreferredWidth() + 10, k->getPreferredHeight()));
+        {
+            const auto cell = levels.removeFromLeft (third);
+            k->setBounds (cell.getCentreX() - k->getPreferredWidth() / 2, levels.getY() + 48 - k->getDialSize(),
+                          k->getPreferredWidth(), k->getPreferredHeight());
+        }
+        auto gates = mix.removeFromTop (gateA->getPreferredHeight());
+        for (auto* k : { gateA, gateB })
+            k->setBounds (gates.removeFromLeft (third).withSizeKeepingCentre (k->getPreferredWidth(), k->getPreferredHeight()));
 
         // v4: RX 1 | RX 2 rinnakkain.
         area.removeFromTop (UiTheme::gap);
@@ -214,6 +231,8 @@ private:
     };
     std::array<RxUi, numRxSlots> rxUi;
     juce::OwnedArray<ChoiceCycleButton> cycleButtons;
+    Knob* gateA = nullptr;
+    Knob* gateB = nullptr;
     Knob* logic = nullptr;
     Knob* dac = nullptr;
     Knob* volume = nullptr;

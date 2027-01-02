@@ -148,6 +148,11 @@ public:
     // Käsitellään viestisäikeessä (UI). Tallentuu myös tilaan.
     juce::String userPresetName;
 
+    // I-109: kaksi arvottua alaotsikkoa otsikkoriville. Arvotaan kerran pluginin latauksessa;
+    // ei vaikuta ääneen eikä tallennu.
+    const juce::String tagline { randomTagline() };
+    static juce::String randomTagline();
+
     // Upotettu tehdaspreset (.avr BinaryDatana): nimi = tiedostonimi ilman päätettä.
     struct EmbeddedPreset
     {

@@ -261,6 +261,9 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     const float oscLevel   = paramValue (Param::oscLevel) / 100.0f;
     const float logicLevel = paramValue (Param::logicLevel) / 100.0f;
     const float dacLevel   = paramValue (Param::dacLevel) / 100.0f;
+    // v4.1 (I-107): portin oma taso kertoo yhteisen Logic-tason (100 % = ennallaan).
+    const float gateALevel = logicLevel * (paramValue (Param::gateALevel) / 100.0f);
+    const float gateBLevel = logicLevel * (paramValue (Param::gateBLevel) / 100.0f);
 
     if (isAnySolo())
     {
@@ -268,14 +271,14 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
         // tasonuppi on 0) -> osan voi kuunnella, vaikka se ei ole miksauksessa.
         auto soloLevel = [this] (SoloSource s, float level) { return solo[s].load() ? juce::jmax (level, 0.5f) : 0.0f; };
         params.oscLevel      = soloLevel (soloTap, oscLevel);
-        params.gateLevels[0] = soloLevel (soloGateA, logicLevel);
-        params.gateLevels[1] = soloLevel (soloGateB, logicLevel);
+        params.gateLevels[0] = soloLevel (soloGateA, gateALevel);
+        params.gateLevels[1] = soloLevel (soloGateB, gateBLevel);
         params.dacLevel      = soloLevel (soloDac, dacLevel);
     }
     else
     {
         params.oscLevel   = oscLevel;
-        params.gateLevels = { logicLevel * 0.5f, logicLevel * 0.5f };   // = (A + B) / 2 × Logic
+        params.gateLevels = { gateALevel * 0.5f, gateBLevel * 0.5f };   // = (A + B) / 2 × Logic
         params.dacLevel   = dacLevel;
     }
 
@@ -286,6 +289,18 @@ EngineParams AvaruusradioProcessor::readEngineParams() const noexcept
     if (mute[soloDac].load())   params.dacLevel = 0.0f;
 
     return params;
+}
+
+juce::String AvaruusradioProcessor::randomTagline()
+{
+    static constexpr const char* places[] { "station", "observatory", "lab", "probe", "testbed", "proving ground", "receiver" };
+    static constexpr const char* lines[] { "alien ambience generator", "deep space drone synthesizer", "interstellar static receiver",
+                                           "cosmic background hum machine", "orbital noise transmitter", "signals from nowhere",
+                                           "unidentified frequency source", "numbers station for nobody",
+                                           "long-range listening device", "radio telescope for your DAW" };
+    juce::Random random;   // siemen kellosta: eri joka latauksella
+    return juce::String ("space noise ") + places[random.nextInt (static_cast<int> (std::size (places)))]
+         + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 ")) + lines[random.nextInt (static_cast<int> (std::size (lines)))];
 }
 
 bool AvaruusradioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const

@@ -9,6 +9,25 @@
 
 AvaruusLookAndFeel::AvaruusLookAndFeel()
 {
+    applyTheme();
+}
+
+void AvaruusLookAndFeel::applyTheme()
+{
+    // Perusvärit myös niille vakiokomponenteille, joita ei alla luetella (ALL-sivu, tooltipit).
+    using Ui = juce::LookAndFeel_V4::ColourScheme::UIColour;
+    auto scheme = juce::LookAndFeel_V4::getDarkColourScheme();
+    scheme.setUIColour (Ui::windowBackground, UiTheme::background);
+    scheme.setUIColour (Ui::widgetBackground, UiTheme::panel);
+    scheme.setUIColour (Ui::menuBackground, UiTheme::panel);
+    scheme.setUIColour (Ui::outline, UiTheme::headerLine);
+    scheme.setUIColour (Ui::defaultText, UiTheme::text);
+    scheme.setUIColour (Ui::defaultFill, UiTheme::accent);
+    scheme.setUIColour (Ui::highlightedText, UiTheme::buttonOnText);
+    scheme.setUIColour (Ui::highlightedFill, UiTheme::buttonOn);
+    scheme.setUIColour (Ui::menuText, UiTheme::title);
+    setColourScheme (scheme);
+
     using namespace UiTheme;
 
     // Vakiokomponenttien värit teemasta (ComboBox, Label, PopupMenu, ...).
@@ -20,10 +39,10 @@ AvaruusLookAndFeel::AvaruusLookAndFeel()
     setColour (juce::ComboBox::arrowColourId, muted);
     setColour (juce::PopupMenu::backgroundColourId, panel);
     setColour (juce::PopupMenu::textColourId, title);
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, knob);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, buttonOn);
     setColour (juce::PopupMenu::highlightedTextColourId, buttonOnText);
     setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
-    setColour (juce::TextButton::buttonOnColourId, knob);
+    setColour (juce::TextButton::buttonOnColourId, buttonOn);
     setColour (juce::TextButton::textColourOffId, text);
     setColour (juce::TextButton::textColourOnId, buttonOnText);
 }
@@ -119,6 +138,34 @@ void AvaruusLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& 
 
     const auto bounds = button.getLocalBounds().toFloat().reduced (0.5f);
     const bool on = button.getToggleState();
+    const auto kind = button.getProperties()["kind"].toString();
+
+    if (kind == "tab")
+    {
+        // Välilehti: ei kehystä; valittu on kevyesti sävytetty ja alleviivattu.
+        if (on || isMouseOver)
+        {
+            g.setColour (title.withAlpha (on ? 0.11f : 0.06f));
+            g.fillRect (bounds);
+        }
+        g.setColour (on ? accent : headerLine);
+        g.fillRect (bounds.withTop (bounds.getBottom() - (on ? 2.0f : 1.0f)));
+        if (button.getProperties().getWithDefault ("dot", false))
+        {
+            g.setColour (led);
+            g.fillEllipse (juce::Rectangle<float> (5.0f, 5.0f).withPosition (bounds.getRight() - 6.5f, bounds.getY() + 1.5f));
+        }
+        return;
+    }
+    if (kind == "mode")
+    {
+        // Moodin valinta (klikkaus = seuraava): ei päälle/pois-tilaa, joten ei tummaa täyttöä.
+        g.setColour (title.withAlpha (isMouseOver ? 0.13f : 0.07f));
+        g.fillRoundedRectangle (bounds, 3.0f);
+        g.setColour (isDown ? accent : headerLine);
+        g.drawRoundedRectangle (bounds, 3.0f, 1.0f);
+        return;
+    }
 
     // Toisiinsa liitetyt painikkeet (esim. välilehtiryhmä): liitetyn reunan
     // kulmat suoriksi, jolloin painikkeet näyttävät yhdeltä segmenttiryhmältä.
@@ -128,11 +175,68 @@ void AvaruusLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& 
     shape.addRoundedRectangle (bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), 3.0f, 3.0f,
                                ! left, ! right, ! left, ! right);
 
-    g.setColour (on ? knob : (isMouseOver ? innerBorder.withAlpha (0.5f) : juce::Colours::transparentBlack));
+    const auto onColour = kind == "solo" ? accent : kind == "mute" ? lfo : buttonOn;
+    g.setColour (on ? onColour : (isMouseOver ? innerBorder.withAlpha (0.5f) : juce::Colours::transparentBlack));
     g.fillPath (shape);
 
     g.setColour (isDown ? accent : headerLine);
     g.strokePath (shape, juce::PathStrokeType (1.0f));
+}
+
+void AvaruusLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool)
+{
+    using namespace UiTheme;
+    const auto kind = button.getProperties()["kind"].toString();
+    const bool on = button.getToggleState();
+    auto colour = on ? buttonOnText : text;
+    if (kind == "tab")       colour = on ? title : muted;
+    else if (kind == "mode") colour = title;
+    else if (on && kind == "solo") colour = readable (buttonOnText, accent, 4.5f);
+    else if (on && kind == "mute") colour = readable (buttonOnText, lfo, 4.5f);
+
+    g.setFont (getTextButtonFont (button, button.getHeight()));
+    g.setColour (colour.withMultipliedAlpha (button.isEnabled() ? 1.0f : 0.5f));
+    g.drawFittedText (button.getButtonText(), button.getLocalBounds().reduced (3, 1),
+                      juce::Justification::centred, 1, 0.7f);
+}
+
+void setButtonKind (juce::Button& button, const char* kind)
+{
+    button.getProperties().set ("kind", kind);
+}
+
+void setTabDot (juce::Button& button, bool on)
+{
+    if (static_cast<bool> (button.getProperties().getWithDefault ("dot", false)) != on)
+    {
+        button.getProperties().set ("dot", on);
+        button.repaint();
+    }
+}
+
+void recolourTree (juce::Component& root)
+{
+    // Ensimmäisellä kerralla komponentissa on vielä oletusteeman väri: siitä
+    // tunnistetaan värin rooli, joka jää talteen. Sen jälkeen väri haetaan roolin mukaan.
+    static constexpr int ids[] { juce::Label::textColourId };
+    for (const int id : ids)
+    {
+        const juce::Identifier key ("themeRole" + juce::String (id));
+        if (! root.getProperties().contains (key) && root.isColourSpecified (id))
+        {
+            const auto colour = root.findColour (id);
+            for (std::size_t i = 0; i < UiTheme::slots.size(); ++i)
+                if (UiTheme::slots[i] != nullptr && UiTheme::radioTheme[i] == colour)
+                {
+                    root.getProperties().set (key, static_cast<int> (i));
+                    break;
+                }
+        }
+        if (root.getProperties().contains (key))
+            root.setColour (id, *UiTheme::slots[static_cast<std::size_t> (static_cast<int> (root.getProperties()[key]))]);
+    }
+    for (auto* child : root.getChildren())
+        recolourTree (*child);
 }
 
 // =============================================================================
@@ -170,6 +274,13 @@ void Panel::paint (juce::Graphics& g)
     g.fillRoundedRectangle (bounds, panelRadius);
     g.setColour (panelBorder);
     g.drawRoundedRectangle (bounds, panelRadius, 1.0f);
+
+    // Ryhmän tunnusväri: pieni palkki otsikon edessä (v4.1).
+    if (zone != nullptr)
+    {
+        g.setColour (*zone);
+        g.fillRoundedRectangle (5.0f, 13.0f, 3.0f, 12.0f, 1.5f);
+    }
 
     // Otsikko: isot kirjaimet, harva kirjainväli (mockupissa Michroma-fontti).
     auto titleArea = getLocalBounds().reduced (innerPadding, 0).withTrimmedTop (10).withHeight (titleHeight);
@@ -271,9 +382,15 @@ void Knob::resized()
 {
     auto area = getLocalBounds();
     slider.setBounds (area.removeFromTop (knobSize + 6).withSizeKeepingCentre (knobSize + 6, knobSize + 6));
-    valueLabel.setBounds (area.removeFromTop (12).expanded (8, 0));
-    nameLabel.setBounds (area.removeFromTop (14).expanded (8, 0));
-    infoLabel.setBounds (area.removeFromTop (12).expanded (8, 0));
+    // v4.1: teksti pysyy oman nupin leveydessä ja tiivistyy tarvittaessa (ennen se leikkautui).
+    for (auto* label : { &valueLabel, &nameLabel, &infoLabel })
+    {
+        label->setBorderSize ({});
+        label->setMinimumHorizontalScale (0.7f);
+    }
+    valueLabel.setBounds (area.removeFromTop (12));
+    nameLabel.setBounds (valueLabel.isVisible() ? area.removeFromTop (12) : valueLabel.getBounds());
+    infoLabel.setBounds (area.removeFromTop (12));
 }
 
 void Knob::paint (juce::Graphics& g)
@@ -542,6 +659,9 @@ ChoiceCycleButton::ChoiceCycleButton (APVTS& state, Param param, juce::StringArr
 {
     setClickingTogglesState (false);
     setTooltip (paramHelp (param));
+    // Kaksi samaa nimeä = päälle/pois-painike (KEYS, MONO); muuten moodin valitsin.
+    if (! (names.size() == 2 && names[0] == names[1]))
+        setButtonKind (*this, "mode");
     onClick = [this]
     {
         // Seuraava valinta, viimeisen jälkeen takaisin ensimmäiseen.
@@ -778,7 +898,7 @@ void WaveDisplay::setShapes (float setShape, float setSkew, float liveShape, flo
 void WaveDisplay::paint (juce::Graphics& g)
 {
     // Samat näyttövärit kuin Driftin X/Y-näytössä.
-    const juce::Colour screen { 0xff0e1411 }, screenEdge { 0xff23302a }, trace { 0xff7fe0a0 };
+    using UiTheme::screen; using UiTheme::screenEdge; using UiTheme::trace;
 
     const auto bounds = getLocalBounds().toFloat();
     g.setColour (screen);
@@ -821,7 +941,7 @@ void WaveDisplay::paint (juce::Graphics& g)
 void XyScope::paint (juce::Graphics& g)
 {
     // Mockupin näyttöjen värit: tummanvihreä tausta, vihreä viiva.
-    const juce::Colour screen { 0xff0e1411 }, screenEdge { 0xff23302a }, trace { 0xff7fe0a0 };
+    using UiTheme::screen; using UiTheme::screenEdge; using UiTheme::trace;
 
     const auto bounds = getLocalBounds().toFloat();
     g.setColour (screen);
@@ -868,6 +988,7 @@ void XyScope::paint (juce::Graphics& g)
 void Knob::setValueVisible (bool shouldShow)
 {
     valueLabel.setVisible (shouldShow);
+    resized();   // v4.1: ilman arvoa nimi nousee sen paikalle
 }
 
 void Knob::setRole (juce::Colour ringColour, const juce::String& name)

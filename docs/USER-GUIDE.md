@@ -70,6 +70,9 @@ Six oscillators in an FM chain: each one modulates the next (1 > 2 > … > 6); t
 - **SQR / W1 / W2** – waveform: the original square, or one of the two shapeable waves (see WAVES).
 - **RESET** restarts every oscillator from the same point (repeatable hits). MIDI note F0 does the same.
 - **RND** rolls a new oscillator section: frequencies, LO / HI, waveforms and FM depths (depths stay moderate). Feedback, register, filter and levels are left alone, so the patch keeps its character. There is no undo – save a sound you like before rolling again.
+- **NUDGE** moves frequencies and FM depths only a little from where they are. Press it again and again to wander.
+- The small **lock** keeps an oscillator out of Tune, RND and NUDGE. The FM into a locked oscillator stays too.
+- **Width** (CONTROL) is the pulse width of every oscillator set to SQR.
 - Hover an oscillator to see where its signal goes.
 
 ### GATE A / GATE B
@@ -147,6 +150,7 @@ Velocity, mod wheel and aftertouch are available as MOD sources.
 - **Preset menu, < >** – factory sounds; the arrows step through them.
 - **SAVE / LOAD** – your own sounds as `.avr` files.
 - **HINTS FULL / SUBTLE / OFF** – how much the plugin guides you. FULL = tooltips, dimmed parts and highlights; SUBTLE = no tooltips; OFF = a plain panel.
+- **THEME** – colour theme. Remembered for you, not saved with the sound.
 - **?** – help: a short explanation on top of every panel. Click anywhere to close.
 - **SCOPE** – a floating oscilloscope (see below).
 - **MAIN / FLOW / GUIDE / ALL** – the main panel, the signal-flow picture, quick tips, and a plain list of every parameter.

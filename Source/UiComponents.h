@@ -22,6 +22,13 @@ class AvaruusLookAndFeel final : public juce::LookAndFeel_V4
 public:
     AvaruusLookAndFeel();
 
+    // v4.1: vakiokomponenttien värit teemasta (kutsutaan uudelleen, kun teema vaihtuu).
+    void applyTheme();
+
+    // v4.1: välilehdet näyttävät välilehdiltä (alleviivaus, ei kehystä) ja erottuvat
+    // kytkimistä. Painikkeen laji annetaan ominaisuutena "kind": "tab", "mode", "solo", "mute".
+    void drawButtonText (juce::Graphics&, juce::TextButton&, bool isMouseOverButton, bool isButtonDown) override;
+
     // Pyöröpotentiometri: musta nuppi, vaalea osoitin, arvorengas.
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height,
                            float sliderPosProportional, float rotaryStartAngle,
@@ -68,6 +75,8 @@ public:
     explicit Panel (juce::String titleText, juce::String subtitleText = {});
     const juce::String& getTitle() const { return title; }   // help-tila (paneelin nimi)
     void setTitleText (const juce::String& newTitle) { title = newTitle; repaint(); }   // v4
+    // v4.1: ryhmän tunnusväri otsikon edessä (osoitin teeman väriin, jotta teema voi vaihtua).
+    void setZone (const juce::Colour* zoneColour) { zone = zoneColour; repaint(); }
 
     void paint (juce::Graphics&) override;
 
@@ -88,8 +97,17 @@ public:
 
 private:
     juce::String title, subtitle;
+    const juce::Colour* zone = nullptr;
     bool frameless = false;
 };
+
+// v4.1: painikkeen laji (ks. AvaruusLookAndFeel::drawButtonText) ja välilehden merkkipiste,
+// joka kertoo, että piilossa olevalla välilehdellä on jotain päällä.
+void setButtonKind (juce::Button& button, const char* kind);
+void setTabDot (juce::Button& button, bool on);
+
+// v4.1 (I-012): päivittää komponenttiin ja sen lapsiin asetetut värit uuteen teemaan.
+void recolourTree (juce::Component& root);
 
 // -----------------------------------------------------------------------------
 // LED: pieni pyöreä valo. Kirkkaus 0..1 asetetaan ulkopuolelta (esim.
@@ -217,6 +235,8 @@ public:
     // tähän + piste). Negatiivinen = ei modulaatiota.
     void setModulation (float modulatedNormalised);
 
+    int getDialSize() const        { return knobSize; }
+    bool hasInfoRow() const        { return hasInfo; }
     int getPreferredWidth() const  { return juce::jmax (knobSize + 8, 58); }
     int getPreferredHeight() const { return knobSize + 30 + (hasInfo ? 12 : 0); }
 

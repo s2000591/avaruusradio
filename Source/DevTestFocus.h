@@ -16,9 +16,9 @@
 // -----------------------------------------------------------------------------
 
 // Tyhjä lista = ei korostuksia (nykyinen testi ei koske säätimiä).
-// I-126 (25.12.2026): neljä viritettyä vastaanotinta.
-inline constexpr std::array<Param, 4> testFocusParams {
-    Param::receiverMode, Param::gateMode, Param::attack, Param::release
+// v4.1 (2.1.2027): Width CONTROL-paneelissa ja porttien omat tasot.
+inline constexpr std::array<Param, 3> testFocusParams {
+    Param::pulseWidth, Param::gateALevel, Param::gateBLevel
 };
 
 inline constexpr const char* testFocusMarker = "\xc2\xbb ";   // "» " (UTF-8)

@@ -9,12 +9,12 @@ class AvaruusradioProcessor;
 // -----------------------------------------------------------------------------
 // MAIN-välilehti: paneelit signaalivirran mukaan.
 //
-// Versio 3 (29.11.2026, M-50):
-//   Ylärivi:     DRIFT · CONTROL · OSCILLATORS · OUTPUT
-//   Logiikka:    GATE A · GATE B · REGISTER · TUNER
-//   Rivi 3:      FEEDBACK (A|B) · TRIGGER · WAVES (SQR|1|2) · MIDI
-//   Rivi 4:      MOD (1 + 2) · ENV (1|2) · ENV (3|4)
-//   Rivi 5:      LFO 1 · LFO 2 · MORPH (build 2)
+// Versio 4.1 (2.1.2027, M-68): viisi yhtä leveää saraketta, oikea sarake = ulostulo ja soitto.
+//   Rivi 1:      DRIFT · CONTROL · OSCILLATORS · OUTPUT
+//   Rivi 2:      GATE A · GATE B · REGISTER · TUNER
+//   Rivi 3:      FEEDBACK (A|B) · TRIGGER · WAVES (W1|W2) · MIDI
+//   Rivi 4:      LFO 1 · LFO 2 · MOD 1 · MORPH
+//   Rivi 5:      ENV (1|2) · ENV (3|4) · MOD 2 · (MORPH jatkuu)
 // -----------------------------------------------------------------------------
 class MainPanel final : public juce::Component,
                         private juce::Timer
@@ -27,6 +27,8 @@ public:
     // Help-tila (v2): selitysruudut paneelien päälle. Klikkaus sulkee ja kutsuu onHelpClosed.
     void setHelpVisible (bool shouldBeVisible);
     std::function<void()> onHelpClosed;
+
+    void themeChanged();   // v4.1: editori kutsuu teeman vaihduttua
 
 private:
     // Help-kerros: päällimmäinen läpinäkyvä komponentti, joka piirtää jokaisen
@@ -59,7 +61,7 @@ private:
     ChoiceSwitch& addSwitch (Panel& panel, Param param, const juce::StringArray& names);
 
     // Asettelee nupit vierekkäin annetulle alueelle tasaisin välein.
-    static void layoutRow (juce::Rectangle<int> area, std::initializer_list<Knob*> knobs);
+    static void layoutRow (juce::Rectangle<int> area, const std::vector<Knob*>& knobs);
 
     // Paneelien sisällön asettelu.
     void layoutDrift();
@@ -67,7 +69,7 @@ private:
     void layoutOscillators();
     void layoutMidi();
     void layoutOutput();
-    void layoutGate (Panel& panel, std::array<Knob*, 4>& gateKnobs);
+    void layoutGate (Panel& panel, std::array<Knob*, 5>& gateKnobs);
     void layoutRegister();
     void layoutFeedback (int index);
 
@@ -89,6 +91,9 @@ private:
     juce::TextButton resetAllButton { "RESET" };
     // RND (I-116, M-52): oskillaattoriosion satunnaistus.
     juce::TextButton randomOscButton { "RND" };
+    juce::TextButton nudgeOscButton { "NUDGE" };   // I-120
+    void nudgeOscillators();
+    bool isOscLocked (std::size_t osc) const;
     juce::Random oscRandom;
     void randomiseOscillators();
 
@@ -111,7 +116,7 @@ private:
     Panel output     { "OUTPUT" };
     Panel gateA      { "GATE A" };
     Panel gateB      { "GATE B" };
-    Panel shiftRegister { "REGISTER  8 BIT" };
+    Panel shiftRegister { "REGISTER" };
     Panel tunerPanel { "TUNER" };
     // v3 (I-097): Feedback A ja B yhdessä paneelissa, A | B -valitsin otsikossa.
     // feedbackB jää vain nimeksi (ei näkyvissä); molemmat polut ovat feedbackA-paneelissa.
@@ -122,7 +127,6 @@ private:
     void showFeedback (std::size_t k);
 
     // --- Modulaatiopaikat MOD 1 / MOD 2 (v2, M-36; v3: yhteinen MOD-paneeli, I-103) ----
-    Panel modPanel   { "" };
     Panel mod1Panel  { "MOD 1" };
     Panel mod2Panel  { "MOD 2" };
 
@@ -132,10 +136,8 @@ private:
     Panel wavesPanel { "WAVES" };
     std::array<juce::TextButton, numWaveBlocks> waveSelectButtons;
     std::size_t shownWave = 0;
-    void showWave (std::size_t w);   // v3: numWaveBlocks = SQR-välilehti (Pulse Width, I-117)
-    juce::TextButton sqrSelectButton { "SQR" };
+    void showWave (std::size_t w);
     Knob* pulseWidthKnob = nullptr;
-    WaveDisplay pulseDisplay;
     struct WaveUi
     {
         Panel* panel = nullptr;
@@ -369,8 +371,8 @@ private:
     void layoutSoloButton (int index, Panel& panel, int rightInset);
 
     // --- Logiikkarivi ------------------------------------------------------
-    std::array<Knob*, 4> gateAKnobs {};   // In 1, In 2, Type, Div (v4)
-    std::array<Knob*, 4> gateBKnobs {};
+    std::array<Knob*, 5> gateAKnobs {};   // In 1, In 2, Type, Div (v4), Level (v4.1)
+    std::array<Knob*, 5> gateBKnobs {};
     std::array<Knob*, 4> registerKnobs {}; // Clock, Data, Loop, Slew
     Knob* clockDivKnob = nullptr;           // I-081
     Knob* dataDivKnob = nullptr;
@@ -437,7 +439,6 @@ private:
     static constexpr int feedbackRowHeight = 100;
     static constexpr int modulationRowHeight = 109;   // v3: rivit 4 ja 5
     static constexpr int rowGap = 8;   // rivien väli (vaakasuunnassa UiTheme::gap)
-    juce::Rectangle<int> modulationRow;   // v2: MOD/ENV-paneelien paikka (v3: rivit 4–5)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainPanel)
 };

@@ -43,6 +43,20 @@ private:
     void layoutContent();
 
     AvaruusradioProcessor& processorRef;
+
+    // v4.1 (I-012): komponentit luodaan aina oletusteeman väreillä (recolourTree tunnistaa
+    // niistä värien roolit); käyttäjän teema asetetaan rakentajan lopussa. Siksi ensimmäisenä.
+    struct DefaultThemeFirst
+    {
+        juce::String previous { UiTheme::themeName };
+        DefaultThemeFirst() { UiTheme::setTheme ("RADIO"); }
+    } defaultThemeFirst;
+    int shownThemeGeneration = -1;
+    void refreshTheme();
+    void showThemeMenu();
+    juce::TextButton themeButton { "THEME" };
+    juce::Label taglineLabel;   // I-109: satunnaiset alaotsikot
+
     AvaruusLookAndFeel lookAndFeel;
 
     // Kaikki sisältö tämän alla; skaalataan kokonaisuutena.

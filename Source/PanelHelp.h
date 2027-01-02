@@ -14,12 +14,12 @@ namespace PanelHelp
 
     inline constexpr const char* control =
         "Global settings. Tune transposes all oscillators together. Global FM scales every FM depth and feedback "
-        "at once: the main \"chaos\" knob. EXP / LIN / TZ = FM type, CLEAN / RAW = smoothed or raw digital edges.";
+        "at once: the main \"chaos\" knob. Width = pulse width of every SQR oscillator (the gates and the register follow it). EXP / LIN / TZ = FM type, CLEAN / RAW = smoothed or raw digital edges.";
 
     inline constexpr const char* oscillators =
         "Six oscillators in an FM chain: each one modulates the next (1 > 2 > ... > 6), small knobs = FM depth. "
         "LO turns an oscillator into a slow LFO. The small lock keeps an oscillator out of Tune (FM, Drift and MOD still "
-        "work). RND rolls new frequencies, LO / HI, waveforms and FM depths. Hover an oscillator to see where it goes.";
+        "work) and out of RND / NUDGE. RND rolls everything here anew, NUDGE moves it only a little. Hover an oscillator to see where it goes.";
 
     inline constexpr const char* midi =
         "GATE: sound only while a note is held. DRONE: always on. KEYS overrides both. Notes 24-127 play four tuned "
@@ -28,7 +28,7 @@ namespace PanelHelp
 
     inline constexpr const char* gate =
         "A logic gate reads two oscillators as on/off and outputs a square: XOR, AND, OR... "
-        "Gates turn pitches into rhythms and harsh, ring-mod-like tones.";
+        "Gates turn pitches into rhythms and harsh, ring-mod-like tones. Level sets this gate alone, Logic (OUTPUT) both.";
 
     inline constexpr const char* shiftRegister =
         "An 8-bit shift register clocked by one oscillator, fed by another. The DAC turns the bits into a stepped "
@@ -39,14 +39,13 @@ namespace PanelHelp
         "Closes the loop: a source (oscillator, gate or DAC) bends the oscillators' FM inputs. Source and Dest scan "
         "only the lit LEDs - the LEDs are switches: click one to turn it on or off. "
         "Amount sets the depth. Small amounts add life, large amounts add chaos. A | B switches between the two "
-        "paths (both always work; * = the path is on).";
+        "paths (both always work; a dot = the path is on).";
 
     inline constexpr const char* mod =
         "Two modulation slots (MOD 1, MOD 2). Pick a source (FROM) and a knob to move (TO). Amount is a share of "
         "that knob's range, Smooth rounds square or stepped sources. A green ring shows the movement on the target knob.";
 
     inline constexpr const char* waves =
-        "SQR: one pulse width for every oscillator playing SQR - the gates and the register follow it too. "
         "W1 / W2: two shapeable waveforms (set an oscillator's SQR button to W1 or W2). Shape morphs "
         "sine > triangle > square, Skew bends it towards a saw or changes the pulse width.";
 

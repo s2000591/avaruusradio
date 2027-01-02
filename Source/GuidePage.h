@@ -19,11 +19,19 @@ public:
         text.setReadOnly (true);
         text.setCaretVisible (false);
         text.setScrollbarsShown (true);
+        text.setBorder ({ 16, 28, 16, 28 });
+        fill();
+        addAndMakeVisible (text);
+    }
+
+    // Teksti väreineen; kutsutaan uudelleen, kun teema vaihtuu (v4.1).
+    void fill()
+    {
+        text.clear();
         text.setColour (juce::TextEditor::backgroundColourId, UiTheme::panel);
         text.setColour (juce::TextEditor::outlineColourId, UiTheme::panelBorder);
         text.setColour (juce::TextEditor::focusedOutlineColourId, UiTheme::panelBorder);
         text.setColour (juce::TextEditor::textColourId, UiTheme::text);
-        text.setBorder ({ 16, 28, 16, 28 });
 
         const juce::FontOptions headingFont = juce::FontOptions (14.0f, juce::Font::bold).withKerningFactor (0.12f);
         const juce::FontOptions bodyFont (14.0f);
@@ -42,7 +50,6 @@ public:
                 text.insertTextAtCaret (juce::String (juce::CharPointer_UTF8 ("\xe2\x80\xa2  ")) + bullet + "\n");
         }
         text.moveCaretToTop (false);
-        addAndMakeVisible (text);
     }
 
     void resized() override { text.setBounds (getLocalBounds()); }

@@ -29,10 +29,14 @@ namespace
     void fillGroupedMenu (juce::ComboBox& box, const char* choices, [[maybe_unused]] int numChoices,
                           std::initializer_list<MenuGroup> groups)
     {
-        static const juce::Colour tints[] { juce::Colour (0xffece6da), juce::Colour (0xffe4eae2),
-                                            juce::Colour (0xffe3e8ee), juce::Colour (0xffefe4dc) };
+        // Sävyt teemasta (v4.1): paneelin väri hieman kunkin ryhmävärin suuntaan.
+        const juce::Colour tints[] { UiTheme::panel.interpolatedWith (UiTheme::accent, 0.10f),
+                                     UiTheme::panel.interpolatedWith (UiTheme::modulation, 0.10f),
+                                     UiTheme::panel.interpolatedWith (UiTheme::lfo, 0.10f),
+                                     UiTheme::panel.interpolatedWith (UiTheme::muted, 0.10f) };
         const auto names = juce::StringArray::fromTokens (choices, "|", "");
         auto* menu = box.getRootMenu();
+        menu->clear();   // v4.1: valikko rakennetaan uudelleen, kun teema vaihtuu
         int groupIndex = 0;
         [[maybe_unused]] int added = 0;
         for (const auto& group : groups)
@@ -59,38 +63,40 @@ namespace
 
     // Lähteet: 0 NONE, 1–6 OSC, 7 GATE A, 8 GATE B, 9 DAC, 10–11 DRIFT X/Y,
     // 12 VELOCITY, 13 MOD WHEEL, 14 AFTERTOUCH, 15–16 ENV 1/2, 17 AUTOMATA,
-    // v3: 18–19 ENV 3/4, 20–23 LFO 1 X/Y, LFO 2 X/Y.
+    // v3: 18–19 ENV 3/4, 20–23 LFO 1 X/Y, LFO 2 X/Y; v4: 24 REG BIT.
     void fillModSourceMenu (juce::ComboBox& box)
     {
         fillGroupedMenu (box, modSourceChoices, numModSources, {
             { nullptr,           { 0 } },
             { "Oscillators",     { 1, 2, 3, 4, 5, 6 }, true },
-            { "Logic",           { 7, 8, 9 } },
+            { "Logic",           { 7, 8, 9, 24 } },
             { "Drift",           { 10, 11 }, true },
             { "Envelopes",       { 15, 16, 18, 19 } },
-            { "LFO / Automata",  { 20, 21, 22, 23, 17 }, true },
-            { "MIDI",            { 12, 13, 14 } },
+            { "MIDI",            { 12, 13, 14 }, true },
+            { "LFO / Trigger",   { 20, 21, 22, 23, 17 } },
         });
     }
 
-    // Kohteet: 0 NONE, 1–6 OSC FREQ, 7–11 FM, 12 GLOBAL FM, 13 TUNE, 14–19 FB A/B,
-    // 20 TAP, 21–23 tasot, 24 LOOP, 25 SLEW, 26–29 TUNER, 30 DRIFT AMOUNT,
-    // 31–34 WAVE 1/2, 35–36 ENV 1/2 AMOUNT; v3: 37–38 ENV 3/4 AMOUNT, 39–44 LFO 1/2
-    // RATE / SHAPE / AMOUNT, 45 PULSE WIDTH, 46 FM MODE (porrastettu, I-100), 47–48 MORPH X / Y.
+    // Kohteet (I-101, v4.1): sarakkeet samassa järjestyksessä kuin paneelit ja suunnilleen
+    // yhtä korkeat. Mukana kaikki moottorin kohteet: v4:n 49–62 puuttuivat valikosta
+    // (GATE TYPE / DIV, FB LOGIC, DRIFT CHARACTER / SPREAD, TRIGGER, RX, TUNER TYPE).
     void fillModTargetMenu (juce::ComboBox& box)
     {
         fillGroupedMenu (box, modTargetChoices, numModTargets, {
             { nullptr,           { 0 } },
             { "Oscillators",     { 1, 2, 3, 4, 5, 6, 13, 45 } },
-            { "Modulation",      { 30, 35, 36, 37, 38, 41, 44 } },
-            { "Morph",           { 47, 48 } },
-            { "LFO",             { 39, 40, 42, 43 }, true },
-            { "FM",              { 7, 8, 9, 10, 11, 12, 46 } },
-            { "Register",        { 24, 25 }, true },
-            { "Feedback",        { 14, 15, 16, 17, 18, 19 } },
-            { "Waves",           { 31, 32, 33, 34 }, true },
-            { "Output",          { 20, 21, 22, 23 } },
-            { "Tuner",           { 26, 27, 28, 29 } },
+            { "FM",              { 7, 8, 9, 10, 11, 12, 46 }, true },
+            { "Waves",           { 31, 32, 33, 34 } },
+            { "Gates",           { 49, 50, 51, 52 } },
+            { "Register",        { 24, 25 } },
+            { "Drift",           { 30, 55, 56 }, true },
+            { "Feedback",        { 14, 15, 16, 53, 17, 18, 19, 54 } },
+            { "Tuner",           { 26, 27, 28, 29, 62 } },
+            { "Morph",           { 47, 48 }, true },
+            { "Output",          { 20, 21, 22, 23, 60, 61 } },
+            { "Trigger",         { 57, 58, 59 } },
+            { "Envelopes",       { 35, 36, 37, 38 } },
+            { "LFO",             { 39, 40, 41, 42, 43, 44 } },
         });
     }
 }
@@ -101,15 +107,23 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 {
     for (auto* panel : { &tunerPanel, &drift, &control, &oscillators, &midi, &output,
                          &gateA, &gateB, &shiftRegister, &feedbackA,
-                         &modPanel, &wavesPanel, &flexPanel })
+                         &wavesPanel, &flexPanel })
         addAndMakeVisible (panel);
 
-    // v3: MOD 1 / MOD 2 kehyksettöminä alipaneeleina yhteisen MOD-paneelin päällä (I-103).
-    for (auto* sub : { &mod1Panel, &mod2Panel })
-    {
-        sub->setFrameless (true);
-        addAndMakeVisible (sub);
-    }
+    // v4.1: MOD 1 ja MOD 2 omina paneeleinaan (samat sarakkeet kuin muilla riveillä).
+    for (auto* mod : { &mod1Panel, &mod2Panel })
+        addAndMakeVisible (mod);
+
+    // v4.1: ryhmän tunnusväri otsikon edessä: ääni, logiikka, modulaatio, ulostulo.
+    for (auto* p : { &control, &oscillators, &wavesPanel, &feedbackA })
+        p->setZone (&UiTheme::zoneSound);
+    for (auto* p : { &gateA, &gateB, &shiftRegister })
+        p->setZone (&UiTheme::zoneLogic);
+    for (auto* p : { &drift, &flexPanel, &mod1Panel, &mod2Panel, &envContainers[0], &envContainers[1],
+                     &lfoPanels[0], &lfoPanels[1] })
+        p->setZone (&UiTheme::zoneModulation);
+    for (auto* p : { &output, &tunerPanel, &midi, &morphPanel })
+        p->setZone (&UiTheme::zoneOutput);
 
     // v3: envelopejen kontit ja välilehdet (I-102). Alipaneelit konttien päällä.
     for (auto& container : envContainers)
@@ -162,8 +176,11 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     drift.addAndMakeVisible (driftTypeButton);
 
     // --- CONTROL ----------------------------------------------------------------
-    tune     = &addKnob (control, Param::tune, "Tune", 44);
-    chaos    = &addKnob (control, Param::chaos, "Global FM", 44);
+    tune     = &addKnob (control, Param::tune, "Tune", 40);
+    chaos    = &addKnob (control, Param::chaos, "Global FM", 40);
+    // v4.1 (I-124): yhteinen pulssinleveys on globaali säätö, joten se on aina näkyvissä täällä
+    // (ennen WAVES-paneelin SQR-välilehdellä).
+    pulseWidthKnob = &addKnob (control, Param::pulseWidth, "Width", 40);
     cleanRaw = &addSwitch (control, Param::aliasMode, { "CLEAN", "RAW" });
     fmModeSwitch = &addSwitch (control, Param::fmMode, { "EXP", "LIN", "TZ" });
 
@@ -216,7 +233,7 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
         // 1 / 2: kumpi aalto näytetään paneelissa.
         auto& select = waveSelectButtons[w];
-        select.setButtonText (juce::String (static_cast<int> (w) + 1));
+        select.setButtonText ("W" + juce::String (static_cast<int> (w) + 1));
         select.setClickingTogglesState (true);
         select.setRadioGroupId (0x5741);
         select.setTooltip ("Show WAVE " + juce::String (static_cast<int> (w) + 1)
@@ -224,16 +241,6 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
         select.onClick = [this, w] { showWave (w); };
         wavesPanel.addAndMakeVisible (select);
     }
-    // SQR-välilehti (v3, I-117): yhteinen pulssinleveys kaikille SQR-oskillaattoreille.
-    pulseWidthKnob = &addKnob (wavesPanel, Param::pulseWidth, "Width", 30);
-    wavesPanel.addAndMakeVisible (pulseDisplay);
-    pulseDisplay.setTooltip ("The pulse shape every oscillator set to SQR plays. The gates and the register "
-                             "follow it too, so Width also changes their rhythms.");
-    sqrSelectButton.setClickingTogglesState (true);
-    sqrSelectButton.setRadioGroupId (0x5741);
-    sqrSelectButton.setTooltip ("Show the SQR pulse width (all oscillators set to SQR).");
-    sqrSelectButton.onClick = [this] { showWave (static_cast<std::size_t> (numWaveBlocks)); };
-    wavesPanel.addAndMakeVisible (sqrSelectButton);
     showWave (0);
 
     // --- LIVE / SET (I-089) ja Feedbackin S / M (I-088) ---------------------------
@@ -339,9 +346,16 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
     // --- RND (I-116, M-52): arpoo oskillaattoriosion. Versiossa 2 sellaisenaan. ----
     randomOscButton.setTooltip ("Randomise the oscillator section: frequencies, LO/HI, waveforms and FM depths "
-                                "(depths kept moderate). Feedback, register and filter are left as they are.");
+                                "(depths kept moderate). Locked oscillators and the FM into them stay as they are, "
+                                "and so do feedback, register and filter.");
     randomOscButton.onClick = [this] { randomiseOscillators(); };
     oscillators.addAndMakeVisible (randomOscButton);
+
+    // --- NUDGE (I-120): pieni satunnainen siirtymä nykyisestä (mutaatio). ----------
+    nudgeOscButton.setTooltip ("Nudge: moves the unlocked oscillators and FM depths a little at random from where they are now. "
+                               "Press again to wander on. LO/HI and waveforms stay.");
+    nudgeOscButton.onClick = [this] { nudgeOscillators(); };
+    oscillators.addAndMakeVisible (nudgeOscButton);
 
     // --- MIDI -------------------------------------------------------------------
     gateMode = &addSwitch (midi, Param::gateMode, { "GATE", "DRONE" });
@@ -411,11 +425,13 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
     gateAKnobs = { &addKnob (gateA, Param::gateAIn1, "In 1", 26),
                    &addKnob (gateA, Param::gateAIn2, "In 2", 26),
                    &addKnob (gateA, Param::gateAType, "Type", 26),
-                   &addKnob (gateA, Param::gateADiv, "Div", 22) };
+                   &addKnob (gateA, Param::gateADiv, "Div", 22),
+                   &addKnob (gateA, Param::gateALevel, "Level", 26) };
     gateBKnobs = { &addKnob (gateB, Param::gateBIn1, "In 1", 26),
                    &addKnob (gateB, Param::gateBIn2, "In 2", 26),
                    &addKnob (gateB, Param::gateBType, "Type", 26),
-                   &addKnob (gateB, Param::gateBDiv, "Div", 22) };
+                   &addKnob (gateB, Param::gateBDiv, "Div", 22),
+                   &addKnob (gateB, Param::gateBLevel, "Level", 26) };
 
     // --- REGISTER -------------------------------------------------------------------
     registerKnobs = { &addKnob (shiftRegister, Param::regClock, "Clock", 26),
@@ -587,6 +603,36 @@ MainPanel::MainPanel (AvaruusradioProcessor& p)
 
     // 30 Hz: hitaiden oskillaattorien LEDit vilkkuvat sulavasti.
     startTimerHz (30);
+
+    // v4.1: välilehdet, S ja M omannäköisiksi.
+    for (auto& b : envTabButtons)         setButtonKind (b, "tab");
+    for (auto& b : waveSelectButtons)     setButtonKind (b, "tab");
+    for (auto& b : feedbackSelectButtons) setButtonKind (b, "tab");
+    for (auto& b : outputTabs)            setButtonKind (b, "tab");
+    for (auto& b : registerTabs)          setButtonKind (b, "tab");
+    for (auto& b : soloButtons)           setButtonKind (b, "solo");
+    for (auto& b : feedbackSoloButtons)   setButtonKind (b, "solo");
+    for (auto& b : muteButtons)           setButtonKind (b, "mute");
+    for (auto& b : feedbackMuteButtons)   setButtonKind (b, "mute");
+    for (auto& ui : envUi)                setButtonKind (ui.mute, "mute");
+}
+
+void MainPanel::themeChanged()
+{
+    // Valikoiden ryhmäsävyt ovat teemasta: rakennetaan uudelleen, valinta säilyy.
+    auto refill = [] (juce::ComboBox& box, auto fill)
+    {
+        const int id = box.getSelectedId();
+        fill (box);
+        box.setSelectedId (id, juce::dontSendNotification);
+    };
+    for (auto& ui : modUi)
+    {
+        refill (ui.from, fillModSourceMenu);
+        refill (ui.to, fillModTargetMenu);
+    }
+    for (auto& ui : envUi) refill (ui.to, fillModTargetMenu);
+    for (auto& ui : lfoUi) refill (ui.to, fillModTargetMenu);
 }
 
 Knob& MainPanel::addKnob (Panel& panel, Param param, const juce::String& name, int diameter)
@@ -604,16 +650,25 @@ ChoiceSwitch& MainPanel::addSwitch (Panel& panel, Param param, const juce::Strin
     return *sw;
 }
 
-void MainPanel::layoutRow (juce::Rectangle<int> area, std::initializer_list<Knob*> rowKnobs)
+void MainPanel::layoutRow (juce::Rectangle<int> area, const std::vector<Knob*>& rowKnobs)
 {
-    // Jaetaan alue tasan nuppien kesken; jokainen nuppi keskelle omaa osaansa.
-    const int count = static_cast<int> (rowKnobs.size());
-    const int slot = area.getWidth() / juce::jmax (1, count);
+    // Jaetaan alue tasan nuppien kesken. Erikokoiset nupit asetetaan niin, että kiekkojen
+    // alareunat ja siten arvot ja nimet ovat koko rivillä samalla korkeudella (v4.1).
+    int dial = 0;
+    bool info = false;
     for (auto* knob : rowKnobs)
     {
-        auto cell = area.removeFromLeft (slot);
-        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot, knob->getPreferredWidth()),
-                                                     knob->getPreferredHeight()));
+        dial = juce::jmax (dial, knob->getDialSize());
+        info = info || knob->hasInfoRow();
+    }
+    const int rowHeight = dial + 30 + (info ? 12 : 0);
+    const int top = area.getY() + juce::jmax (0, (area.getHeight() - rowHeight) / 2);
+    const int slot = area.getWidth() / juce::jmax (1, static_cast<int> (rowKnobs.size()));
+    for (auto* knob : rowKnobs)
+    {
+        const auto cell = area.removeFromLeft (slot);
+        const int width = juce::jmin (slot, knob->getPreferredWidth() + 14);
+        knob->setBounds (cell.getCentreX() - width / 2, top + dial - knob->getDialSize(), width, knob->getPreferredHeight());
     }
 }
 
@@ -633,7 +688,7 @@ std::vector<std::pair<Panel*, const char*>> MainPanel::helpTexts()
              { &gateA, PanelHelp::gate }, { &gateB, PanelHelp::gate },
              { &shiftRegister, PanelHelp::shiftRegister },
              { &feedbackA, PanelHelp::feedback },
-             { &modPanel, PanelHelp::mod },
+             { &mod1Panel, PanelHelp::mod }, { &mod2Panel, PanelHelp::mod },
              { &wavesPanel, PanelHelp::waves },
              { &envContainers[0], PanelHelp::envelope }, { &envContainers[1], PanelHelp::envelope },
              { &flexPanel, PanelHelp::automata },
@@ -707,29 +762,34 @@ void MainPanel::resized()
 
     auto area = getLocalBounds();
 
-    // --- Ylärivi: leveydet mockupin mukaan; Oscillators saa loput tilasta. ------
-    auto top = area.removeFromTop (topRowHeight);
-    drift.setBounds (top.removeFromLeft (150));   // leveämpi X/Y-näytön vuoksi (I-031)
-    top.removeFromLeft (gap);
-    control.setBounds (top.removeFromLeft (140));
-    top.removeFromLeft (gap);
-    output.setBounds (top.removeFromRight (236));
-    top.removeFromRight (gap);
-    oscillators.setBounds (top);   // 21.11.2026: MIDI siirretty alariville -> väljempi oskillaattoriosio
+    // v4.1: viisi yhtä leveää saraketta (240 + 10). Jokaisen rivin paneelit osuvat samoihin
+    // reunoihin: joko sarakkeisiin (1|1|2|1) tai puolikkaisiin (1,5|1,5|1|1). Ääni kulkee
+    // vasemmalta oikealle; oikea sarake on ulostulo ja soittaminen, kaksi alinta riviä modulaatio.
+    constexpr int column = 240;
+    constexpr int wide = (3 * column + gap) / 2;                 // 1,5 saraketta (365)
+    static_assert (5 * column + 4 * gap == baseWidth - 2 * padding);
+    auto take = [] (juce::Rectangle<int>& row, int width)
+    {
+        auto cell = row.removeFromLeft (width);
+        row.removeFromLeft (gap);
+        return cell;
+    };
 
+    // Rivi 1: DRIFT ja CONTROL (yhdessä 1,5) · OSCILLATORS · OUTPUT
+    auto row = area.removeFromTop (topRowHeight);
+    output.setBounds (row.removeFromRight (column));
+    row.removeFromRight (gap);
+    drift.setBounds (take (row, 150));
+    control.setBounds (take (row, wide - 150 - gap));
+    oscillators.setBounds (row);
     area.removeFromTop (rowGap);
 
-    // --- Logiikkarivi -------------------------------------------------------------
-    auto logic = area.removeFromTop (logicRowHeight);
-    // Tuner oikealle Outputin alle (signaalissa miksauksen ja voimakkuuden välissä).
-    // Portit kapeammiksi (I-084), jotta rekisteriin mahtuu DAC → Pitch.
-    gateA.setBounds (logic.removeFromLeft (218));
-    logic.removeFromLeft (gap);
-    gateB.setBounds (logic.removeFromLeft (218));
-    logic.removeFromLeft (gap);
-    tunerPanel.setBounds (logic.removeFromRight (236));
-    logic.removeFromRight (gap);
-    shiftRegister.setBounds (logic);
+    // Rivi 2: GATE A · GATE B · REGISTER · TUNER
+    row = area.removeFromTop (logicRowHeight);
+    gateA.setBounds (take (row, column));
+    gateB.setBounds (take (row, column));
+    shiftRegister.setBounds (take (row, 2 * column + gap));
+    tunerPanel.setBounds (row);
     layoutRow (tunerPanel.getContentArea(), { tunerFreq, tunerReso, tunerMode, tunerDrift });
     tunerCutLabel.setBounds (tunerPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
                                        .withTrimmedTop (10).withHeight (Panel::titleHeight)
@@ -737,59 +797,41 @@ void MainPanel::resized()
     tunerTypeButton->setBounds (tunerPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
                                           .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
                                           .withTrimmedLeft (60).withWidth (40));
-
     area.removeFromTop (rowGap);
 
-    // --- Rivi 3: FEEDBACK (A|B) · TRIGGER · WAVES · MIDI (v3) ------------------------
-    auto fbRow = area.removeFromTop (feedbackRowHeight);
-    midi.setBounds (fbRow.removeFromRight (220));
-    fbRow.removeFromRight (gap);
-    wavesPanel.setBounds (fbRow.removeFromRight (220));
-    fbRow.removeFromRight (gap);
-    feedbackA.setBounds (fbRow.removeFromLeft (400));
-    fbRow.removeFromLeft (gap);
-    flexPanel.setBounds (fbRow);
-
+    // Rivi 3: FEEDBACK · TRIGGER · WAVES · MIDI
+    row = area.removeFromTop (feedbackRowHeight);
+    feedbackA.setBounds (take (row, wide));
+    flexPanel.setBounds (take (row, wide));
+    wavesPanel.setBounds (take (row, column));
+    midi.setBounds (row);
     area.removeFromTop (rowGap);
 
-    // --- Rivit 4–5: modulaatio (v3) ----------------------------------------------------
-    modulationRow = area;
-    {
-        // Rivi 4: MOD (1 + 2) · ENV 1|2 · ENV 3|4.
-        auto row = area.removeFromTop (modulationRowHeight);
-        auto modArea = row.removeFromLeft (430);
-        modPanel.setBounds (modArea);
-        mod1Panel.setBounds (modArea.removeFromLeft (modArea.getWidth() / 2));
-        mod2Panel.setBounds (modArea);
-        row.removeFromLeft (gap);
-        const int envWidth = (row.getWidth() - gap) / 2;
-        envContainers[0].setBounds (row.removeFromLeft (envWidth));
-        row.removeFromLeft (gap);
-        envContainers[1].setBounds (row);
-        for (std::size_t e = 0; e < envPanels.size(); ++e)
-            envPanels[e].setBounds (envContainers[e / 2].getBounds());
+    // Rivit 4–5: LFO 1 · LFO 2 · MOD 1 / ENV 1|2 · ENV 3|4 · MOD 2, oikealla korkea MORPH.
+    morphPanel.setBounds (area.removeFromRight (column).withHeight (2 * modulationRowHeight + rowGap));
+    area.removeFromRight (gap);
+    row = area.removeFromTop (modulationRowHeight);
+    lfoPanels[0].setBounds (take (row, wide));
+    lfoPanels[1].setBounds (take (row, wide));
+    mod1Panel.setBounds (row);
+    area.removeFromTop (rowGap);
+    row = area.removeFromTop (modulationRowHeight);
+    envContainers[0].setBounds (take (row, wide));
+    envContainers[1].setBounds (take (row, wide));
+    mod2Panel.setBounds (row);
+    for (std::size_t e = 0; e < envPanels.size(); ++e)
+        envPanels[e].setBounds (envContainers[e / 2].getBounds());
 
-        // Rivi 5: LFO 1 · LFO 2 · MORPH.
-        area.removeFromTop (rowGap);
-        auto lfoRow = area.removeFromTop (modulationRowHeight);
-        morphPanel.setBounds (lfoRow.removeFromRight (330));
-        lfoRow.removeFromRight (gap);
-        const int lfoWidth = (lfoRow.getWidth() - gap) / 2;
-        lfoPanels[0].setBounds (lfoRow.removeFromLeft (lfoWidth));
-        lfoRow.removeFromLeft (gap);
-        lfoPanels[1].setBounds (lfoRow);
-
-        layoutFlex();
-        for (std::size_t e = 0; e < envUi.size(); ++e)
-            layoutEnvelope (e);
-        for (std::size_t k = 0; k < modUi.size(); ++k)
-            layoutModSlot (k);
-        for (std::size_t w = 0; w < waveUi.size(); ++w)
-            layoutWaveBlock (w);
-        for (std::size_t l = 0; l < lfoUi.size(); ++l)
-            layoutLfo (l);
-        layoutMorph();
-    }
+    layoutFlex();
+    for (std::size_t e = 0; e < envUi.size(); ++e)
+        layoutEnvelope (e);
+    for (std::size_t k = 0; k < modUi.size(); ++k)
+        layoutModSlot (k);
+    for (std::size_t w = 0; w < waveUi.size(); ++w)
+        layoutWaveBlock (w);
+    for (std::size_t l = 0; l < lfoUi.size(); ++l)
+        layoutLfo (l);
+    layoutMorph();
 
     layoutDrift();
     layoutControl();
@@ -830,7 +872,7 @@ void MainPanel::resized()
         titleRow.removeFromRight (22 + 4 + 22 + 8);
         gateRateLabels[g].setBounds (titleRow.removeFromRight (90));
     }
-    layoutSoloButton (3, shiftRegister, 8 * 17 + 12 + 100 + 8);   // bittien ja kellomittarin vasemmalle puolelle
+    layoutSoloButton (3, shiftRegister, 8 * 15 + 10 + 86 + 6);   // bittien ja kellomittarin vasemmalle puolelle
 }
 
 void MainPanel::setupLiveButton (juce::TextButton& button, Panel& panel)
@@ -857,9 +899,9 @@ void MainPanel::layoutFeedbackTitleButtons()
     auto outputRow = titleRowOf (output);
     outputRow.removeFromRight (22 + 4);
     mixModeButton->setBounds (outputRow.removeFromRight (38));   // SUM / DIFF koskee koko lähtöä
-    outputRow.removeFromLeft (64);
+    outputRow.removeFromLeft (62);
     // Välilehdet kiinni toisissaan (segmenttiryhmä), jotta ne erottuvat SUM- ja S-painikkeista.
-    outputTabs[0].setBounds (outputRow.removeFromLeft (34));
+    outputTabs[0].setBounds (outputRow.removeFromLeft (32));
     outputTabs[1].setBounds (outputRow.removeFromLeft (52));
     outputTabs[0].setConnectedEdges (juce::Button::ConnectedOnRight);
     outputTabs[1].setConnectedEdges (juce::Button::ConnectedOnLeft);
@@ -894,10 +936,10 @@ void MainPanel::layoutSoloButton (int index, Panel& panel, int rightInset)
         muteButtons[static_cast<std::size_t> (index)].setBounds (titleRow.removeFromRight (22));
 }
 
-void MainPanel::layoutGate (Panel& panel, std::array<Knob*, 4>& gateKnobs)
+void MainPanel::layoutGate (Panel& panel, std::array<Knob*, 5>& gateKnobs)
 {
     auto area = panel.getContentArea();
-    layoutRow (area, { gateKnobs[0], gateKnobs[1], gateKnobs[2], gateKnobs[3] });
+    layoutRow (area, { gateKnobs[0], gateKnobs[1], gateKnobs[2], gateKnobs[3], gateKnobs[4] });
 }
 
 void MainPanel::layoutRegister()
@@ -905,17 +947,17 @@ void MainPanel::layoutRegister()
     // Bittien LEDit otsikkorivin oikeaan reunaan (kuten mockupissa).
     auto titleRow = shiftRegister.getLocalBounds().reduced (Panel::innerPadding, 0)
                                   .withTrimmedTop (10).withHeight (Panel::titleHeight);
-    auto bitsArea = titleRow.removeFromRight (8 * 17);
+    auto bitsArea = titleRow.removeFromRight (8 * 15);
     for (auto& bitLed : registerBitLeds)
-        bitLed.setBounds (bitsArea.removeFromLeft (17).withSizeKeepingCentre (11, 11));
-    titleRow.removeFromRight (12);
-    clockRateLabel.setBounds (titleRow.removeFromRight (100));
+        bitLed.setBounds (bitsArea.removeFromLeft (15).withSizeKeepingCentre (11, 11));
+    titleRow.removeFromRight (10);
+    clockRateLabel.setBounds (titleRow.removeFromRight (86));
 
     // Välilehdet MAIN | SETUP otsikon perään (kiinni toisissaan, kuten Outputissa).
     {
         auto tabRow = shiftRegister.getLocalBounds().reduced (Panel::innerPadding, 0)
                                     .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
-                                    .withTrimmedLeft (118);   // "REGISTER  8 BIT"
+                                    .withTrimmedLeft (80);   // "REGISTER"
         registerTabs[0].setBounds (tabRow.removeFromLeft (40));
         registerTabs[1].setBounds (tabRow.removeFromLeft (46));
         registerTabs[0].setConnectedEdges (juce::Button::ConnectedOnRight);
@@ -952,7 +994,7 @@ void MainPanel::layoutFeedback (int index)
 
     // Vasemmalla LED-rivit (SRC: 9 lähdettä, DST: 6 kohdetta), oikealla nupit.
     // Tiivistetty 22.11.2026 (WAVES-paneelille tilaa).
-    auto knobsArea = area.removeFromRight (200);   // v4: + Logic
+    auto knobsArea = area.removeFromRight (168);   // v4: + Logic
     area.removeFromRight (4);
 
     constexpr int ledWidth = 16;
@@ -969,7 +1011,7 @@ void MainPanel::layoutFeedback (int index)
     for (auto* led : ui.destLeds)
         led->setBounds (destRow.removeFromLeft (ledWidth));
 
-    layoutRow (knobsArea.withHeight (ui.source->getPreferredHeight()), { ui.source, ui.dest, ui.amount, ui.logic });
+    layoutRow (knobsArea, { ui.source, ui.dest, ui.amount, ui.logic });
 }
 
 void MainPanel::layoutDrift()
@@ -989,11 +1031,11 @@ void MainPanel::layoutDrift()
 void MainPanel::layoutControl()
 {
     auto area = control.getContentArea();
-    cleanRaw->setBounds (area.removeFromBottom (20).reduced (6, 0));
+    cleanRaw->setBounds (area.removeFromBottom (20));
     area.removeFromBottom (4);
-    fmModeSwitch->setBounds (area.removeFromBottom (20).reduced (6, 0));
+    fmModeSwitch->setBounds (area.removeFromBottom (20));
     area.removeFromBottom (2);
-    layoutRow (area, { tune, chaos });
+    layoutRow (area, { tune, chaos, pulseWidthKnob });
 }
 
 // I-116 (M-52): arpoo oskillaattoriosion uusiksi. Taajuudet tasaisesti nupin
@@ -1024,12 +1066,55 @@ void MainPanel::randomiseOscillators()
 
     for (std::size_t i = 0; i < static_cast<std::size_t> (numOscillators); ++i)
     {
-        setNormalised (oscFreqParams[i], oscRandom.nextFloat());
-        if (oscHasRangeSwitch (i))
-            setReal (oscRangeParams[i], static_cast<float> (oscRandom.nextInt (2)));
-        setReal (oscWaveParams[i], static_cast<float> (oscRandom.nextInt (3)));
-        if (i + 1 < static_cast<std::size_t> (numOscillators))
+        if (! isOscLocked (i))   // I-120: lukittu oskillaattori säilyy arvonnassa
+        {
+            setNormalised (oscFreqParams[i], oscRandom.nextFloat());
+            if (oscHasRangeSwitch (i))
+                setReal (oscRangeParams[i], static_cast<float> (oscRandom.nextInt (2)));
+            setReal (oscWaveParams[i], static_cast<float> (oscRandom.nextInt (3)));
+        }
+        // Syvyys i -> i+1 kuuluu kohteen sointiin: säilyy, jos kohde on lukittu.
+        if (i + 1 < static_cast<std::size_t> (numOscillators) && ! isOscLocked (i + 1))
             setReal (fmDepthParams[i], oscRandom.nextFloat() * 3.0f);
+    }
+}
+
+bool MainPanel::isOscLocked (std::size_t osc) const
+{
+    return state.getRawParameterValue (spec (oscLockParams[osc]).id)->load() >= 0.5f;
+}
+
+// I-120: mutaatio. Taajuudet liikkuvat enintään n. 5 % nupin alueesta (painottuen pieniin
+// muutoksiin) ja syvyydet enintään 0,3 oktaavia; LO/HI ja aaltomuodot pysyvät.
+void MainPanel::nudgeOscillators()
+{
+    auto shift = [this] (Param param, float range)
+    {
+        if (auto* p = state.getParameter (spec (param).id))
+        {
+            const float d = (oscRandom.nextFloat() + oscRandom.nextFloat() - 1.0f) * range;
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, p->getValue() + d));
+            p->endChangeGesture();
+        }
+    };
+    for (std::size_t i = 0; i < static_cast<std::size_t> (numOscillators); ++i)
+    {
+        if (! isOscLocked (i))
+            shift (oscFreqParams[i], 0.05f);
+        if (i + 1 < static_cast<std::size_t> (numOscillators) && ! isOscLocked (i + 1))
+        {
+            // Nollassa oleva syvyys pysyy nollassa: katkaistu ketju ei ala soida itsestään.
+            const auto& depth = spec (fmDepthParams[i]);
+            auto* p = state.getParameter (depth.id);
+            const float now = toRealValue (depth, p->getValue());
+            if (now <= 0.0f)
+                continue;
+            const float next = juce::jlimit (0.01f, depth.maxValue, now + (oscRandom.nextFloat() + oscRandom.nextFloat() - 1.0f) * 0.3f);
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (toNormalised (depth, next));
+            p->endChangeGesture();
+        }
     }
 }
 
@@ -1039,15 +1124,16 @@ void MainPanel::layoutOscillators()
     resetAllButton.setBounds (oscillators.getLocalBounds().reduced (Panel::innerPadding, 0)
                                          .withTrimmedTop (9).withHeight (Panel::titleHeight + 2)
                                          .withTrimmedLeft (110).withWidth (50));
-    randomOscButton.setBounds (resetAllButton.getBounds().translated (54, 0).withWidth (40));
+    randomOscButton.setBounds (resetAllButton.getBounds().translated (58, 0).withWidth (40));
+    nudgeOscButton.setBounds (resetAllButton.getBounds().translated (102, 0).withWidth (52));
 
     // Sarakkeet: Osc 1 | 1>2 | Osc 2 | 2>3 | ... | Osc 6.
     // Syvyysnupit ovat pienempiä ja hieman alempana (kuten mockupissa),
     // jolloin ketju 1 -> 6 näkyy suoraan.
     auto area = oscillators.getContentArea().withTrimmedTop (6);
 
-    constexpr int oscColumn = 74;
-    constexpr int depthColumn = 40;
+    constexpr int oscColumn = 68;
+    constexpr int depthColumn = 36;
     const int totalWidth = numOscillators * oscColumn + (numOscillators - 1) * depthColumn;
     auto row = area.withSizeKeepingCentre (totalWidth, area.getHeight());
 
@@ -1070,9 +1156,9 @@ void MainPanel::layoutOscillators()
         auto switchRow = column.removeFromTop (16).withSizeKeepingCentre (oscColumn, 16);
         if (oscHasRangeSwitch (index))
         {
-            rangeSwitches[index]->setBounds (switchRow.removeFromLeft (42));
-            switchRow.removeFromLeft (2);
-            waveButtons[index]->setBounds (switchRow.removeFromLeft (30));
+            rangeSwitches[index]->setBounds (switchRow.removeFromLeft (36));
+            switchRow.removeFromLeft (3);
+            waveButtons[index]->setBounds (switchRow);
         }
         else
         {
@@ -1086,7 +1172,7 @@ void MainPanel::layoutOscillators()
             auto depthArea = row.removeFromLeft (depthColumn);
             auto* depth = depthKnobs[index];
             depth->setBounds (depthArea.withTrimmedTop (50).removeFromTop (depth->getPreferredHeight())
-                                       .withSizeKeepingCentre (depthColumn + 8, depth->getPreferredHeight()));
+                                       .withSizeKeepingCentre (depthColumn, depth->getPreferredHeight()));
         }
     }
 }
@@ -1094,7 +1180,6 @@ void MainPanel::layoutOscillators()
 void MainPanel::showWave (std::size_t w)
 {
     // Valittu aalto näkyviin, toinen piiloon (parametrit toimivat silti).
-    // v3: w = numWaveBlocks = SQR-välilehti (Pulse Width, I-117).
     shownWave = w;
     for (std::size_t i = 0; i < waveUi.size(); ++i)
     {
@@ -1106,11 +1191,6 @@ void MainPanel::showWave (std::size_t w)
                 c->setVisible (visible);
         waveSelectButtons[i].setToggleState (visible, juce::dontSendNotification);
     }
-    const bool sqr = w == static_cast<std::size_t> (numWaveBlocks);
-    sqrSelectButton.setToggleState (sqr, juce::dontSendNotification);
-    pulseDisplay.setVisible (sqr);
-    if (pulseWidthKnob != nullptr)
-        pulseWidthKnob->setVisible (sqr);
 }
 
 void MainPanel::layoutWaveBlock (std::size_t w)
@@ -1122,24 +1202,15 @@ void MainPanel::layoutWaveBlock (std::size_t w)
     auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
                               .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
     ui.liveButton.setBounds (titleRow.removeFromRight (40));
-    titleRow.removeFromRight (8);
-    for (auto i = waveSelectButtons.size(); i-- > 0;)
-    {
-        waveSelectButtons[i].setBounds (titleRow.removeFromRight (22));
-        titleRow.removeFromRight (2);
-    }
-    sqrSelectButton.setBounds (titleRow.removeFromRight (34));   // v3: SQR | 1 | 2
+    titleRow.removeFromLeft (60);
+    for (auto& button : waveSelectButtons)
+        button.setBounds (titleRow.removeFromLeft (30));
 
     // Vasemmalla Shape ja Skew, oikealla aaltomuotonäyttö.
     auto knobsArea = area.removeFromLeft (juce::jmin (area.getWidth() / 2, 120));
-    layoutRow (knobsArea.withSizeKeepingCentre (knobsArea.getWidth(), ui.shape->getPreferredHeight()),
-               { ui.shape, ui.skew });
+    layoutRow (knobsArea, { ui.shape, ui.skew });
     area.removeFromLeft (6);
-    ui.display.setBounds (area.withSizeKeepingCentre (area.getWidth(), juce::jmin (area.getHeight(), 64)));
-
-    // SQR-välilehti samoille paikoille: Width-nuppi ja pulssin muoto.
-    pulseWidthKnob->setBounds (knobsArea.withSizeKeepingCentre (pulseWidthKnob->getPreferredWidth(), pulseWidthKnob->getPreferredHeight()));
-    pulseDisplay.setBounds (ui.display.getBounds());
+    ui.display.setBounds (area.withTrimmedTop (2).withTrimmedBottom (2));
 }
 
 void MainPanel::layoutMidi()
@@ -1157,47 +1228,37 @@ void MainPanel::layoutMidi()
     gateMode->setVertical (true);
     gateMode->setBounds (area.removeFromLeft (62).withSizeKeepingCentre (62, 40));
     area.removeFromLeft (8);
-    layoutRow (area.withSizeKeepingCentre (area.getWidth(), attack->getPreferredHeight()), { attack, release });
+    layoutRow (area, { attack, release });
 }
 
 void MainPanel::layoutOutput()
 {
     auto area = output.getContentArea();
 
-    // Ylhäällä Tap ja sen valinta-LEDit, alhaalla tasot ja Volume.
-    auto tapRow = area.removeFromTop (tap->getPreferredHeight());
-    const auto fullTapRow = tapRow;   // STEREO-välilehti käyttää koko rivin
-    tap->setBounds (tapRow.removeFromLeft (tap->getPreferredWidth()));
-    tapRow.removeFromLeft (4);
-    // STEREO-välilehti: Spread ja Couple koko rivillä, MONO oikealla (päällekkäin
-    // TAP-välilehden kanssa; näkyvyys showOutputTab).
+    // Ylhäällä TAP- tai STEREO-välilehti (sama paikka), alhaalla tasot ja Volume.
+    auto upper = area.removeFromTop (tap->getPreferredHeight());
     {
-        auto stereoRow = fullTapRow;
-        monoButton->setBounds (stereoRow.removeFromRight (48).withSizeKeepingCentre (48, 20));
+        auto stereoRow = upper;
+        monoButton->setBounds (stereoRow.removeFromRight (52).withSizeKeepingCentre (52, 20));
         layoutRow (stereoRow, { stereoSpread, stereoCoupling });
     }
+    // TAP: nuppi vasemmalla, LED-rivi sen vieressä ja LIVE rivin alla oikealla.
+    tap->setBounds (upper.removeFromLeft (48));
+    upper.removeFromLeft (6);
+    auto ledRow = upper.removeFromTop (34).withTrimmedTop (6).withHeight (26);
+    const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size());
+    for (auto* led : tapLeds)
+        led->setBounds (ledRow.removeFromLeft (ledWidth));
+    outputLiveButton.setBounds (upper.removeFromTop (18).removeFromRight (44));
 
-    // TAP-välilehti: LEDit ja niiden LIVE samalla rivillä, rivi Tap-nupin
-    // kiekon korkeudella (ei enää yksinäistä LIVEä LEDien alla).
-    auto ledRow = tapRow.withSizeKeepingCentre (tapRow.getWidth(), 24)
-                        .withY (tap->getY() + 10);
-    outputLiveButton.setBounds (ledRow.removeFromRight (38).withSizeKeepingCentre (38, 20));
-    ledRow.removeFromRight (2);
-    // ALL tarvitsee leveämmän paikan tekstilleen, muut jakavat loput tasan.
-    tapLeds.back()->setBounds (ledRow.removeFromRight (26));
-    const int ledWidth = ledRow.getWidth() / static_cast<int> (tapLeds.size() - 1);
-    for (std::size_t i = 0; i + 1 < tapLeds.size(); ++i)
-        tapLeds[i]->setBounds (ledRow.removeFromLeft (ledWidth));
-
-    area.removeFromTop (2);
-    layoutRow (area, { oscLevel, logicLevel, dacLevel, volume });
+    layoutRow (area.withTrimmedBottom (4), { oscLevel, logicLevel, dacLevel, volume });
 
     // VU-mittarit tasonuppien alle (I-038).
     const std::array<Knob*, 3> levelKnobs { oscLevel, logicLevel, dacLevel };
     for (std::size_t m = 0; m < sourceMeters.size(); ++m)
     {
         const auto knobBounds = levelKnobs[m]->getBounds();
-        sourceMeters[m].setBounds (knobBounds.getCentreX() - 20, knobBounds.getBottom() + 4, 40, 4);
+        sourceMeters[m].setBounds (knobBounds.getCentreX() - 20, knobBounds.getBottom() + 1, 40, 4);
     }
 }
 
@@ -1587,12 +1648,7 @@ void MainPanel::layoutFlex()
     }
     row.push_back (flexKnobs[3]);
 
-    const int slot = area.getWidth() / juce::jmax (1, static_cast<int> (row.size()));
-    for (auto* knob : row)
-    {
-        auto cell = area.removeFromLeft (slot);
-        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot + 4, knob->getPreferredWidth()), knob->getPreferredHeight()));
-    }
+    layoutRow (area, row);
 }
 
 void MainPanel::updateTriggerModeUi (int mode, int clockSource)
@@ -1709,14 +1765,14 @@ void MainPanel::updateWaveUsage()
     }
 
     const bool any = std::any_of (used.begin(), used.end(), [] (bool u) { return u; });
-    // v3: SQR-välilehdellä paneeli on käytössä aina, kun jokin oskillaattori soittaa SQR:ää.
+    wavesPanel.setInactive (! any, "No oscillator plays W1 or W2: set an oscillator's SQR button to W1 or W2.");
     bool anySquare = false;
     for (auto p : oscWaveParams)
         anySquare = anySquare || juce::roundToInt (toRealValue (spec (p), state.getRawParameterValue (spec (p).id)->load())) == 0;
-    if (shownWave == static_cast<std::size_t> (numWaveBlocks))
-        wavesPanel.setInactive (! anySquare, "No oscillator plays SQR: Width has no effect.");
-    else
-        wavesPanel.setInactive (! any, "No oscillator plays W1 or W2: set an oscillator's SQR button to W1 or W2.");
+    if (pulseWidthKnob != nullptr)
+        pulseWidthKnob->setInactive (! anySquare, "No oscillator plays SQR: Width has no effect.");
+    for (std::size_t w = 0; w < waveSelectButtons.size(); ++w)
+        setTabDot (waveSelectButtons[w], used[w]);
 
     // Jos vain toinen on käytössä: käyttämättömän valintanappi ja nupit himmeinä.
     for (std::size_t w = 0; w < waveUi.size(); ++w)
@@ -1782,8 +1838,9 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
 
     const bool logicOn = value (Param::logicLevel) > tiny;
     // Portti kuuluu suoraan vain, jos sen lähtö myös vaihtuu (vakiolähtö = DC, poistetaan).
-    std::array<bool, 2> gate { (anySolo ? soloed (AvaruusradioProcessor::soloGateA) : logicOn) && gateChanging[0],
-                               (anySolo ? soloed (AvaruusradioProcessor::soloGateB) : logicOn) && gateChanging[1] };
+    // v4.1: myös portin oman tason pitää olla auki.
+    std::array<bool, 2> gate { (anySolo ? soloed (AvaruusradioProcessor::soloGateA) : logicOn && value (Param::gateALevel) > tiny) && gateChanging[0],
+                               (anySolo ? soloed (AvaruusradioProcessor::soloGateB) : logicOn && value (Param::gateBLevel) > tiny) && gateChanging[1] };
     bool dac = anySolo ? soloed (AvaruusradioProcessor::soloDac) : value (Param::dacLevel) > tiny;
     gate[0] = gate[0] && ! processorRef.mute[AvaruusradioProcessor::soloGateA].load();
     gate[1] = gate[1] && ! processorRef.mute[AvaruusradioProcessor::soloGateB].load();
@@ -1899,7 +1956,7 @@ void MainPanel::updateAudibility (const std::vector<float>& tapWeights, const st
         (g == 0 ? gateA : gateB).setInactive (! gate[g], ! gateChanging[g]
             ? name + " is not heard: its output has not changed for 2 s (a constant level is removed by the DC blocker). "
                      "Try other inputs or another type."
-            : name + " is not heard: Logic level is 0 and " + name + " is not used by a feedback path that reaches the output.");
+            : name + " is not heard: its Level or the Logic level is 0 and " + name + " is not used by a feedback path that reaches the output.");
     }
 
     // Rekisteri "jumissa": bitit eivät ole muuttuneet kahteen sekuntiin.
@@ -2546,7 +2603,7 @@ void MainPanel::layoutModSlot (std::size_t k)
     ui.led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
 
     // Vasemmalla FROM / TO -valikot, oikealla Amount ja Smooth.
-    auto menus = area.removeFromLeft (84);
+    auto menus = area.removeFromLeft (92);
     // < > -napit nimirivin oikeaan reunaan (valikko pysyy täysleveänä).
     auto placeRow = [] (juce::Rectangle<int> row, juce::Label& label, StepButtons& steps)
     {
@@ -2560,7 +2617,7 @@ void MainPanel::layoutModSlot (std::size_t k)
     ui.to.setBounds (menus.removeFromTop (19));
 
     area.removeFromLeft (6);
-    layoutRow (area.withSizeKeepingCentre (area.getWidth(), ui.amount->getPreferredHeight()), { ui.amount, ui.smooth });
+    layoutRow (area, { ui.amount, ui.smooth });
 }
 
 void MainPanel::setupEnvelope (std::size_t e)
@@ -2676,15 +2733,10 @@ void MainPanel::layoutEnvelope (std::size_t e)
             visible.push_back (knob);
     visible.push_back (ui.amount);
 
-    // Nuppipaikat aina viidelle (ei hyppimistä moodia vaihdettaessa): Amount oikeaan reunaan.
-    const int slot = area.getWidth() / 5;
-    auto amountCell = area.removeFromRight (slot);
-    ui.amount->setBounds (amountCell.withSizeKeepingCentre (juce::jmin (slot + 4, ui.amount->getPreferredWidth()), ui.amount->getPreferredHeight()));
-    for (std::size_t k = 0; k + 1 < visible.size(); ++k)
-    {
-        auto cell = area.removeFromLeft (slot);
-        visible[k]->setBounds (cell.withSizeKeepingCentre (juce::jmin (slot + 4, visible[k]->getPreferredWidth()), visible[k]->getPreferredHeight()));
-    }
+    // Nupit tasavälein koko leveydelle, Amount aina oikeassa reunassa. Enintään 64 px
+    // välein, jotta kahden nupin moodi ei hajoa (loput tilasta valikon ja nuppien väliin).
+    const int slot = juce::jmin (64, area.getWidth() / static_cast<int> (visible.size()));
+    layoutRow (area.removeFromRight (slot * static_cast<int> (visible.size())), visible);
 }
 
 // =============================================================================
@@ -2748,6 +2800,7 @@ void MainPanel::setupLfo (std::size_t l)
     for (auto* label : { &ui.xLabel, &ui.yLabel })
     {
         setupSmallLabel (*label, label == &ui.xLabel ? "X" : "Y");
+        label->setBorderSize ({});
         ui.panel->addAndMakeVisible (*label);
     }
     ui.ledX.setTooltip (name + " X output (MOD source " + name + " X)");
@@ -2766,22 +2819,21 @@ void MainPanel::layoutLfo (std::size_t l)
     // Otsikkorivi: nimen perään Mode, oikealta X/Y-LEDit, Trig, Clock (STEPS) ja Sync.
     auto titleRow = ui.panel->getLocalBounds().reduced (Panel::innerPadding, 0)
                               .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
-    auto modeRow = titleRow;
-    ui.mode->setBounds (modeRow.withTrimmedLeft (52).withWidth (76));   // v4: "PENDULUM"
-    titleRow.removeFromLeft (52 + 76 + 8);
+    titleRow.removeFromLeft (44);
+    ui.mode->setBounds (titleRow.removeFromLeft (70));   // v4: "PENDULUM"
     for (auto* pair : { &ui.yLabel, &ui.xLabel })
     {
         auto& led = (pair == &ui.yLabel) ? ui.ledY : ui.ledX;
-        led.setBounds (titleRow.removeFromRight (12).withSizeKeepingCentre (11, 11));
-        pair->setBounds (titleRow.removeFromRight (10));
-        titleRow.removeFromRight (2);
+        led.setBounds (titleRow.removeFromRight (11).withSizeKeepingCentre (10, 10));
+        pair->setBounds (titleRow.removeFromRight (11));
+        titleRow.removeFromRight (1);
     }
-    titleRow.removeFromRight (6);
-    ui.trig->setBounds (titleRow.removeFromRight (64));
     titleRow.removeFromRight (4);
-    ui.sync->setBounds (titleRow.removeFromRight (44));
+    ui.trig->setBounds (titleRow.removeFromRight (58));
     titleRow.removeFromRight (4);
-    ui.clock->setBounds (titleRow.removeFromRight (70));
+    ui.sync->setBounds (titleRow.removeFromRight (42));
+    titleRow.removeFromRight (4);
+    ui.clock->setBounds (titleRow.removeFromRight (62));
 
     // Vasemmalla TO-valikko.
     auto menu = area.removeFromLeft (envMenuWidth);
@@ -2792,23 +2844,24 @@ void MainPanel::layoutLfo (std::size_t l)
     ui.to.setBounds (menu.removeFromTop (19));
     area.removeFromLeft (4);
 
-    // Oikealle Amount, sitten Rate/Division, Shape, (Morph | Length + askeleet).
-    const int slot = 56;
-    auto place = [] (Knob* knob, juce::Rectangle<int> cell)
+    // Nupit: Rate/Division, Shape, Morph tai Length, (askeleet), Amount oikeassa reunassa.
+    // STEPS-moodissa nupit ovat tiiviimmin, jotta askelpalkeille jää tilaa.
+    const bool steps = ui.lastMode == lfoSteps;
+    const int slot = steps ? 42 : 62;
+    auto knobsArea = area;
+    if (steps)
     {
-        knob->setBounds (cell.withSizeKeepingCentre (juce::jmin (cell.getWidth() + 4, knob->getPreferredWidth()), knob->getPreferredHeight()));
-    };
-    place (ui.amount, area.removeFromRight (slot));
-    auto rateCell = area.removeFromLeft (slot);
-    place (ui.rate, rateCell);
-    place (ui.div, rateCell);
-    place (ui.shape, area.removeFromLeft (slot));
-    auto morphCell = area.removeFromLeft (slot);
-    place (ui.morph, morphCell);
-    place (ui.length, morphCell);
-    area.removeFromLeft (4);
-    area.removeFromRight (6);
-    ui.steps->setBounds (area.withSizeKeepingCentre (juce::jmin (area.getWidth(), 8 * 18), juce::jmin (area.getHeight(), 56)));
+        auto amountCell = knobsArea.removeFromRight (slot);
+        auto left = knobsArea.removeFromLeft (slot * 3);
+        layoutRow (left, { ui.rate, ui.shape, ui.length });
+        layoutRow (amountCell, { ui.amount });
+        ui.steps->setBounds (knobsArea.reduced (4, 2));
+    }
+    else
+    {
+        layoutRow (knobsArea.removeFromRight (slot * 4), { ui.rate, ui.shape, ui.morph, ui.amount });
+    }
+    ui.div->setBounds (ui.rate->getBounds());
 }
 
 void MainPanel::updateLfoPanel (std::size_t l)
@@ -2833,6 +2886,7 @@ void MainPanel::updateLfoPanel (std::size_t l)
         ui.clock->setVisible (steps);
         ui.rate->setVisible (sync == 0);
         ui.div->setVisible (sync != 0);
+        layoutLfo (l);   // v4.1: nuppien paikat riippuvat moodista
     }
 
     // STEPS ulkoisella kellolla: Rate/Division ei vaikuta -> himmeänä.
@@ -2939,11 +2993,7 @@ void MainPanel::syncModSlots()
         const int toId = (to >= 0 && to < numModTargets) ? to + 1 : 1;
         if (ui.to.getSelectedId() != toId)
             ui.to.setSelectedId (toId, juce::dontSendNotification);
-        const int mode = juce::roundToInt (real (lfoParams[l].mode));
-        const int sync = juce::roundToInt (real (lfoParams[l].sync));
         updateLfoPanel (l);
-        if (mode != ui.lastMode || sync != ui.lastSync)
-            layoutLfo (l);
     }
 
     for (std::size_t k = 0; k < modUi.size(); ++k)
@@ -2967,14 +3017,15 @@ void MainPanel::syncModSlots()
         ui.led.setBrightness (active ? juce::jlimit (0.0f, 1.0f, 0.5f + 0.5f * v) : 0.0f);
     }
 
-    // Feedbackin A | B -valitsin: piste kirjaimen perään, kun polku on päällä (Amount > 0).
+    // v4.1: piste välilehdessä = siellä on jotain päällä (näkyy myös piilossa olevasta).
     for (std::size_t k = 0; k < feedbackSelectButtons.size(); ++k)
-    {
-        const bool activePath = real (k == 0 ? Param::fbAAmount : Param::fbBAmount) > 0.0f && processorRef.isFeedbackActive (k);
-        const juce::String text = juce::String (k == 0 ? "A" : "B") + (activePath ? juce::String (" *") : juce::String());
-        if (feedbackSelectButtons[k].getButtonText() != text)
-            feedbackSelectButtons[k].setButtonText (text);
-    }
+        setTabDot (feedbackSelectButtons[k], real (k == 0 ? Param::fbAAmount : Param::fbBAmount) > 0.0f
+                                             && processorRef.isFeedbackActive (k));
+    setTabDot (outputTabs[1], real (Param::stereoSpread) > 0.0f || real (Param::stereoMono) >= 0.5f);
+    bool registerSetupUsed = false;
+    for (auto p : { Param::regClockSrc, Param::regDataSrc, Param::regLoopMode, Param::regMode, Param::regBitTrig })
+        registerSetupUsed = registerSetupUsed || real (p) >= 0.5f;
+    setTabDot (registerTabs[1], registerSetupUsed);
 
     // Moduloitujen nuppien renkaat: sama laskenta kuin äänisäikeessä
     // (perusasento + Amount × pehmennetty lähde), rajattuna 0–1.
@@ -3107,35 +3158,37 @@ void MainPanel::setupMorph()
 
 void MainPanel::layoutMorph()
 {
+    // v4.1: korkea paneeli. Otsikkorivillä MARK, sitten iso alusta kulmineen,
+    // kirjanmerkit koko leveydellä ja alimpana X, Y ja Glide.
     auto titleRow = morphPanel.getLocalBounds().reduced (Panel::innerPadding, 0)
                               .withTrimmedTop (9).withHeight (Panel::titleHeight + 2);
-    titleRow.removeFromLeft (60);
-    markButton.setBounds (titleRow.removeFromLeft (42));
-    titleRow.removeFromLeft (4);
-    const int markWidth = juce::jmin (22, (titleRow.getWidth() - 7 * 2) / 8);
-    for (auto& button : bookmarkButtons)
-    {
-        button.setBounds (titleRow.removeFromLeft (markWidth));
-        titleRow.removeFromLeft (2);
-    }
+    markButton.setBounds (titleRow.removeFromRight (50));
 
-    // Sisältö: C/A vasemmalla, alusta, D/B oikealla, sitten nupit X, Y, Glide.
     auto area = morphPanel.getContentArea();
-    const int padSize = juce::jmin (area.getHeight(), 66);
-    auto padRow = area.removeFromLeft (22 + 4 + padSize + 4 + 22).withSizeKeepingCentre (22 + 4 + padSize + 4 + 22, padSize);
-    auto left = padRow.removeFromLeft (22);
-    auto right = padRow.removeFromRight (22);
-    padRow.removeFromLeft (4);
-    padRow.removeFromRight (4);
-    morphPad->setBounds (padRow);
-    cornerButtons[2].setBounds (left.removeFromTop (20));
-    cornerButtons[0].setBounds (left.removeFromBottom (20));
-    cornerButtons[3].setBounds (right.removeFromTop (20));
-    cornerButtons[1].setBounds (right.removeFromBottom (20));
+    auto knobRow = area.removeFromBottom (morphXKnob->getPreferredHeight());
+    area.removeFromBottom (4);
+    auto marks = area.removeFromBottom (18);
+    area.removeFromBottom (8);
 
-    area.removeFromLeft (6);
-    layoutRow (area.withSizeKeepingCentre (area.getWidth(), morphXKnob->getPreferredHeight()),
-               { morphXKnob, morphYKnob, morphGlideKnob });
+    constexpr int corner = 26, space = 5;
+    const int padSize = area.getHeight();
+    const int padWidth = area.getWidth() - 2 * (corner + space);
+    auto padRow = area.withSizeKeepingCentre (padWidth + 2 * (corner + space), padSize);
+    auto left = padRow.removeFromLeft (corner);
+    auto right = padRow.removeFromRight (corner);
+    morphPad->setBounds (padRow.reduced (space, 0));
+    cornerButtons[2].setBounds (left.removeFromTop (22));
+    cornerButtons[0].setBounds (left.removeFromBottom (22));
+    cornerButtons[3].setBounds (right.removeFromTop (22));
+    cornerButtons[1].setBounds (right.removeFromBottom (22));
+
+    const int count = static_cast<int> (bookmarkButtons.size());
+    for (int b = 0; b < count; ++b)
+    {
+        const int x0 = marks.getWidth() * b / count, x1 = marks.getWidth() * (b + 1) / count;
+        bookmarkButtons[static_cast<std::size_t> (b)].setBounds (marks.getX() + x0, marks.getY(), x1 - x0 - 2, marks.getHeight());
+    }
+    layoutRow (knobRow, { morphXKnob, morphYKnob, morphGlideKnob });
 }
 
 void MainPanel::updateMorphPanel()
@@ -3241,13 +3294,5 @@ void MainPanel::updateWaveDisplays (const std::array<float, static_cast<std::siz
         const bool live = ui.liveButton.getToggleState();
         ui.display.setShapes (values (params.shape, false), values (params.skew, false),
                               values (params.shape, live), values (params.skew, live));
-    }
-
-    // SQR-välilehti (I-117): kantti, jonka Skew = pulssinleveys (50 % = symmetrinen).
-    {
-        const float base = state.getRawParameterValue (spec (Param::pulseWidth).id)->load();
-        const float live = juce::jlimit (0.0f, 1.0f, base + offsets[static_cast<std::size_t> (Param::pulseWidth)]);
-        auto skewOf = [] (float normalised) { return 2.0f * toRealValue (spec (Param::pulseWidth), normalised) / 100.0f - 1.0f; };
-        pulseDisplay.setShapes (1.0f, skewOf (base), 1.0f, skewOf (live));
     }
 }

@@ -80,7 +80,13 @@ inline juce::String paramHelp (Param p)
         case Param::oscLevel:
             return "Level of the oscillator sound chosen by Tap.";
         case Param::logicLevel:
-            return "Level of the logic gates (average of Gate A and Gate B).";
+            return "Common level of the logic gates (average of Gate A and Gate B). Each gate also has its own Level.";
+        case Param::gateALevel:
+            return "Level of Gate A alone, before the common Logic level. Turn it down to keep the gate working "
+                   "(feedback, register, triggers) without hearing it as much.";
+        case Param::gateBLevel:
+            return "Level of Gate B alone, before the common Logic level. Turn it down to keep the gate working "
+                   "(feedback, register, triggers) without hearing it as much.";
         case Param::dacLevel:
             return "Level of the register DAC (the 8 register bits as a stepped wave).";
         case Param::regClock:
